@@ -10,6 +10,7 @@ import com.heerkirov.hedge.server.dao.FileRecords
 import com.heerkirov.hedge.server.enums.ArchiveType
 import com.heerkirov.hedge.server.enums.FileStatus
 import com.heerkirov.hedge.server.enums.FingerprintStatus
+import com.heerkirov.hedge.server.enums.PlayType
 import com.heerkirov.hedge.server.events.FileBlockArchived
 import com.heerkirov.hedge.server.exceptions.IllegalFileExtensionError
 import com.heerkirov.hedge.server.exceptions.StorageNotAccessibleError
@@ -65,6 +66,7 @@ class FileManager(private val appdata: AppDataManager, private val data: DataRep
             set(it.resolutionWidth, 0)
             set(it.resolutionHeight, 0)
             set(it.videoDuration, 0)
+            set(it.playType, PlayType.fromExtension(extension))
             set(it.originFilename, filename)
             set(it.status, FileStatus.NOT_READY)
             set(it.fingerStatus, FingerprintStatus.NOT_READY)
@@ -137,7 +139,7 @@ class FileManager(private val appdata: AppDataManager, private val data: DataRep
     /**
      * 转换一个文件的类型，生成新的文件。
      * 这将生成一个新的文件放置在{block}目录下，并等待归档功能将其合并到zip压缩包内。同时会清除此文件的cache缓存。
-     * 这不会修改FileRecord中的任何属性(除了extension)，也不会重新生成缩略图。
+     * PNG、JPEG 可以转换为 WEBP。这不会重新生成缩略图。除 extension 外，只按新扩展名更新 playType。
      */
     fun convertFileFormat(fileId: Int, targetFormat: String) {
         if(!appdata.storage.accessible) throw be(StorageNotAccessibleError(appdata.storage.storageDir))
@@ -181,6 +183,7 @@ class FileManager(private val appdata: AppDataManager, private val data: DataRep
                     where { it.id eq file.id }
                     set(it.size, size)
                     set(it.extension, extension)
+                    set(it.playType, PlayType.fromExtension(extension))
                     set(it.updateTime, Instant.now())
                 }
             }

@@ -58,10 +58,11 @@ class ImportManager(private val appdata: AppDataManager,
             if(mobileImport) file.deleteIfExists()
         }
 
-        if(appdata.setting.import.autoConvertFormat) {
+        val targetFormat = appdata.setting.import.autoConvertFormat
+        if(targetFormat == "jpg" || targetFormat == "webp") {
             when(fileExtension.lowercase()) {
                 "png" -> if(fileSize >= appdata.setting.import.autoConvertPNGThresholdSizeMB * 1024 * 1024) {
-                    fileManager.convertFileFormat(fileId, "jpg")
+                    fileManager.convertFileFormat(fileId, targetFormat)
                 }
             }
         }
@@ -91,10 +92,11 @@ class ImportManager(private val appdata: AppDataManager,
             bus.emit(FileCreated(it))
         }
 
-        if(appdata.setting.import.autoConvertFormat) {
+        val targetFormat = appdata.setting.import.autoConvertFormat
+        if(targetFormat == "jpg" || targetFormat == "webp") {
             when(extension.lowercase()) {
                 "png" -> if(fileSize >= appdata.setting.import.autoConvertPNGThresholdSizeMB * 1024 * 1024) {
-                    fileManager.convertFileFormat(fileId, "jpg")
+                    fileManager.convertFileFormat(fileId, targetFormat)
                 }
             }
         }

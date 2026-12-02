@@ -272,7 +272,7 @@ class IllustService(private val appdata: AppDataManager,
             .innerJoin(FileRecords, FileRecords.id eq Illusts.fileId)
             .select(
                 FileRecords.id, FileRecords.block, FileRecords.status, FileRecords.extension, FileRecords.size,
-                FileRecords.resolutionWidth, FileRecords.resolutionHeight, FileRecords.videoDuration, FileRecords.originFilename,
+                FileRecords.resolutionWidth, FileRecords.resolutionHeight, FileRecords.videoDuration, FileRecords.playType, FileRecords.originFilename,
                 Illusts.type, Illusts.parentId, Illusts.description, Illusts.score,
                 Illusts.cachedChildrenCount, Illusts.cachedBookIds, Illusts.cachedFolderIds,
                 Illusts.exportedDescription, Illusts.exportedScore, Illusts.favorite, Illusts.tagme,
@@ -289,6 +289,7 @@ class IllustService(private val appdata: AppDataManager,
         val resolutionWidth = row[FileRecords.resolutionWidth]!!
         val resolutionHeight = row[FileRecords.resolutionHeight]!!
         val videoDuration = row[FileRecords.videoDuration]!!
+        val playType = row[FileRecords.playType]!!
 
         val finalType = type ?: if(row[Illusts.type]!! == IllustModelType.COLLECTION) IllustType.COLLECTION else IllustType.IMAGE
         val parentId = if(finalType == IllustType.IMAGE) row[Illusts.parentId] else null
@@ -380,7 +381,7 @@ class IllustService(private val appdata: AppDataManager,
 
         return IllustDetailRes(
             id, finalType, childrenCount, filePath, fileName,
-            extension, size, resolutionWidth, resolutionHeight, videoDuration,
+            extension, size, resolutionWidth, resolutionHeight, videoDuration, playType,
             topics, authors, tags,
             description, score, favorite, tagme,
             originDescription, originScore, source,

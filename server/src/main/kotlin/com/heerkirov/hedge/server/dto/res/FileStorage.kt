@@ -1,5 +1,6 @@
 package com.heerkirov.hedge.server.dto.res
 
+import com.heerkirov.hedge.server.enums.PlayType
 import java.time.Instant
 
 /**
@@ -25,6 +26,7 @@ data class BlockFileItemRes(
     val resolutionWidth: Int,
     val resolutionHeight: Int,
     val extension: String,
+    val playType: PlayType,
     val filepath: NullableFilePath,
     val hasThumbnail: Boolean,
     val hasSample: Boolean,

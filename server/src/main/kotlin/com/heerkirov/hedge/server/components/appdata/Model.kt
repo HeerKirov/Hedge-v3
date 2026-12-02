@@ -203,9 +203,10 @@ data class ImportOption(
      */
     var reflectMetaTagType: List<MetaType>,
     /**
-     * 在文件导入时，自动对那些特定格式的、容量较大的图像进行格式转换，以在不损失质量的前提下减少其大小。
+     * 导入时自动转换的目标格式，目前为 jpg 或 webp。null 表示不转换。
+     * 只作用于超过 [autoConvertPNGThresholdSizeMB] 的 PNG。
      */
-    var autoConvertFormat: Boolean,
+    var autoConvertFormat: String?,
     /**
      * PNG类型的自动转换阈值大小。
      */

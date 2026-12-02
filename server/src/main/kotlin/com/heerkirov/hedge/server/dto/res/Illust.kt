@@ -3,6 +3,7 @@ package com.heerkirov.hedge.server.dto.res
 import com.heerkirov.hedge.server.dao.Illusts
 import com.heerkirov.hedge.server.enums.IllustModelType
 import com.heerkirov.hedge.server.enums.IllustType
+import com.heerkirov.hedge.server.enums.PlayType
 import com.heerkirov.hedge.server.enums.SourceEditStatus
 import com.heerkirov.hedge.server.model.Illust
 import com.heerkirov.hedge.server.utils.business.filePathFrom
@@ -19,7 +20,7 @@ data class IllustRes(val id: Int, val type: IllustType, val childrenCount: Int?,
 data class IllustSimpleRes(val id: Int, val filePath: FilePath)
 
 data class IllustDetailRes(val id: Int, val type: IllustType, val childrenCount: Int?, val filePath: FilePath, val fileName: String,
-                           val extension: String, val size: Long, val resolutionWidth: Int, val resolutionHeight: Int, val videoDuration: Long,
+                           val extension: String, val size: Long, val resolutionWidth: Int, val resolutionHeight: Int, val videoDuration: Long, val playType: PlayType,
                            val topics: List<TopicSimpleRes>, val authors: List<AuthorSimpleRes>, val tags: List<TagSimpleRes>,
                            val description: String, val score: Int?, val favorite: Boolean, val tagme: Illust.Tagme,
                            val originDescription: String, val originScore: Int?, val source: SourceDataPath?,

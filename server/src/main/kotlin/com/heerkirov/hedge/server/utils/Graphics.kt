@@ -1,5 +1,6 @@
 package com.heerkirov.hedge.server.utils
 
+import com.heerkirov.hedge.server.enums.PlayType
 import com.heerkirov.hedge.server.exceptions.IllegalFileExtensionError
 import com.heerkirov.hedge.server.exceptions.be
 import net.coobird.thumbnailator.Thumbnails
@@ -38,12 +39,13 @@ object Graphics {
     }
 
     /**
-     * 使用全局通用策略生成缩略图，并获得原始分辨率。
+     * 使用全局通用策略生成缩略图，并获得原始分辨率与播放类型。
      * 全局策略中，非jpg类型的文件需要转换至jpg文件(视频需要截图)，尺寸超过一定面积的图片需要缩放至适合尺寸。
      * @return 缩略图文件的临时文件File。如果返回null，表示按照全局策略不需要生成缩略图。
      * @throws IllegalFileExtensionError 不支持的扩展名
      */
     fun generateThumbnail(src: File, resizeArea: Int): ThumbnailResult {
+        val playType = PlayTypeAnalyzer.resolve(src)
         return when (src.extension.lowercase()) {
             "jpeg", "jpg" -> {
                 val (resolutionWidth, resolutionHeight) = getImageDimension(src)
@@ -58,9 +60,9 @@ object Graphics {
                         output.delete()
                         throw e
                     }
-                    ThumbnailResult(output, resolutionWidth, resolutionHeight, null)
+                    ThumbnailResult(output, resolutionWidth, resolutionHeight, null, playType)
                 }else{
-                    ThumbnailResult(null, resolutionWidth, resolutionHeight, null)
+                    ThumbnailResult(null, resolutionWidth, resolutionHeight, null, playType)
                 }
             }
             "png", "gif" -> {
@@ -73,7 +75,7 @@ object Graphics {
                     output.delete()
                     throw e
                 }
-                ThumbnailResult(output, resolutionWidth, resolutionHeight, null)
+                ThumbnailResult(output, resolutionWidth, resolutionHeight, null, playType)
             }
             "webp" -> {
                 val (resolutionWidth, resolutionHeight) = getImageDimension(src)
@@ -90,9 +92,9 @@ object Graphics {
                         throw e2
                     }
                 }
-                ThumbnailResult(output, resolutionWidth, resolutionHeight, null)
+                ThumbnailResult(output, resolutionWidth, resolutionHeight, null, playType)
             }
-            "mp4", "webm" -> {
+            "mp4", "webm", "ogv" -> {
                 val media = MultimediaObject(src)
                 val videoDuration = media.info.duration.takeIf { it >= 0 }
                 val resolutionWidth = media.info.video.size.width
@@ -116,32 +118,65 @@ object Graphics {
                     throw RuntimeException("File $src render thumbnail failed. Final file not exist.")
                 }
 
-                ThumbnailResult(output, resolutionWidth, resolutionHeight, videoDuration)
+                ThumbnailResult(output, resolutionWidth, resolutionHeight, videoDuration, playType)
             }
             else -> throw be(IllegalFileExtensionError(src.extension))
         }
     }
 
     /**
-     * 将原文件的格式转换为目标格式。目前仅支持PNG、JPEG的转换。
+     * 将原文件的格式转换为目标格式。
+     * PNG、JPEG 可以互转，也可以转为 WEBP。WEBP 可以转为 JPEG。
      */
     fun convertFormat(src: File, outputFormat: String): File? {
-        return when(src.extension.lowercase()) {
-            "jpg", "jpeg", "png" -> {
-                val (resolutionWidth, resolutionHeight) = getImageDimension(src)
-                val source = Thumbnails.of(src).outputFormat(outputFormat)
-                val output = Fs.temp(outputFormat)
-                try {
-                    if(outputFormat.equals("jpg", ignoreCase = true)) source.outputQuality(0.92)
-                    source.scale(1.0).addFilter(Canvas(resolutionWidth, resolutionHeight, Positions.CENTER, BACKGROUND_COLOR)).toFile(output)
-                }catch (e: Throwable) {
-                    output.delete()
-                    throw e
-                }
-                output
-            }
+        val sourceExt = src.extension.lowercase()
+        val targetExt = when(outputFormat.lowercase()) {
+            "jpeg", "jpe" -> "jpg"
+            else -> outputFormat.lowercase()
+        }
+        return when {
+            sourceExt in listOf("jpg", "jpeg", "png") && targetExt in listOf("jpg", "png") -> convertRasterFormat(src, targetExt)
+            sourceExt in listOf("jpg", "jpeg", "png") && targetExt == "webp" -> convertRasterToWebp(src)
+            sourceExt == "webp" && targetExt == "jpg" -> decodeWebpToTempJpeg(src)
             else -> null
         }
+    }
+
+    private fun convertRasterFormat(src: File, outputFormat: String): File {
+        val (resolutionWidth, resolutionHeight) = getImageDimension(src)
+        val source = Thumbnails.of(src).outputFormat(outputFormat)
+        val output = Fs.temp(outputFormat)
+        try {
+            if(outputFormat.equals("jpg", ignoreCase = true)) source.outputQuality(0.92)
+            source.scale(1.0).addFilter(Canvas(resolutionWidth, resolutionHeight, Positions.CENTER, BACKGROUND_COLOR)).toFile(output)
+        }catch (e: Throwable) {
+            output.delete()
+            throw e
+        }
+        return output
+    }
+
+    /**
+     * PNG/JPEG 转为有损 WEBP。保留 alpha，质量对齐 JPEG 转换使用的 0.92。
+     */
+    private fun convertRasterToWebp(src: File): File {
+        val output = Fs.temp("webp")
+        try {
+            val video = VideoAttributes().apply {
+                setCodec("libwebp")
+                setQuality(90)
+                setPixelFormat("yuva420p")
+            }
+            val attrs = EncodingAttributes().apply {
+                setOutputFormat("webp")
+                setVideoAttributes(video)
+            }
+            Encoder().encode(MultimediaObject(src), output, attrs)
+        }catch (e: Throwable) {
+            output.deleteIfExists()
+            throw e
+        }
+        return output
     }
 
     /**
@@ -223,5 +258,5 @@ object Graphics {
         return Pair(bufferedImage.width, bufferedImage.height)
     }
 
-    data class ThumbnailResult(val thumbnailFile: File?, val resolutionWidth: Int, val resolutionHeight: Int, val videoDuration: Long?)
+    data class ThumbnailResult(val thumbnailFile: File?, val resolutionWidth: Int, val resolutionHeight: Int, val videoDuration: Long?, val playType: PlayType)
 }

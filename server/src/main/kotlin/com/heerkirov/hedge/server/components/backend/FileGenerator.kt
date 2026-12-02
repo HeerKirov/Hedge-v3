@@ -12,6 +12,7 @@ import com.heerkirov.hedge.server.enums.AppLoadStatus
 import com.heerkirov.hedge.server.enums.ArchiveType
 import com.heerkirov.hedge.server.enums.FileStatus
 import com.heerkirov.hedge.server.enums.FingerprintStatus
+import com.heerkirov.hedge.server.enums.PlayType
 import com.heerkirov.hedge.server.events.*
 import com.heerkirov.hedge.server.exceptions.BusinessException
 import com.heerkirov.hedge.server.exceptions.IllegalFileExtensionError
@@ -24,6 +25,7 @@ import com.heerkirov.hedge.server.utils.ktorm.asSequence
 import com.heerkirov.hedge.server.utils.ktorm.first
 import com.heerkirov.hedge.server.utils.tools.loopPoolThread
 import com.heerkirov.hedge.server.utils.tools.assignmentTask
+import com.heerkirov.hedge.server.utils.tuples.Tuple6
 import org.ktorm.dsl.*
 import org.ktorm.entity.*
 import org.slf4j.LoggerFactory
@@ -244,7 +246,7 @@ class FileGeneratorImpl(private val appStatus: AppStatusDriver,
                 if(fileRecord.status == FileStatus.NOT_READY) {
                     val file = Path(appdata.storage.storageDir, ArchiveType.ORIGINAL.toString(), fileRecord.block, "${fileRecord.id}.${fileRecord.extension}").toFile()
                     if(file.exists()) {
-                        val (thumbnailFileSize, sampleFileSize, resolutionWidth, resolutionHeight, videoDuration) = processThumbnail(fileRecord, file)
+                        val (thumbnailFileSize, sampleFileSize, resolutionWidth, resolutionHeight, videoDuration, playType) = processThumbnail(fileRecord, file)
                         val fileStatus = if(thumbnailFileSize != null) FileStatus.READY
                             else if(sampleFileSize != null) FileStatus.READY_WITHOUT_THUMBNAIL
                             else FileStatus.READY_WITHOUT_THUMBNAIL_SAMPLE
@@ -257,6 +259,7 @@ class FileGeneratorImpl(private val appStatus: AppStatusDriver,
                                 if(videoDuration != null) set(it.videoDuration, videoDuration)
                                 set(it.resolutionWidth, resolutionWidth)
                                 set(it.resolutionHeight, resolutionHeight)
+                                set(it.playType, playType)
                             }
                         }
 
@@ -364,9 +367,9 @@ class FileGeneratorImpl(private val appStatus: AppStatusDriver,
         }
     }
 
-    private fun processThumbnail(fileRecord: FileRecord, file: File): Tuple5<Long?, Long?, Int, Int, Long?> {
+    private fun processThumbnail(fileRecord: FileRecord, file: File): Tuple6<Long?, Long?, Int, Int, Long?, PlayType> {
         //生成thumbnail。当file为除jpg外的其他格式，或file尺寸高于阈值时，会生成thumbnail。
-        val (thumbnailTempFile, resolutionWidth, resolutionHeight, videoDuration) = Graphics.generateThumbnail(file, Graphics.THUMBNAIL_RESIZE_AREA)
+        val (thumbnailTempFile, resolutionWidth, resolutionHeight, videoDuration, playType) = Graphics.generateThumbnail(file, Graphics.THUMBNAIL_RESIZE_AREA)
         //生成sample。由于传入必定是jpg格式，当file尺寸高于阈值时，会生成thumbnail。
         val (sampleTempFile, _, _, _) = Graphics.generateThumbnail(thumbnailTempFile ?: file, Graphics.SAMPLE_RESIZE_AREA)
 
@@ -420,7 +423,7 @@ class FileGeneratorImpl(private val appStatus: AppStatusDriver,
         }else{
             null
         }
-        return Tuple5(thumbnailFileSize, sampleFileSize, resolutionWidth, resolutionHeight, videoDuration)
+        return Tuple6(thumbnailFileSize, sampleFileSize, resolutionWidth, resolutionHeight, videoDuration, playType)
     }
 
     private fun processBlockArchive(archiveType: ArchiveType, block: String, toBeDeleted: Set<Int>, toBeArchived: Boolean) {

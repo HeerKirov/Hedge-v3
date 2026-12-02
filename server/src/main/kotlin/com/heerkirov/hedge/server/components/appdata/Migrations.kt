@@ -1,6 +1,7 @@
 package com.heerkirov.hedge.server.components.appdata
 
 import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.node.NullNode
 import com.heerkirov.hedge.server.constants.BUILTIN_SITES
 import com.heerkirov.hedge.server.enums.MetaType
 import com.heerkirov.hedge.server.model.FindSimilarTask
@@ -52,7 +53,7 @@ object AppDataMigrationStrategy : JsonObjectStrategy<AppData>(AppData::class) {
                 preventNoneSourceData = false,
                 autoReflectMetaTag = false,
                 reflectMetaTagType = listOf(MetaType.TAG, MetaType.TOPIC, MetaType.AUTHOR),
-                autoConvertFormat = false,
+                autoConvertFormat = null,
                 autoConvertPNGThresholdSizeMB = 10,
                 setTagmeOfTag = true,
                 setOrderTimeBy = ImportOption.TimeType.UPDATE_TIME,
@@ -91,6 +92,7 @@ object AppDataMigrationStrategy : JsonObjectStrategy<AppData>(AppData::class) {
         register.map("0.8.0", ::addManyArguments)
         register.map("0.10.0", ::createBuiltinSites)
         register.map("0.16.1", ::addMainlyByArtistAuthor)
+        register.map("0.20.0", ::modifyAutoConvertFormat)
     }
 
     /**
@@ -278,6 +280,27 @@ object AppDataMigrationStrategy : JsonObjectStrategy<AppData>(AppData::class) {
             "query" to json["query"],
             "source" to mapOf("sites" to sites).toJsonNode(),
             "import" to json["import"],
+            "findSimilar" to json["findSimilar"]
+        ).toJsonNode()
+    }
+
+    /**
+     * 在0.20.0版本，autoConvertFormat 从布尔开关改为目标格式。原先开启时固定转为 jpg。
+     */
+    private fun modifyAutoConvertFormat(json: JsonNode): JsonNode {
+        return mapOf(
+            "server" to json["server"],
+            "storage" to json["storage"],
+            "meta" to json["meta"],
+            "query" to json["query"],
+            "source" to json["source"],
+            "import" to json["import"].updateField("autoConvertFormat") { value ->
+                when {
+                    value.isBoolean -> if(value.booleanValue()) "jpg".toJsonNode() else NullNode.instance
+                    value.isTextual -> value
+                    else -> NullNode.instance
+                }
+            },
             "findSimilar" to json["findSimilar"]
         ).toJsonNode()
     }

@@ -42,9 +42,13 @@ class FileUtilService(private val data: DataRepository, private val file: FileMa
                 .where { Illusts.id eq form.illustId }
                 .firstOrNull() ?: throw be(NotFound())
 
-            val targetExtension = when(val extension = row[FileRecords.extension]!!) {
-                "png" -> "jpg"
-                else -> throw be(Reject("Unsupported file extension $extension."))
+            val extension = row[FileRecords.extension]!!
+            val targetExtension = if(extension == "png" && (form.targetExtension == "jpg" || form.targetExtension == "webp")) {
+                form.targetExtension
+            }else if((extension == "jpg" && form.targetExtension == "webp") || (extension == "webp" && form.targetExtension == "jpg")) {
+                form.targetExtension
+            }else{
+                throw be(Reject("Unsupported file extension $extension."))
             }
 
             file.convertFileFormat(row[FileRecords.id]!!, targetExtension)

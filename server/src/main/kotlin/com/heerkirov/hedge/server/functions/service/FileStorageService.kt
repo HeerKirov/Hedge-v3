@@ -89,7 +89,7 @@ class FileStorageService(private val appdata: AppDataManager, private val data: 
 
         val rows = data.db.from(FileRecords)
             .select(
-                FileRecords.id, FileRecords.block, FileRecords.originFilename, FileRecords.extension, FileRecords.size,
+                FileRecords.id, FileRecords.block, FileRecords.originFilename, FileRecords.extension, FileRecords.playType, FileRecords.size,
                 FileRecords.resolutionWidth, FileRecords.resolutionHeight, FileRecords.createTime, FileRecords.status,
                 FileRecords.thumbnailSize, FileRecords.sampleSize)
             .whereWithConditions {
@@ -114,6 +114,7 @@ class FileStorageService(private val appdata: AppDataManager, private val data: 
                     resolutionWidth = it[FileRecords.resolutionWidth]!!,
                     resolutionHeight = it[FileRecords.resolutionHeight]!!,
                     extension = extension,
+                    playType = it[FileRecords.playType]!!,
                     filepath = filepath,
                     hasThumbnail = hasThumbnail,
                     hasSample = hasSample,

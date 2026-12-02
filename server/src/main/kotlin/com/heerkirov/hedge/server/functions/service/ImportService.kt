@@ -119,6 +119,7 @@ class ImportService(private val appdata: AppDataManager,
             val resolutionWidth = row[FileRecords.resolutionWidth]!!
             val resolutionHeight = row[FileRecords.resolutionHeight]!!
             val videoDuration = row[FileRecords.videoDuration]!!
+            val playType = row[FileRecords.playType]!!
 
             val description = row[Illusts.exportedDescription]!!
             val score = row[Illusts.exportedScore]
@@ -154,7 +155,7 @@ class ImportService(private val appdata: AppDataManager,
 
             ImportImageDetailRes.ImportIllust(
                 illustId,
-                extension, size, resolutionWidth, resolutionHeight, videoDuration,
+                extension, size, resolutionWidth, resolutionHeight, videoDuration, playType,
                 topics, authors, tags,
                 description, score, favorite, tagme, source,
                 partitionTime, orderTime)

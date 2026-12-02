@@ -341,6 +341,11 @@ data class FileRecord(val id: Int,
                        */
                       val videoDuration: Long,
                       /**
+                       * 播放类型。区分静态图片、动态图片与视频。
+                       * webp、png 在导入分析时判断是否动态；其余格式由扩展名决定。
+                       */
+                      val playType: PlayType,
+                      /**
                        * 原始文件的文件名，包含扩展名，可能为空
                        */
                       val originFilename: String,
