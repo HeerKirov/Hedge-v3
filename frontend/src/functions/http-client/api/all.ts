@@ -44,6 +44,11 @@ export interface ErrorResult {
     info: any
 }
 
+/**
+ * 文件的播放类型。
+ */
+export type PlayType = "STATIC" | "DYNAMIC" | "VIDEO"
+
 export interface FilePath {
     original: string
     thumbnail: string

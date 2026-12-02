@@ -70,6 +70,7 @@ const sourceAnalyseNoneMenu = usePopupMenu([
             <p v-if="data.importTime" class="secondary-text" @contextmenu="analyseTimeMenu.popup()">文件导入时间 {{datetime.toSimpleFormat(data.importTime)}}</p>
             <FileInfoDisplay class="mt-2" 
                 :extension="data.illust?.extension" 
+                :play-type="data.illust?.playType"
                 :file-size="data.illust?.size" 
                 :resolution-height="data.illust?.resolutionHeight" 
                 :resolution-width="data.illust?.resolutionWidth" 

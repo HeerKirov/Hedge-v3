@@ -36,7 +36,7 @@ const previewFile = computed(() => data.value?.filepath.thumbnail ?? data.value?
         <template v-else-if="!!data">
             <p class="selectable word-wrap-anywhere my-1"><b>{{ data.fileName }}</b></p>
             <Separator direction="horizontal"/>
-            <FileInfoDisplay class="mt-2" :extension="data.extension.toLowerCase()" :file-size="data.size" :resolution-width="data.resolutionWidth" :resolution-height="data.resolutionHeight"/>
+            <FileInfoDisplay class="mt-2" :extension="data.extension.toLowerCase()" :play-type="data.playType" :file-size="data.size" :resolution-width="data.resolutionWidth" :resolution-height="data.resolutionHeight"/>
             <p class="secondary-text mt-2">创建时间 {{ datetime.toSimpleFormat(data.createTime) }}</p>
             <div class="mt-2">
                 <Flex horizontal="stretch" align="center" class="py-half">

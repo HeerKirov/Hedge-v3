@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Button, Icon } from "@/components/universal"
+import { Select } from "@/components/form"
 import { AspectGrid, BottomLayout } from "@/components/layout"
 import { useAssets } from "@/functions/app"
-import { FileEditorProps, useConvertFormat } from "./context"
+import { FileEditorProps, targetExtensionItems, useConvertFormat } from "./context"
 
 const props = defineProps<{
     p: FileEditorProps
@@ -14,14 +15,15 @@ const emit = defineEmits<{
 
 const { assetsUrl } = useAssets()
 
-const { state, illusts, submit } = useConvertFormat(props.p, () => emit("close"))
+const { state, targetExtension, illusts, submit } = useConvertFormat(props.p, () => emit("close"))
 
 </script>
 
 <template>
     <BottomLayout>
         <p class="mt-2 pl-1 is-font-size-large">图像格式转换</p>
-        <p class="mb-2 pl-1">对选中的图像进行特定的格式转换。PNG图像将被转换为JPEG图像。这将在几乎不损失质量的情况下缩减容量大小。</p>
+        <p class="pl-1">PNG、JPEG 可以转换为 WEBP，PNG、WEBP 可以转换为 JPEG。这将在几乎不损失质量的情况下缩减容量大小。</p>
+        <p class="mt-1 mb-2 pl-1 is-line-height-small">目标格式：<Select size="small" :items="targetExtensionItems" v-model:value="targetExtension" :disabled="state !== 'CHECK'"/></p>
         <AspectGrid class="px-1" :spacing="1" :column-num="10" img-style="no-radius" :items="illusts" v-slot="{ item }">
             <img :src="assetsUrl(item.filePath.sample)" :alt="`situation-${item.id}`"/>
             <div v-if="item.state !== 'CHECK'" :class="$style.fetching">

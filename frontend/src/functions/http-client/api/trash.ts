@@ -1,7 +1,7 @@
 import { date, datetime, LocalDate, LocalDateTime } from "@/utils/datetime"
 import { NotFound } from "../exceptions"
 import { HttpInstance, Response } from "../instance"
-import { FilePath, LimitAndOffsetFilter, ListResult, mapFromOrderList, OrderList, SourceDataPath } from "./all"
+import { FilePath, LimitAndOffsetFilter, ListResult, mapFromOrderList, OrderList, PlayType, SourceDataPath } from "./all"
 import { SimpleCollection, SimpleIllust, Tagme } from "./illust"
 import { SimpleFolder } from "./folder"
 import { SimpleBook } from "./book"
@@ -88,6 +88,7 @@ export interface DetailTrashedImage extends TrashedImage {
     resolutionHeight: number
     resolutionWidth: number
     videoDuration: number
+    playType: PlayType
     topics: RelatedSimpleTopic[]
     authors: RelatedSimpleAuthor[]
     tags: RelatedSimpleTag[]

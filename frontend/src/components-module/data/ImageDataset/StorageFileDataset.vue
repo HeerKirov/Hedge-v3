@@ -108,8 +108,8 @@ const isVideo = (item: BlockFileItem) => isVideoExtension(item.filepath.extensio
                 <FlexItem :width="10" :shrink="0">
                     <span v-if="item.resolutionWidth > 0 && item.resolutionHeight > 0" class="secondary-text no-wrap">{{ item.resolutionWidth }}×{{ item.resolutionHeight }}</span>
                 </FlexItem>
-                <FlexItem :width="12" :shrink="0">
-                    <FileInfoDisplay mode="inline" :extension="item.extension.toLowerCase()"/>
+                <FlexItem :width="16" :shrink="0">
+                    <FileInfoDisplay mode="inline" :extension="item.extension.toLowerCase()" :play-type="item.playType"/>
                 </FlexItem>
                 <FlexItem :width="14" :shrink="0">
                     <span class="secondary-text no-wrap mr-1">{{ datetime.toSimpleFormat(item.createTime) }}</span>

@@ -22,6 +22,16 @@ const timeTypes: {value: OrderTimeType, label: string}[] = [
     {value: "UPDATE_TIME", label: "文件修改时间"}
 ]
 
+const convertFormatItems: {value: string, label: string}[] = [
+    {value: "", label: "不转换"},
+    {value: "jpg", label: "JPEG"},
+    {value: "webp", label: "WEBP"}
+]
+
+const setAutoConvertFormat = (value: string) => {
+    settingImport.value!.autoConvertFormat = value === "" ? null : value
+}
+
 </script>
 
 <template>
@@ -58,9 +68,9 @@ const timeTypes: {value: OrderTimeType, label: string}[] = [
         <div class="mt-4">
             <label class="label">文件处理</label>
             <div class="mt-1">
-                <CheckBox v-model:value="settingImport.autoConvertFormat">自动将较大的无损文件转换至有损类型</CheckBox>
-                <p class="secondary-text">导入文件时，对于容量较大的无损格式文件，自动将其转换为有损格式文件，以在几乎不影响质量的前提下减少容量。</p>
-                <p class="mt-1 is-line-height-small">PNG格式转换阈值：<NumberInput size="small" width="half" :disabled="!settingImport.autoConvertFormat" v-model:value="settingImport.autoConvertPNGThresholdSizeMB" :min="0"/>MiB</p>
+                <p class="mt-1 is-line-height-small">自动转换格式：<Select size="small" :items="convertFormatItems" :value="settingImport.autoConvertFormat ?? ''" @update:value="setAutoConvertFormat"/></p>
+                <p class="secondary-text">导入文件时，将超过阈值的 PNG 转换为所选格式，以在几乎不影响质量的前提下减少容量。</p>
+                <p class="mt-1 is-line-height-small">PNG格式转换阈值：<NumberInput size="small" width="half" :disabled="settingImport.autoConvertFormat == null" v-model:value="settingImport.autoConvertPNGThresholdSizeMB" :min="0"/>MiB</p>
             </div>
         </div>
     </template>

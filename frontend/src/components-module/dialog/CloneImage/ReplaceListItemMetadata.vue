@@ -31,7 +31,7 @@ defineProps<{
             </tr>
             <tr>
                 <td>
-                    <FileInfoDisplay mode="inline" :extension="value.extension" :file-size="value.size" :resolution-width="value.resolutionWidth" :resolution-height="value.resolutionHeight" :video-duration="value.videoDuration"/>
+                    <FileInfoDisplay mode="inline" :extension="value.extension" :play-type="value.playType" :file-size="value.size" :resolution-width="value.resolutionWidth" :resolution-height="value.resolutionHeight" :video-duration="value.videoDuration"/>
                 </td>
             </tr>
             <tr>

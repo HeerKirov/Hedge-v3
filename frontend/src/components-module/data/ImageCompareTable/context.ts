@@ -11,7 +11,7 @@ import { useMessageBox } from "@/modules/message-box"
 import { useDroppable } from "@/modules/drag"
 import { arrays } from "@/utils/primitives"
 import { LocalDate, LocalDateTime } from "@/utils/datetime"
-import { FilePath, SourceDataPath } from "@/functions/http-client/api/all"
+import { FilePath, PlayType, SourceDataPath } from "@/functions/http-client/api/all"
 
 export interface ImageData {
     filePath: FilePath | null
@@ -22,6 +22,7 @@ export interface ImageData {
         resolutionWidth: number
         resolutionHeight: number
         videoDuration: number
+        playType: PlayType
         score: number | null
         favorite: boolean
         description: string
@@ -84,6 +85,7 @@ function useImageData(initIndex: number | null) {
                             resolutionWidth: metadata.data.resolutionWidth,
                             resolutionHeight: metadata.data.resolutionHeight,
                             videoDuration: metadata.data.videoDuration,
+                            playType: metadata.data.playType,
                             score: metadata.data.score,
                             favorite: metadata.data.favorite,
                             description: metadata.data.description,

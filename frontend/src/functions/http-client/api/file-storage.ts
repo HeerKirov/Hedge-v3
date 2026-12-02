@@ -1,6 +1,6 @@
 import { datetime, LocalDateTime } from "@/utils/datetime"
 import { HttpInstance, Response } from ".."
-import { LimitAndOffsetFilter, ListResult, mapFromOrderList, NullableFilePath, OrderList } from "./all"
+import { LimitAndOffsetFilter, ListResult, mapFromOrderList, NullableFilePath, OrderList, PlayType } from "./all"
 
 export function createFileStorageEndpoint(http: HttpInstance): FileStorageEndpoint {
     return {
@@ -51,6 +51,7 @@ function mapToBlockFileItem(data: any): BlockFileItem {
         resolutionWidth: <number>data["resolutionWidth"],
         resolutionHeight: <number>data["resolutionHeight"],
         extension: <string>data["extension"],
+        playType: <PlayType>data["playType"],
         filepath: data["filepath"],
         hasThumbnail: <boolean>data["hasThumbnail"],
         hasSample: <boolean>data["hasSample"],
@@ -101,6 +102,7 @@ export interface BlockFileItem {
     resolutionWidth: number
     resolutionHeight: number
     extension: string
+    playType: PlayType
     filepath: NullableFilePath
     hasThumbnail: boolean
     hasSample: boolean

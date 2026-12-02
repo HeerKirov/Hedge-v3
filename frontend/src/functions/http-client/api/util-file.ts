@@ -12,7 +12,7 @@ export function createUtilFileEndpoint(http: HttpInstance): UtilFileEndpoint {
  */
 export interface UtilFileEndpoint {
     fileInfo(fileId: number): Promise<Response<FileInfo>>
-    convertFormat(form: {illustId: number}): Promise<Response<null>>
+    convertFormat(form: {illustId: number, targetExtension: string}): Promise<Response<null>>
 }
 
 export interface FileInfo {

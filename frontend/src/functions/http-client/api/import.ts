@@ -4,7 +4,7 @@ import {
     NotFound, ResourceNotExist, StorageNotAccessibleError
 } from "../exceptions"
 import { HttpInstance, Response } from "../instance"
-import { IdResponse, LimitAndOffsetFilter, ListResult, mapFromOrderList, NullableFilePath, OrderList, SourceDataPath } from "./all"
+import { IdResponse, LimitAndOffsetFilter, ListResult, mapFromOrderList, NullableFilePath, OrderList, PlayType, SourceDataPath } from "./all"
 import { Tagme } from "./illust"
 import { RelatedSimpleTopic } from "./topic"
 import { RelatedSimpleAuthor } from "./author"
@@ -145,6 +145,7 @@ export interface DetailImportRecord extends ImportRecord {
         resolutionWidth: number
         resolutionHeight: number
         videoDuration: number
+        playType: PlayType
         topics: RelatedSimpleTopic[]
         authors: RelatedSimpleAuthor[]
         tags: RelatedSimpleTag[]
