@@ -1,6 +1,7 @@
-## [Unreleased]
+## [0.20.0] - 2026-12-02
 ### Added
-* 添加WEBP文件类型的基础支持。
+* 添加WEBP文件类型的基础支持。同时新增播放类型，区分静态图片、动态图片和视频。
+* 添加WEBP文件类型转换的支持。
 * **[CRX]** 添加Pawchive域名支持。
 * **[CRX]** 针对无ARTIST的post，添加了尝试使用其title搜索ARTIST的功能。
 ### Fixed
