@@ -1,5 +1,9 @@
 import { version } from "@/../package.json"
+import { SettingSync, SyncReport, defaultSettingSync, ensureSettingSync, reconcileSetting, resolveSettingConflict, syncableChanged } from "@/functions/setting-sync"
 import { Migrate, migrate } from "@/utils/migrations"
+import { objects } from "@/utils/primitives"
+
+export type { SyncReport }
 
 /**
  * 所有的设置项。
@@ -10,6 +14,7 @@ export interface Setting {
     website: Website
     toolkit: Toolkit
     extension: Extension
+    sync: SettingSync
 }
 
 /**
@@ -301,55 +306,180 @@ export function defaultSetting(): Setting {
                 autoClearIntervalSec: 30,
                 autoClearAction: "CANCELLED_AND_DELETED"
             }
-        }
+        },
+        sync: defaultSettingSync()
     }
 }
 
 export async function initialize(details: chrome.runtime.InstalledDetails) {
-    const r = (await chrome.storage.local.get(["setting"]))["setting"] as Setting | undefined
-    if(r !== undefined && details.reason !== "install") {
-        const { setting, changed } = await migrate({setting: r}, migrations, {
-            set(context, v) {
-                context.setting.version = v
-            },
-            get(context) {
-                return context.setting.version
-            }
-        })
-        if(changed) {
-            await chrome.storage.local.set({ "setting": setting })
+    await exclusive(async () => {
+        const stored = await readRaw()
+        if(stored !== undefined && details.reason !== "install") {
+            const setting = await migrateStored(stored)
+            await writeRaw(setting)
+            console.log(`[setting] version ${setting.version}.`)
+            await applySidePanel(setting, stored)
+        }else{
+            const setting = defaultSetting()
+            await writeRaw(setting)
+            await applySidePanel(setting, stored)
         }
-        console.log(`[setting] version ${setting.version}.`)
-    }else{
-        await chrome.storage.local.set({ "setting": defaultSetting() })
-    }
+    })
+    if(details.reason !== "install") await reconcile()
+}
 
-    await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: r?.extension.sidePanel.openByActionButton })
+let automaticReconcileAt = 0
+
+/** 服务端请求成功后调用。短时间内重复触发只会真正同步一次。 */
+export function reconcileAutomatic() {
+    const now = Date.now()
+    if(now - automaticReconcileAt < 60_000) return
+    automaticReconcileAt = now
+    void reconcile()
+}
+
+export async function reconcile(): Promise<SyncReport> {
+    return exclusive(() => reconcileUnlocked())
 }
 
 export const settings = {
     async get(): Promise<Setting> {
-        const r = (await chrome.storage.local.get(["setting"]))["setting"] as Setting | undefined
-        return r ?? defaultSetting()
+        return exclusive(async () => (await ensureStored()) ?? defaultSetting())
     },
-    async set(setting: Setting, oldSetting?: Setting) {
-        await chrome.storage.local.set({ "setting": setting })
-        if(oldSetting === undefined || oldSetting.extension.sidePanel.openByActionButton !== setting.extension.sidePanel.openByActionButton) {
-            await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: setting.extension.sidePanel.openByActionButton })
-        }
+    async set(setting: Setting, oldSetting?: Setting): Promise<Setting> {
+        return exclusive(async () => {
+            const stored = await ensureStored()
+            const base = stored ?? defaultSetting()
+            const changed = syncableChanged(base, setting)
+            const enabled = setting.sync?.enabled ?? base.sync.enabled
+            const now = Date.now()
+            const sync: SettingSync = {
+                ...base.sync,
+                enabled
+            }
+            if(changed) {
+                sync.lastUpdate = now
+                sync.lastError = null
+                if(sync.conflict) sync.conflict = { localUpdatedAt: now, serverUpdatedAt: sync.conflict.serverUpdatedAt }
+            }
+            if(base.sync.enabled && !enabled) {
+                sync.conflict = null
+                sync.lastError = null
+            }
+            const next: Setting = { ...setting, sync }
+            await writeRaw(next)
+            await applySidePanel(next, oldSetting ?? base)
+            const turnedOn = !base.sync.enabled && enabled
+            if(enabled && sync.conflict === null && (changed || turnedOn)) {
+                await reconcileUnlocked()
+            }
+            return (await readRaw()) ?? next
+        })
     },
     async importAndMigrate(content: any) {
-        const { setting } = await migrate({setting: content}, migrations, {
-            set(context, v) {
-                context.setting.version = v
-            },
-            get(context) {
-                return context.setting.version
+        await exclusive(async () => {
+            const migrated = await migrateStored(content)
+            const stored = await readRaw()
+            migrated.sync = {
+                enabled: stored?.sync.enabled ?? false,
+                lastUpdate: Date.now(),
+                lastSync: 0,
+                conflict: null,
+                lastError: null
             }
+            await writeRaw(migrated)
+            await applySidePanel(migrated)
+            console.log(`[setting] version ${migrated.version}.`)
+            if(migrated.sync.enabled) await reconcileUnlocked()
         })
-        await chrome.storage.local.set({ "setting": setting })
-        console.log(`[setting] version ${setting.version}.`)
+    },
+    reconcile,
+    async resolveSync(choice: "local" | "remote"): Promise<SyncReport> {
+        return exclusive(() => resolveSettingConflict(syncStorage, choice))
     }
+}
+
+let tail: Promise<void> = Promise.resolve()
+
+function exclusive<T>(fn: () => Promise<T>): Promise<T> {
+    const run = tail.then(fn, fn)
+    tail = run.then(() => undefined, () => undefined)
+    return run
+}
+
+async function reconcileUnlocked(): Promise<SyncReport> {
+    try {
+        return await reconcileSetting(syncStorage)
+    }catch(err) {
+        console.warn("[setting] sync failed.", err)
+        const setting = (await readRaw()) ?? defaultSetting()
+        return {
+            phase: "error",
+            message: err instanceof Error ? err.message : "同步失败。",
+            lastUpdate: setting.sync?.lastUpdate ?? 0,
+            lastSync: setting.sync?.lastSync ?? 0,
+            serverUpdatedAt: setting.sync?.conflict?.serverUpdatedAt ?? null,
+            setting
+        }
+    }
+}
+
+const syncStorage = {
+    async read() {
+        return (await ensureStored()) ?? defaultSetting()
+    },
+    async write(setting: Setting, previous?: Setting) {
+        await writeRaw(setting)
+        await applySidePanel(setting, previous)
+    },
+    migrate: migrateStored
+}
+
+async function ensureStored(): Promise<Setting | undefined> {
+    const stored = await readRaw()
+    if(stored === undefined) return undefined
+    const { sync, changed } = ensureSettingSync(stored, isCustomized(stored))
+    if(!changed) return stored
+    const next = { ...stored, sync }
+    await writeRaw(next)
+    return next
+}
+
+function isCustomized(setting: Setting): boolean {
+    const defaults = defaultSetting()
+    return !objects.deepEquals(setting.website, defaults.website)
+        || !objects.deepEquals(setting.toolkit, defaults.toolkit)
+        || !objects.deepEquals(setting.extension, defaults.extension)
+}
+
+async function readRaw(): Promise<Setting | undefined> {
+    const value = (await chrome.storage.local.get(["setting"]))["setting"] as Setting | undefined
+    return value
+}
+
+async function writeRaw(setting: Setting) {
+    await chrome.storage.local.set({ "setting": setting })
+}
+
+async function applySidePanel(setting: Setting, previous?: Setting) {
+    const open = setting.extension?.sidePanel?.openByActionButton
+    if(previous !== undefined && previous.extension?.sidePanel?.openByActionButton === open) return
+    if(open === undefined) return
+    await chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: open })
+}
+
+async function migrateStored(setting: Setting): Promise<Setting> {
+    const { setting: migrated } = await migrate({setting}, migrations, {
+        set(context, v) {
+            context.setting.version = v
+        },
+        get(context) {
+            return context.setting.version
+        }
+    })
+    const { sync } = ensureSettingSync(migrated, isCustomized(migrated))
+    migrated.sync = sync
+    return migrated
 }
 
 const migrations: {[version: string]: Migrate<MigrateContext>} = {
@@ -431,6 +561,12 @@ const migrations: {[version: string]: Migrate<MigrateContext>} = {
                 autoClearAction: "CANCELLED_AND_DELETED"
             }
         }
+    },
+    async "0.21.0"(ctx) {
+        const val = ctx.setting as any
+        if(val["sync"]) return
+        val["sync"] = defaultSettingSync()
+        if(isCustomized(val)) val["sync"].lastUpdate = Date.now()
     }
 }
 

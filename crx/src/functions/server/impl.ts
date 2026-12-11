@@ -116,6 +116,13 @@ export async function fetchRequestByMessage(requestConfig: Omit<RequestConfig<un
     return request({...requestConfig, data})
 }
 
+let serverConnectedListener: (() => void) | undefined
+
+/** 某次请求成功连上服务端后调用。用于在服务端恢复连通时触发扩展设置同步。 */
+export function setServerConnectedListener(listener: () => void) {
+    serverConnectedListener = listener
+}
+
 function request<R, E extends BasicException>(requestConfig: RequestConfig<R>): Promise<Response<R, E>> {    
     return new Promise(async resolve => {
         const setting = await settings.get()
@@ -134,6 +141,9 @@ function request<R, E extends BasicException>(requestConfig: RequestConfig<R>): 
             },
             body: (requestConfig.data instanceof FormData) ? requestConfig.data : JSON.stringify(requestConfig.data),
         }).then(async res => {
+            if(res.ok && !requestConfig.url.includes("/api/setting/extension-sync")) {
+                serverConnectedListener?.()
+            }
             if(res.headers.get("content-type") === "application/json") {
                 if(res.ok) {
                     resolve({

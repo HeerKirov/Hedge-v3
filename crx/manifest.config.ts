@@ -3,7 +3,7 @@ import pkg from './package.json'
 
 export default defineManifest({
     manifest_version: 3,
-    name: "Hedge v3 Helper",
+    name: "Hedge v3 Helper (Dev)",
     version: pkg.version,
     description: "在各个图源网站上提供Hedge直连功能，并提供易用性优化的扩展工具。",
     icons: {

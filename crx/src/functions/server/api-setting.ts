@@ -1,8 +1,23 @@
-import { createRequest } from "./impl"
+import { createDataRequest, createRequest } from "./impl"
+import { BasicException } from "./exceptions"
 
 export const setting = {
     server: createRequest<ServerOption, never>("/api/setting/server", "GET"),
     sites: createRequest<Site[], never>("/api/setting/source/sites", "GET"),
+    extensionSync: {
+        get: createRequest<ExtensionSyncRes, BasicException>("/api/setting/extension-sync", "GET"),
+        update: createDataRequest<ExtensionSyncUpdateForm, ExtensionSyncRes, BasicException>("/api/setting/extension-sync", "PUT"),
+    }
+}
+
+export interface ExtensionSyncRes {
+    updatedAt: number | null
+    data: unknown
+}
+
+export interface ExtensionSyncUpdateForm {
+    updatedAt: number
+    data: unknown
 }
 
 export interface ServerOption {

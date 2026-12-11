@@ -3,6 +3,7 @@ import { styled } from "styled-components"
 import { Button, Icon } from "@/components/universal"
 import { StandardSideLayout } from "@/components/layouts"
 import { useSetting } from "@/hooks/setting"
+import { objects } from "@/utils/primitives"
 import { usePartialSet } from "@/utils/reactivity"
 import { SPACINGS } from "@/styles"
 import { OptionsGeneralPanel } from "./OptionsGeneral"
@@ -11,7 +12,7 @@ import { OptionsToolkitPanel } from "./OptionsToolkit"
 import { OptionsExtensionPanel } from "./OptionsExtension"
 
 export function Options() {
-    const { setting, saveSetting } = useSetting()
+    const { setting, saveSetting, replaceSetting } = useSetting()
 
     const [panel, setPanel] = useState<"general" | "website" | "toolkit" | "extension">("general")
 
@@ -26,7 +27,7 @@ export function Options() {
         <SideButtonDiv><Button width="100%" type={panel === "extension" ? "primary" : undefined} onClick={() => setPanel("extension")}><Icon icon="gear" mr={2}/>扩展选项</Button></SideButtonDiv>
     </>
 
-    const content = panel === "general" ? <OptionsGeneralPanel general={setting?.general} onUpdateGeneral={v => setSettingPartial("general", v)}/>
+    const content = panel === "general" ? <OptionsGeneralPanel general={setting?.general} sync={setting?.sync} onUpdateGeneral={v => setSettingPartial("general", v)} onUpdateSync={v => setSettingPartial("sync", v)} onSettingReplaced={next => replaceSetting(setting && objects.deepEquals(setting.general, next.general) ? {...next, general: setting.general} : next)}/>
         : panel === "website" ? <OptionsWebsitePanel website={setting?.website} onUpdateWebsite={v => setSettingPartial("website", v)}/>
         : panel === "toolkit" ? <OptionsToolkitPanel toolkit={setting?.toolkit} onUpdateToolkit={v => setSettingPartial("toolkit", v)}/>
         : panel === "extension" ? <OptionsExtensionPanel extension={setting?.extension} onUpdateExtension={v => setSettingPartial("extension", v)}/>

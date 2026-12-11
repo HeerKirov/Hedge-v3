@@ -7,8 +7,9 @@ export function useSetting() {
 
     const saveSetting = useCallback(async (newSetting: Setting) => {
         setSetting(newSetting)
-        await settings.set(newSetting, setting ?? undefined)
+        const stored = await settings.set(newSetting, setting ?? undefined)
+        setSetting(stored)
     }, [setting, setSetting])
 
-    return { setting, saveSetting }
+    return { setting, saveSetting, replaceSetting: setSetting }
 }

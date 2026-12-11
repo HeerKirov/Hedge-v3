@@ -1,7 +1,8 @@
+import { useEffect, useRef, useState } from "react"
 import { styled } from "styled-components"
-import { Button, FormattedText, Icon, Header, LayouttedDiv, SecondaryText } from "@/components/universal"
-import { Input } from "@/components/form"
-import { Setting, settings } from "@/functions/setting"
+import { Button, FormattedText, Group, Icon, Header, LayouttedDiv, SecondaryText, Separator } from "@/components/universal"
+import { CheckBox, Input } from "@/components/form"
+import { Setting, settings, SyncReport } from "@/functions/setting"
 import { notify } from "@/services/notification"
 import { useServerHealth } from "@/hooks/server"
 import { useEditor } from "@/utils/reactivity"
@@ -10,17 +11,128 @@ import { DARK_MODE_COLORS, LIGHT_MODE_COLORS, FONT_SIZES, SPACINGS } from "@/sty
 
 interface OptionsGeneralPanelProps {
     general: Setting["general"] | null | undefined
+    sync: Setting["sync"] | null | undefined
     onUpdateGeneral?(general: Setting["general"]): void
+    onUpdateSync?(sync: Setting["sync"]): void
+    onSettingReplaced?(setting: Setting): void
 }
 
 export function OptionsGeneralPanel(props: OptionsGeneralPanelProps) {
     return <>
         <ServerPanel general={props.general} onUpdateGeneral={props.onUpdateGeneral}/>
+        <Separator spacing={[4, 1]}/>
+        <SyncPanel sync={props.sync} onUpdateSync={props.onUpdateSync} onSettingReplaced={props.onSettingReplaced}/>
+        <Separator spacing={[2, 1]}/>
         <ConfigPanel/>
     </>
 }
 
-function ServerPanel(props: OptionsGeneralPanelProps) {
+function SyncPanel(props: {sync: Setting["sync"] | null | undefined, onUpdateSync?(sync: Setting["sync"]): void, onSettingReplaced?(setting: Setting): void}) {
+    const { health } = useServerHealth()
+    const [report, setReport] = useState<SyncReport | null>(null)
+    const [working, setWorking] = useState(false)
+    const replacedRef = useRef(props.onSettingReplaced)
+    replacedRef.current = props.onSettingReplaced
+
+    const applyReport = (next: SyncReport) => {
+        setReport(next)
+        replacedRef.current?.(next.setting)
+    }
+
+    const runReconcile = async () => {
+        setWorking(true)
+        try {
+            applyReport(await settings.reconcile())
+        }finally {
+            setWorking(false)
+        }
+    }
+
+    useEffect(() => {
+        if(!props.sync?.enabled || health !== "READY") return
+        let cancel = false
+        setWorking(true)
+        settings.reconcile().then(next => {
+            if(cancel) return
+            setReport(next)
+            replacedRef.current?.(next.setting)
+        }).finally(() => {
+            if(!cancel) setWorking(false)
+        })
+        return () => { cancel = true }
+    }, [props.sync?.enabled, health])
+
+    if(!props.sync) return null
+
+    const phase: SyncReport["phase"] = !props.sync.enabled ? "disabled"
+        : (report?.phase === "conflict" || (props.sync.conflict !== null && report?.phase !== "synced")) ? "conflict"
+        : report?.phase === "error" ? "error"
+        : health !== "READY" ? "disconnected"
+        : (report?.phase ?? "synced")
+    const pending = props.sync.enabled && (working || health === "UNKNOWN" || health === "LOADING" || health === "INITIALIZING")
+    const lastSync = report?.lastSync ?? props.sync.lastSync
+    const lastUpdate = report?.lastUpdate ?? props.sync.lastUpdate
+    const serverUpdatedAt = report?.serverUpdatedAt ?? props.sync.conflict?.serverUpdatedAt ?? null
+    const localUpdatedAt = props.sync.conflict?.localUpdatedAt ?? lastUpdate
+
+    const resolve = async (choice: "local" | "remote") => {
+        setWorking(true)
+        try {
+            applyReport(await settings.resolveSync(choice))
+        }finally {
+            setWorking(false)
+        }
+    }
+
+    return <>
+        <Header>扩展设置同步</Header>
+        <p>把配置同步到当前连接的服务端。</p>
+        <LayouttedDiv mt={2}>
+            <CheckBox checked={props.sync.enabled} disabled={working} onUpdateChecked={v => props.onUpdateSync?.({...props.sync!, enabled: v})}>通过服务端同步扩展选项存储</CheckBox>
+        </LayouttedDiv>
+        <LayouttedDiv mt={2} border radius="std" display="inline-block" padding={[1, 2]} >
+            <FormattedText color="secondary">同步状态：</FormattedText>
+            {pending ? "正在同步" : PHASE_TEXT[phase]}
+            {!pending && (phase === "error" || phase === "conflict") && (report?.message || props.sync.lastError) ? `（${report?.message || props.sync.lastError}）` : ""}
+            <SecondaryText>最近同步：{formatTime(lastSync)}　　本地修改：{formatTime(lastUpdate)}{serverUpdatedAt ? `　　服务器：${formatTime(serverUpdatedAt)}` : ""}</SecondaryText>
+        </LayouttedDiv>
+        {phase === "conflict" && <LayouttedDiv mt={2}>
+            <p>本地在 {formatTime(localUpdatedAt)} 修改，服务器在 {formatTime(serverUpdatedAt)} 修改。请选择要保留的一份。</p>
+            {health !== "READY" && <p>当前没有连上服务端，连上之后才能选择保留哪一份。</p>}
+            <Group>
+                <Button type="primary" disabled={working || health !== "READY"} onClick={() => resolve("local")}>保留本地</Button>
+                <Button type="primary" disabled={working || health !== "READY"} onClick={() => resolve("remote")}>保留服务器</Button>
+            </Group>
+        </LayouttedDiv>}
+        {props.sync.enabled && phase !== "conflict" && <LayouttedDiv mt={2}>
+            <Button disabled={working || health !== "READY"} onClick={runReconcile}><Icon icon="sync" mr={2}/>立即同步</Button>
+        </LayouttedDiv>}
+    </>
+}
+
+const PHASE_TEXT: Record<SyncReport["phase"], string> = {
+    disabled: "未开启",
+    disconnected: "未连接到服务端",
+    synced: "已同步",
+    conflict: "同步冲突",
+    error: "同步失败"
+}
+
+function formatTime(ts: number | null | undefined): string {
+    if(!ts) return "—"
+    return new Date(ts).toLocaleString()
+}
+
+function formatDelta(a: number, b: number): string {
+    const minutes = Math.round(Math.abs(a - b) / 60000)
+    if(minutes < 1) return "不到 1 分钟"
+    if(minutes < 60) return `${minutes} 分钟`
+    const hours = Math.round(minutes / 60)
+    if(hours < 48) return `${hours} 小时`
+    return `${Math.round(hours / 24)} 天`
+}
+
+function ServerPanel(props: Pick<OptionsGeneralPanelProps, "general" | "onUpdateGeneral">) {
     const { health, refreshHealth } = useServerHealth()
 
     const { editor, changed, setProperty, save } = useEditor({
