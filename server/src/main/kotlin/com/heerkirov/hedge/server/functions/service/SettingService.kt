@@ -113,6 +113,26 @@ class SettingService(private val appdata: AppDataManager, private val bus: Event
         bus.emit(SettingMetaChanged())
     }
 
+    fun getExtensionSync(): ExtensionSyncOption {
+        return appdata.setting.extensionSync
+    }
+
+    /**
+     * 用扩展提交的整份数据和时间戳覆盖当前同步数据。
+     * @throws ParamTypeError ("updatedAt") 时间戳不是正数
+     * @throws ParamTypeError ("data") 数据不是 JSON object
+     */
+    fun updateExtensionSync(form: ExtensionSyncUpdateForm): ExtensionSyncOption {
+        if(form.updatedAt <= 0L) throw be(ParamTypeError("updatedAt", "must be a positive timestamp."))
+        if(!form.data.isObject) throw be(ParamTypeError("data", "must be a JSON object."))
+
+        appdata.saveSetting {
+            extensionSync.updatedAt = form.updatedAt
+            extensionSync.data = form.data
+        }
+        return appdata.setting.extensionSync
+    }
+
     fun getQuery(): QueryOption {
         return appdata.setting.query
     }

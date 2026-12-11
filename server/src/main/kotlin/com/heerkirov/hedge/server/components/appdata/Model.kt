@@ -2,6 +2,7 @@ package com.heerkirov.hedge.server.components.appdata
 
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
+import com.fasterxml.jackson.databind.JsonNode
 import com.heerkirov.hedge.server.enums.MetaType
 import com.heerkirov.hedge.server.enums.TagAuthorType
 import com.heerkirov.hedge.server.enums.TagTopicType
@@ -14,7 +15,8 @@ data class AppData(
     val query: QueryOption,
     val source: SourceOption,
     val import: ImportOption,
-    val findSimilar: FindSimilarOption
+    val findSimilar: FindSimilarOption,
+    val extensionSync: ExtensionSyncOption
 )
 
 /**
@@ -244,6 +246,20 @@ data class ImportOption(
         RELATION
     }
 }
+
+/**
+ * 扩展选项的同步数据。后端不解释 data 的结构，只按时间戳整体存取。
+ */
+data class ExtensionSyncOption(
+    /**
+     * 当前这份数据的同步时间戳。null 表示还没有同步数据。
+     */
+    var updatedAt: Long?,
+    /**
+     * 扩展提交的同步数据。
+     */
+    var data: JsonNode?
+)
 
 /**
  * 与相似项查找相关的选项。

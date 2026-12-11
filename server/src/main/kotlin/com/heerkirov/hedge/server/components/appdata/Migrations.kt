@@ -77,6 +77,10 @@ object AppDataMigrationStrategy : JsonObjectStrategy<AppData>(AppData::class) {
                     filterBySourceRelation = false,
                     filterBySourceTagType = emptyList()
                 )
+            ),
+            extensionSync = ExtensionSyncOption(
+                updatedAt = null,
+                data = null
             )
         )
     }
@@ -93,6 +97,7 @@ object AppDataMigrationStrategy : JsonObjectStrategy<AppData>(AppData::class) {
         register.map("0.10.0", ::createBuiltinSites)
         register.map("0.16.1", ::addMainlyByArtistAuthor)
         register.map("0.20.0", ::modifyAutoConvertFormat)
+        register.map("0.21.0", ::addExtensionSync)
     }
 
     /**
@@ -302,6 +307,25 @@ object AppDataMigrationStrategy : JsonObjectStrategy<AppData>(AppData::class) {
                 }
             },
             "findSimilar" to json["findSimilar"]
+        ).toJsonNode()
+    }
+
+    /**
+     * 在0.21.0版本，新增扩展同步数据区块。内容由扩展自行解释，初始为空。
+     */
+    private fun addExtensionSync(json: JsonNode): JsonNode {
+        return mapOf(
+            "server" to json["server"],
+            "storage" to json["storage"],
+            "meta" to json["meta"],
+            "query" to json["query"],
+            "source" to json["source"],
+            "import" to json["import"],
+            "findSimilar" to json["findSimilar"],
+            "extensionSync" to mapOf(
+                "updatedAt" to NullNode.instance,
+                "data" to NullNode.instance
+            )
         ).toJsonNode()
     }
 

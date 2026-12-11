@@ -37,6 +37,10 @@ class SettingRoutes(private val setting: SettingService) : Routes {
                     get(::getFindSimilar)
                     patch(::updateFindSimilar)
                 }
+                path("extension-sync") {
+                    get(::getExtensionSync)
+                    put(::updateExtensionSync)
+                }
                 path("source/sites") {
                     get(::listSourceSite)
                     get("builtins", ::listBuiltinSourceSite)
@@ -95,6 +99,15 @@ class SettingRoutes(private val setting: SettingService) : Routes {
     private fun updateFindSimilar(ctx: Context) {
         val form = ctx.bodyAsForm<FindSimilarOptionUpdateForm>()
         setting.updateFindSimilar(form)
+    }
+
+    private fun getExtensionSync(ctx: Context) {
+        ctx.json(setting.getExtensionSync())
+    }
+
+    private fun updateExtensionSync(ctx: Context) {
+        val form = ctx.bodyAsForm<ExtensionSyncUpdateForm>()
+        ctx.json(setting.updateExtensionSync(form))
     }
 
     private fun getStorage(ctx: Context) {

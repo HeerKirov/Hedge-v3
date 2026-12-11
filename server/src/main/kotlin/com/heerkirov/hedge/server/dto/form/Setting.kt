@@ -1,5 +1,6 @@
 package com.heerkirov.hedge.server.dto.form
 
+import com.fasterxml.jackson.databind.JsonNode
 import com.heerkirov.hedge.server.components.appdata.ImportOption
 import com.heerkirov.hedge.server.enums.MetaType
 import com.heerkirov.hedge.server.enums.TagAuthorType
@@ -48,3 +49,5 @@ data class StorageOptionUpdateForm(val storagePath: Opt<String?>,
                                    @Range(5, 5000) val blockMaxCount: Opt<Int>)
 
 data class ServerOptionUpdateForm(val port: Opt<String?>, val token: Opt<String?>, @Range(min = 0 - 24, max = 24) val timeOffsetHour: Opt<Int?>)
+
+data class ExtensionSyncUpdateForm(val updatedAt: Long, val data: JsonNode)
