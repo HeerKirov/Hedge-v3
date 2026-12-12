@@ -1,0 +1,2 @@
+-- 目录新增描述字段。
+ALTER TABLE folder ADD COLUMN description TEXT COLLATE NOCASE NOT NULL DEFAULT '';

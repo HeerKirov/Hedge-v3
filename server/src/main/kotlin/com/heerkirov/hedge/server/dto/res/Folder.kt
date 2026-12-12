@@ -5,12 +5,12 @@ import com.heerkirov.hedge.server.model.Illust
 import java.time.Instant
 import java.time.LocalDate
 
-data class FolderTreeNode(val id: Int, val title: String, val type: FolderType,
+data class FolderTreeNode(val id: Int, val title: String, val description: String, val type: FolderType,
                           val imageCount: Int?, val pinned: Boolean,
                           val createTime: Instant, val updateTime: Instant,
                           val children: List<FolderTreeNode>?)
 
-data class FolderRes(val id: Int, val title: String, val parentId: Int?, val parentAddress: List<String>,
+data class FolderRes(val id: Int, val title: String, val description: String, val parentId: Int?, val parentAddress: List<String>,
                      val type: FolderType, val imageCount: Int?, val pinned: Boolean,
                      val createTime: Instant, val updateTime: Instant)
 

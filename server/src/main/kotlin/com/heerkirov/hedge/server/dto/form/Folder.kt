@@ -10,11 +10,13 @@ data class FolderCreateForm(@NotBlank val title: String,
                             val type: FolderType,
                             val parentId: Int? = null,
                             @Min(0) val ordinal: Int? = null,
-                            val images: List<Int>? = null)
+                            val images: List<Int>? = null,
+                            val description: String? = null)
 
 data class FolderUpdateForm(@NotBlank val title: Opt<String>,
                             val parentId: Opt<Int?>,
-                            @Min(0) val ordinal: Opt<Int>)
+                            @Min(0) val ordinal: Opt<Int>,
+                            val description: Opt<String?>)
 
 data class FolderBatchUpdateForm(val target: List<Int>,
                                  val parentId: Opt<Int?>,

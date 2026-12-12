@@ -77,7 +77,7 @@ fun runApplication(options: ApplicationOptions) {
                 homepage = HomepageService(appdata, repo, stagingPostManager, taskCounter, homepageProcessor),
                 illust = IllustService(appdata, repo, bus, illustKit, illustManager, associateManager, sourceSiteManager, sourceDataManager, metaManager, queryManager),
                 book = BookService(appdata, repo, bus, bookKit, bookManager, illustManager, metaManager, queryManager),
-                folder = FolderService(repo, bus, folderKit, folderManager, illustManager),
+                folder = FolderService(repo, bus, folderKit, folderManager, illustManager, historyRecordManager),
                 tag = TagService(repo, bus, tagKit, sourceMappingManager),
                 author = AuthorService(appdata, repo, bus, authorKit, queryManager, metaKeywordManager, sourceMappingManager),
                 topic = TopicService(appdata, repo, bus, topicKit, queryManager, metaKeywordManager, sourceMappingManager),

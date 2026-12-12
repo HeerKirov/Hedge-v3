@@ -11,6 +11,7 @@ import org.ktorm.schema.*
 object Folders : BaseTable<Folder>("folder") {
     val id = int("id").primaryKey()
     val title = varchar("title")
+    val description = varchar("description")
     val type = enum("type", typeRef<FolderType>())
     val parentId = int("parent_id")
     val parentAddress = json("parent_address", typeRef<List<String>>())
@@ -23,6 +24,7 @@ object Folders : BaseTable<Folder>("folder") {
     override fun doCreateEntity(row: QueryRowSet, withReferences: Boolean) = Folder(
         id = row[id]!!,
         title = row[title]!!,
+        description = row[description]!!,
         type = row[type]!!,
         parentId = row[parentId],
         parentAddress = row[parentAddress],

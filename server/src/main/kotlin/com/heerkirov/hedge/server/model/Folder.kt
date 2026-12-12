@@ -12,6 +12,10 @@ data class Folder(val id: Int,
                    */
                   val title: String,
                   /**
+                   * 描述。不存在时记空串。
+                   */
+                  val description: String = "",
+                  /**
                    * 类型。区分为节点、(真实)文件夹、(虚拟)查询三种。
                    */
                   val type: FolderType,

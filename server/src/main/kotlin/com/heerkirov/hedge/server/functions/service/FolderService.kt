@@ -18,7 +18,9 @@ import com.heerkirov.hedge.server.events.*
 import com.heerkirov.hedge.server.exceptions.*
 import com.heerkirov.hedge.server.functions.kit.FolderKit
 import com.heerkirov.hedge.server.functions.manager.FolderManager
+import com.heerkirov.hedge.server.functions.manager.HistoryRecordManager
 import com.heerkirov.hedge.server.functions.manager.IllustManager
+import com.heerkirov.hedge.server.model.HistoryRecord
 import com.heerkirov.hedge.server.utils.business.filePathFrom
 import com.heerkirov.hedge.server.utils.DateTime.toInstant
 import com.heerkirov.hedge.server.utils.applyIf
@@ -39,7 +41,8 @@ class FolderService(private val data: DataRepository,
                     private val bus: EventBus,
                     private val kit: FolderKit,
                     private val folderManager: FolderManager,
-                    private val illustManager: IllustManager) {
+                    private val illustManager: IllustManager,
+                    private val historyRecordManager: HistoryRecordManager) {
     private val orderTranslator = OrderTranslator {
         "id" to Folders.id
         "ordinal" to Folders.ordinal
@@ -70,6 +73,7 @@ class FolderService(private val data: DataRepository,
             .toListResult {
                 val id = it[Folders.id]!!
                 val title = it[Folders.title]!!
+                val description = it[Folders.description]!!
                 val parentId = it[Folders.parentId]
                 val parentAddress = it[Folders.parentAddress] ?: emptyList()
                 val type = it[Folders.type]!!
@@ -77,7 +81,7 @@ class FolderService(private val data: DataRepository,
                 val imageCount = it[Folders.cachedCount]
                 val createTime = it[Folders.createTime]!!
                 val updateTime = it[Folders.updateTime]!!
-                FolderRes(id, title, parentId, parentAddress, type, imageCount, pinned, createTime, updateTime)
+                FolderRes(id, title, description, parentId, parentAddress, type, imageCount, pinned, createTime, updateTime)
             }
     }
 
@@ -86,7 +90,7 @@ class FolderService(private val data: DataRepository,
 
         fun generateNodeList(key: Int?): List<FolderTreeNode>? = records[key]
             ?.sortedBy { it.ordinal }
-            ?.map { FolderTreeNode(it.id, it.title, it.type, it.cachedCount, it.pin != null, it.createTime, it.updateTime, generateNodeList(it.id)) }
+            ?.map { FolderTreeNode(it.id, it.title, it.description, it.type, it.cachedCount, it.pin != null, it.createTime, it.updateTime, generateNodeList(it.id)) }
 
         return generateNodeList(filter.parent) ?: emptyList()
     }
@@ -140,6 +144,7 @@ class FolderService(private val data: DataRepository,
 
             val id = data.db.insertAndGenerateKey(Folders) {
                 set(it.title, form.title)
+                set(it.description, form.description ?: "")
                 set(it.type, form.type)
                 set(it.parentId, form.parentId)
                 set(it.parentAddress, parentAddress)
@@ -156,6 +161,10 @@ class FolderService(private val data: DataRepository,
             }
 
             if(images != null) kit.updateSubImages(id, images.map { it.id })
+
+            if(form.type == FolderType.FOLDER) {
+                historyRecordManager.push(HistoryRecord.HistoryType.PICKER, "FOLDER", id.toString())
+            }
 
             bus.emit(FolderCreated(id, form.type))
             images?.forEach { bus.emit(IllustRelatedItemsUpdated(it.id, IllustType.IMAGE, folderUpdated = true)) }
@@ -175,6 +184,7 @@ class FolderService(private val data: DataRepository,
             ?: throw be(NotFound())
 
         val title = row[Folders.title]!!
+        val description = row[Folders.description]!!
         val parentId = row[Folders.parentId]
         val parentAddress = row[Folders.parentAddress] ?: emptyList()
         val type = row[Folders.type]!!
@@ -182,7 +192,7 @@ class FolderService(private val data: DataRepository,
         val imageCount = row[Folders.cachedCount]
         val createTime = row[Folders.createTime]!!
         val updateTime = row[Folders.updateTime]!!
-        return FolderRes(id, title, parentId, parentAddress, type, imageCount, pinned, createTime, updateTime)
+        return FolderRes(id, title, description, parentId, parentAddress, type, imageCount, pinned, createTime, updateTime)
     }
 
     /**
@@ -312,13 +322,16 @@ class FolderService(private val data: DataRepository,
                 recursiveUpdateAddress(id, childrenParentAddress)
             }
 
-            if(anyOpt(form.title, newParentId, newParentAddress, newOrdinal)) {
+            val newDescription = form.description.letOpt { it ?: "" }
+
+            if(anyOpt(form.title, newParentId, newParentAddress, newOrdinal, newDescription)) {
                 data.db.update(Folders) {
                     where { it.id eq id }
                     form.title.applyOpt { set(it.title, this) }
                     newParentId.applyOpt { set(it.parentId, this) }
                     newParentAddress.applyOpt { set(it.parentAddress, this) }
                     newOrdinal.applyOpt { set(it.ordinal, this) }
+                    newDescription.applyOpt { set(it.description, this) }
                 }
 
                 bus.emit(FolderUpdated(id, folder.type))
