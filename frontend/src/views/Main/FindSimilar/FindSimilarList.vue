@@ -9,14 +9,16 @@ import { MenuItem } from "@/modules/popup-menu"
 import { useFindSimilarContext } from "@/services/main/find-similar"
 import FindSimilarListItem from "./FindSimilarListItem.vue"
 
-const { listview: { paginationData: { data, state, setState, navigateTo } }, openDetailView } = useFindSimilarContext()
+const { listview: { paginationData: { data, state, setState, navigateTo } }, openDetailView, clearAll } = useFindSimilarContext()
 
 const { findSimilarTaskExplorer } = useDialogService()
 
-const ellipsisMenu = <MenuItem<undefined>[]>[
+const ellipsisMenu = () => <MenuItem<undefined>[]>[
     {type: "normal", label: "查找任务队列", click: findSimilarTaskExplorer.list},
     {type: "separator"},
-    {type: "normal", label: "手动新建查找任务", click: findSimilarTaskExplorer.create}
+    {type: "normal", label: "手动新建查找任务", click: findSimilarTaskExplorer.create},
+    {type: "separator"},
+    {type: "normal", label: "清除所有结果项", enabled: (state.value?.total ?? 0) > 0, click: clearAll}
 ]
 
 </script>

@@ -36,7 +36,9 @@ export function useFindSimilarContext() {
 
     const openDetailView = (id: number) => router.routePush({routeName: "FindSimilarDetail", path: id})
 
-    return {listview, openDetailView}
+    const clearAll = useClearAll(listview.listview)
+
+    return {listview, openDetailView, clearAll}
 }
 
 function useListView() {
@@ -57,6 +59,29 @@ function useListView() {
             request: client => async items => flatResponse(await Promise.all(items.map(a => client.findSimilar.result.get(a.id))))
         }
     })
+}
+
+function useClearAll(listview: QueryListview<FindSimilarResult, number>) {
+    const message = useMessageBox()
+    const fetchDelete = usePathFetchHelper(client => client.findSimilar.result.delete)
+
+    let clearing = false
+
+    return async () => {
+        if(clearing) return
+        clearing = true
+        try {
+            if(!await message.showYesNoMessage("warn", "确定要清除所有结果项吗？", "将不采取任何操作并清除全部查找记录。")) return
+            const total = await listview.proxy.count()
+            if(total <= 0) return
+            const items = await listview.proxy.queryRange(0, total)
+            for(const item of items) {
+                await fetchDelete(item.id, undefined)
+            }
+        }finally{
+            clearing = false
+        }
+    }
 }
 
 export function useFindSimilarItemContext(item: FindSimilarResult) {
