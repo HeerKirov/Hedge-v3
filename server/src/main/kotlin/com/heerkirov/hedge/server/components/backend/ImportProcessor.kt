@@ -90,9 +90,13 @@ class ImportProcessorImpl(private val appdata: AppDataManager,
 
     private fun onFileReady(events: Collection<FileReady>) {
         val fileIds = events.map { it.fileId }
-        data.db.transaction {
+        val similarTask = data.db.transaction {
             val importImages = data.db.sequenceOf(ImportRecords).filter { it.imageId.isNull() and (it.fileId inList fileIds) }.toList()
             completeImportImages(importImages)
+        }
+        //事务提交之后再入队。工作线程用另一条连接读任务表，提交前唤醒会看到空队列并退出。
+        if(similarTask != null) {
+            similarFinder.add(similarTask.first, similarTask.second)
         }
     }
 
@@ -104,7 +108,7 @@ class ImportProcessorImpl(private val appdata: AppDataManager,
         }
     }
 
-    private fun completeImportImages(importRecords: List<ImportRecord>) {
+    private fun completeImportImages(importRecords: List<ImportRecord>): Pair<FindSimilarTask.TaskSelector, FindSimilarTask.TaskConfig>? {
         val setting = appdata.setting
 
         val errors = mutableMapOf<Int, ImportRecord.StatusInfo>()
@@ -206,7 +210,7 @@ class ImportProcessorImpl(private val appdata: AppDataManager,
                     set(it.statusInfo, statusInfo)
                 }
                 bus.emit(oks.map { ImportUpdated(it.importId, status = ImportStatus.ERROR) })
-                return
+                return null
             }
 
             data.db.batchUpdate(ImportRecords) {
@@ -220,12 +224,16 @@ class ImportProcessorImpl(private val appdata: AppDataManager,
                 }
             }
 
-            if(setting.findSimilar.autoFindSimilar) {
-                similarFinder.add(FindSimilarTask.TaskSelectorOfImages(importToImageIds.values.toList()), setting.findSimilar.autoTaskConf ?: setting.findSimilar.defaultTaskConf)
+            val similarTask = if(setting.findSimilar.autoFindSimilar && importToImageIds.isNotEmpty()) {
+                FindSimilarTask.TaskSelectorOfImages(importToImageIds.values.toList()) to (setting.findSimilar.autoTaskConf ?: setting.findSimilar.defaultTaskConf)
+            }else{
+                null
             }
 
             bus.emit(oks.map { ImportUpdated(it.importId, status = ImportStatus.COMPLETED) })
+            return similarTask
         }
+        return null
     }
 
     private fun errorImportImages(importRecords: List<ImportRecord>, events: Collection<FileProcessError>) {

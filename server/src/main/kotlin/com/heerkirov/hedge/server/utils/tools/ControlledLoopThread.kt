@@ -1,5 +1,6 @@
 package com.heerkirov.hedge.server.utils.tools
 
+import org.slf4j.LoggerFactory
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -12,7 +13,10 @@ interface ControlledThread {
 }
 
 abstract class ControlledLoopThread(start: Boolean = false) : ControlledThread {
-    private var thread: Thread? = null
+    private val log = LoggerFactory.getLogger(javaClass)
+
+    @Volatile
+    private var worker: Thread? = null
 
     init {
         if(start) {
@@ -22,7 +26,9 @@ abstract class ControlledLoopThread(start: Boolean = false) : ControlledThread {
 
     /**
      * 查看任务的活跃状态。
+     * 必须对其他线程立即可见：工作线程会在锁外读它，start/stop 在锁内写它。
      */
+    @Volatile
     final override var isAlive: Boolean = false
         private set
 
@@ -32,7 +38,7 @@ abstract class ControlledLoopThread(start: Boolean = false) : ControlledThread {
     override fun start() {
         synchronized(this) {
             if(!isAlive) {
-                this.thread = thread(isDaemon = true, block = ::loop)
+                this.worker = thread(isDaemon = true, block = ::loop)
                 isAlive = true
             }
         }
@@ -47,24 +53,32 @@ abstract class ControlledLoopThread(start: Boolean = false) : ControlledThread {
             if(isAlive) {
                 isAlive = false
 
-                val thread = this.thread
-                if(force && thread != null && thread.isAlive) {
-                    thread.interrupt()
+                val worker = this.worker
+                if(force && worker != null && worker.isAlive) {
+                    worker.interrupt()
                 }
-                this.thread = null
+                this.worker = null
             }
         }
     }
 
     private fun loop() {
-        while(isAlive) {
+        val self = Thread.currentThread()
+        //用线程身份而不是单独的 isAlive 判断退出。stop 之后若马上又 start，旧线程必须退出，不能和新建线程一起跑。
+        while(isAlive && worker === self) {
             try {
                 run()
             }catch (e: InterruptedException) {
-                continue
-            }catch(e: Exception) {
-                isAlive = false
-                throw e
+                if(!isAlive || worker !== self) break
+            }catch(e: Throwable) {
+                log.error("Background loop thread stopped.", e)
+                synchronized(this) {
+                    if(worker === self) {
+                        isAlive = false
+                        worker = null
+                    }
+                }
+                break
             }
         }
     }
@@ -73,8 +87,10 @@ abstract class ControlledLoopThread(start: Boolean = false) : ControlledThread {
 }
 
 abstract class ControlledLoopPoolThread(start: Boolean = false) : ControlledThread {
+    private val log = LoggerFactory.getLogger(javaClass)
     private val pool: ExecutorService = Executors.newSingleThreadExecutor()
     private var future: Future<*>? = null
+    @Volatile private var generation = 0
 
     init {
         if(start) {
@@ -85,6 +101,7 @@ abstract class ControlledLoopPoolThread(start: Boolean = false) : ControlledThre
     /**
      * 查看任务的活跃状态。
      */
+    @Volatile
     final override var isAlive: Boolean = false
         private set
 
@@ -94,7 +111,8 @@ abstract class ControlledLoopPoolThread(start: Boolean = false) : ControlledThre
     override fun start() {
         synchronized(this) {
             if(!isAlive) {
-                this.future = pool.submit(::loop)
+                val generation = ++this.generation
+                this.future = pool.submit { loop(generation) }
                 isAlive = true
             }
         }
@@ -118,15 +136,21 @@ abstract class ControlledLoopPoolThread(start: Boolean = false) : ControlledThre
         }
     }
 
-    private fun loop() {
-        while(isAlive) {
+    private fun loop(generation: Int) {
+        while(isAlive && this.generation == generation) {
             try {
                 run()
             }catch (e: InterruptedException) {
-                continue
-            }catch(e: Exception) {
-                isAlive = false
-                throw e
+                if(!isAlive || this.generation != generation) break
+            }catch(e: Throwable) {
+                log.error("Background loop thread stopped.", e)
+                synchronized(this) {
+                    if(this.generation == generation) {
+                        isAlive = false
+                        future = null
+                    }
+                }
+                break
             }
         }
     }

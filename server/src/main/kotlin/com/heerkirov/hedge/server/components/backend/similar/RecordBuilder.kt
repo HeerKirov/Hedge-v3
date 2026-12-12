@@ -11,10 +11,12 @@ import com.heerkirov.hedge.server.utils.OC
 import org.ktorm.dsl.*
 import org.ktorm.entity.firstOrNull
 import org.ktorm.entity.sequenceOf
+import org.slf4j.LoggerFactory
 import java.time.Instant
 import java.util.*
 
 class RecordBuilder(private val data: DataRepository, private val bus: EventBus) {
+    private val log = LoggerFactory.getLogger(RecordBuilder::class.java)
     private val components = mutableSetOf<Component>()
 
     /**
@@ -175,7 +177,7 @@ class RecordBuilder(private val data: DataRepository, private val bus: EventBus)
     /**
      * 根据图结果，生成record记录。
      */
-    fun generateRecords() {
+    fun generateRecords(andThen: () -> Unit = {}) {
         var createNum = 0
         val updated = mutableListOf<Int>()
         data.db.transaction {
@@ -199,13 +201,18 @@ class RecordBuilder(private val data: DataRepository, private val bus: EventBus)
                     createNum += 1
                 }
             }
+            andThen()
         }
-        //发送db写入的变更事件
-        if(createNum > 0) {
-            bus.emit(SimilarFinderResultCreated(createNum))
-        }
-        if(updated.isNotEmpty()) {
-            bus.emit(updated.map { SimilarFinderResultUpdated(it) })
+        //事件在提交之后发送。发送失败不回滚已经写好的结果。
+        try {
+            if(createNum > 0) {
+                bus.emit(SimilarFinderResultCreated(createNum))
+            }
+            if(updated.isNotEmpty()) {
+                bus.emit(updated.map { SimilarFinderResultUpdated(it) })
+            }
+        }catch(e: Exception) {
+            log.error("Find similar result was saved, but the change event failed.", e)
         }
     }
 

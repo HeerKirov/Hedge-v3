@@ -23,6 +23,8 @@ import org.ktorm.dsl.*
 import org.ktorm.entity.count
 import org.ktorm.entity.firstOrNull
 import org.ktorm.entity.sequenceOf
+import org.slf4j.LoggerFactory
+import java.sql.SQLException
 import java.time.Instant
 
 /**
@@ -63,21 +65,24 @@ class SimilarFinderImpl(private val appStatus: AppStatusDriver,
     }
 
     override fun add(selector: FindSimilarTask.TaskSelector, config: FindSimilarTask.TaskConfig?): Int {
-        synchronized(workerThread) {
-            val id = data.db.transaction {
-                data.db.insertAndGenerateKey(FindSimilarTasks) {
-                    set(it.selector, selector)
-                    set(it.config, config ?: appdata.setting.findSimilar.defaultTaskConf)
-                    set(it.recordTime, Instant.now())
-                } as Int
-            }
-
-            counter.addTotal(1)
-
-            workerThread.start()
-
-            return id
+        //必须在事务外调用。若包在外层事务里，插入要等外层提交才可见，工作线程会先看到空队列并退出。
+        if(data.db.transactionManager.currentTransaction != null) {
+            throw IllegalStateException("SimilarFinder.add() must be called outside a database transaction.")
         }
+
+        val id = data.db.transaction {
+            data.db.insertAndGenerateKey(FindSimilarTasks) {
+                set(it.selector, selector)
+                set(it.config, config ?: appdata.setting.findSimilar.defaultTaskConf)
+                set(it.recordTime, Instant.now())
+            } as Int
+        }
+
+        counter.addTotal(1)
+        //先提交再唤醒。锁只包住内存里的代际递增，不在持有工作线程锁时再去拿数据库锁。
+        workerThread.notifyEnqueued()
+
+        return id
     }
 
     override fun delete(id: Int) {
@@ -138,26 +143,118 @@ class SimilarFinderImpl(private val appStatus: AppStatusDriver,
 }
 
 class SimilarFinderWorkThread(private val data: DataRepository, private val bus: EventBus, private val counter: TaskCounterModule.Counter) : ControlledLoopThread() {
+    private val log = LoggerFactory.getLogger(SimilarFinderWorkThread::class.java)
+
+    /**
+     * 每次成功入队后递增。工作线程用它判断“查到空队列”之后有没有新任务提交，从而避免空转退出把刚提交的任务丢下。
+     * 只在本对象的锁内修改。
+     */
+    @Volatile
+    private var epoch = 0
+
+    /** 本次进程内已确认无法处理的任务。留下记录，重启后还会再试一次。 */
+    private val skippedIds = mutableSetOf<Int>()
+
+    /**
+     * 有新任务已经提交。调用方必须保证对应的行已经对其他连接可见。
+     */
+    fun notifyEnqueued() {
+        synchronized(this) {
+            epoch += 1
+            start()
+        }
+    }
+
     override fun run() {
-        val model = synchronized(this) {
-            data.db.sequenceOf(FindSimilarTasks).firstOrNull() ?: run {
-                this.stop()
-                return
+        val seen = epoch
+        val model = try {
+            nextTask()
+        }catch(e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            return
+        }catch(e: Exception) {
+            //读队列失败不能把线程打死，否则已经入队的任务要一直等到下一次 add。
+            onFailure(null, e)
+            return
+        }
+        if(model == null) {
+            synchronized(this) {
+                if(epoch == seen) {
+                    this.stop()
+                }
             }
+            return
         }
 
-        val config = model.config
-        val entityLoader = EntityLoader(data, config)
-        val graphBuilder = GraphBuilder(data, entityLoader, config)
-        val recordBuilder = RecordBuilder(data, bus)
-        val graph = graphBuilder.process(model.selector)
-        recordBuilder.loadGraph(graph)
-        recordBuilder.generateRecords()
+        try {
+            val config = model.config
+            val entityLoader = EntityLoader(data, config)
+            val graphBuilder = GraphBuilder(data, entityLoader, config)
+            val recordBuilder = RecordBuilder(data, bus)
+            val graph = graphBuilder.process(model.selector)
+            recordBuilder.loadGraph(graph)
+            //结果和任务删除同一次提交。失败回滚后重试不会留下半成品。
+            recordBuilder.generateRecords {
+                data.db.delete(FindSimilarTasks) { it.id eq model.id }
+            }
 
-        data.db.transaction {
-            data.db.delete(FindSimilarTasks) { it.id eq model.id }
+            counter.addCount(1)
+        }catch(e: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }catch(e: Exception) {
+            onFailure(model.id, e)
         }
+    }
 
-        counter.addCount(1)
+    private fun onFailure(taskId: Int?, error: Exception) {
+        if(isDatabaseLock(error)) {
+            //锁冲突是瞬时的。线程继续活着，下一轮还会取到这条任务。
+            log.warn("Find similar task {} is blocked by a database lock, will retry.", taskId)
+            pause()
+            return
+        }
+        if(taskId != null) {
+            skippedIds.add(taskId)
+            log.error("Find similar task {} failed and will be skipped until restart.", taskId, error)
+        }else{
+            log.error("Find similar worker failed while reading the queue.", error)
+            pause()
+        }
+    }
+
+    private fun pause() {
+        try {
+            Thread.sleep(200)
+        }catch(e: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+    }
+
+    private fun nextTask(): FindSimilarTask? {
+        return if(skippedIds.isEmpty()) {
+            data.db.sequenceOf(FindSimilarTasks).firstOrNull()
+        }else{
+            data.db.sequenceOf(FindSimilarTasks).firstOrNull { it.id notInList skippedIds }
+        }
+    }
+
+    private fun isDatabaseLock(error: Throwable): Boolean {
+        var current: Throwable? = error
+        while(current != null) {
+            if(current is SQLException && (current.errorCode == SQLITE_BUSY || current.errorCode == SQLITE_LOCKED)) {
+                return true
+            }
+            val message = current.message?.lowercase() ?: ""
+            if("database is locked" in message || "sqlite_busy" in message || "sqlite_locked" in message) {
+                return true
+            }
+            current = current.cause
+        }
+        return false
+    }
+
+    companion object {
+        private const val SQLITE_BUSY = 5
+        private const val SQLITE_LOCKED = 6
     }
 }

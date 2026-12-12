@@ -58,9 +58,8 @@ class FindSimilarService(private val data: DataRepository,
     }
 
     fun createTask(form: FindSimilarTaskCreateForm): Int {
-        data.db.transaction {
-            return finder.add(form.selector, form.config)
-        }
+        //add 自己提交插入。包在外层事务里会在提交前唤醒工作线程。
+        return finder.add(form.selector, form.config)
     }
 
     /**
