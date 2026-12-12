@@ -3,7 +3,7 @@ import path from "path"
 import child from "child_process"
 import rcedit from "rcedit"
 import type { PackageJson } from "type-fest"
-import { renderPListTemplate, copyDependencies, writePackageFile } from "./utils"
+import { renderPListTemplate, copyDependencies, writePackageFile, signMacApp } from "./utils"
 
 interface MakePackageConfig {
     target: string
@@ -107,6 +107,11 @@ function makePackage(config: MakePackageConfig) {
     if(config.dependencies?.length) addDependencies(config.dependencies)
 
     packAsar()
+
+    //改过主程序文件名和 Info.plist 后原签名失效，必须在产物上重新签，局域网授权才能对上启动身份。
+    if(process.platform === "darwin") {
+        signMacApp(APP_PATH)
+    }
 
     console.log(`${path.join(config.target, env.APP_NAME)} package complete.`)
 }

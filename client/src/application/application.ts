@@ -72,6 +72,11 @@ export async function createApplication(options?: AppOptions) {
     const appPath = app.getAppPath()
 
     try {
+        const bindProtocol = registerProtocol()
+        if(bindProtocol === undefined) {
+            return
+        }
+
         const channelManager = await createChannel({userDataPath, defaultChannel: "default", manualChannel: options?.channel})
 
         const appDataDriver = createAppDataDriver({userDataPath, channel: channelManager.currentChannel()})
@@ -94,7 +99,7 @@ export async function createApplication(options?: AppOptions) {
 
         const menuManager = createMenuManager(stateManager, localManager, windowManager, platform)
 
-        registerProtocol(stateManager, windowManager)
+        bindProtocol(stateManager, windowManager)
         registerAppEvents(windowManager, serverManager, localManager, platform)
         registerGlobalIpcRemoteEvents(appDataDriver, channelManager, serverManager, stateManager, localManager, themeManager, menuManager, windowManager, {debugMode, userDataPath, platform})
         registerErrorHandler()

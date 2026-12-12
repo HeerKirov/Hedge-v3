@@ -8,47 +8,70 @@ import { maps } from "@/utils/types"
 import { getNodePlatform } from "@/utils/process"
 import { statOrNull } from "@/utils/fs"
 
-export function registerProtocol(stateManager: StateManager, windowManager: WindowManager) {
+/**
+ * 在任何 await 之前调用。ready 发出后再注册 scheme 会失败，冷启动的 open-url / second-instance 也会错过。
+ * 返回的函数在 stateManager、windowManager 创建后调用，用来处理此前缓存的链接。
+ * 非 macOS 上未拿到单实例锁时退出进程并返回 undefined。
+ */
+export function registerProtocol(): ((stateManager: StateManager, windowManager: WindowManager) => void) | undefined {
+    protocol.registerSchemesAsPrivileged([
+        { scheme: "archive", privileges: { stream: true, supportFetchAPI: true, standard: true } }
+    ])
+
     app.setAsDefaultProtocolClient("hedge")
 
-    let cachePool: string[] | undefined
+    const pendingUrls: string[] = []
+    let deliver: ((originUrl: string) => void) | undefined
 
-    function processDeepLink(originUrl: string) {
-        if(stateManager.state() === "READY") {
-            processUrl(originUrl, windowManager)
-        }else if(cachePool === undefined) {
-            cachePool = [originUrl]
-            const changed = ({ state }: {state: AppState}) => {
-                if(state === "READY") {
-                    stateManager.stateChangedEvent.removeEventListener(changed)
-                    cachePool?.forEach(url => processUrl(url, windowManager))
-                    cachePool = undefined
-                }
-            }
-            stateManager.stateChangedEvent.addEventListener(changed)
+    function receiveDeepLink(originUrl: string) {
+        if(deliver === undefined) {
+            pendingUrls.push(originUrl)
         }else{
-            cachePool.push(originUrl)
+            deliver(originUrl)
         }
     }
 
     if(getNodePlatform() === "darwin") {
-        app.on("open-url", (_, originUrl) => processDeepLink(originUrl))
+        app.on("open-url", (_, originUrl) => receiveDeepLink(originUrl))
     }else{
         const gotTheLock = app.requestSingleInstanceLock()
-        if (!gotTheLock) {
+        if(!gotTheLock) {
             app.quit()
             return
-        } else {
+        }else{
             app.on("second-instance", (_, commandLine, __) => {
                 const originUrl = commandLine.pop()!
-                processDeepLink(originUrl)
+                receiveDeepLink(originUrl)
             })
         }
     }
 
-    protocol.registerSchemesAsPrivileged([
-        { scheme: "archive", privileges: { stream: true, supportFetchAPI: true, standard: true } }
-    ])
+    return (stateManager, windowManager) => {
+        let cachePool: string[] | undefined
+
+        deliver = originUrl => {
+            if(stateManager.state() === "READY") {
+                processUrl(originUrl, windowManager)
+            }else if(cachePool === undefined) {
+                cachePool = [originUrl]
+                const changed = ({ state }: {state: AppState}) => {
+                    if(state === "READY") {
+                        stateManager.stateChangedEvent.removeEventListener(changed)
+                        cachePool?.forEach(url => processUrl(url, windowManager))
+                        cachePool = undefined
+                    }
+                }
+                stateManager.stateChangedEvent.addEventListener(changed)
+            }else{
+                cachePool.push(originUrl)
+            }
+        }
+
+        for(const originUrl of pendingUrls) {
+            deliver(originUrl)
+        }
+        pendingUrls.length = 0
+    }
 }
 
 function processUrl(originUrl: string, windowManager: WindowManager) {
