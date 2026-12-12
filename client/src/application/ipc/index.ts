@@ -113,8 +113,8 @@ export function registerGlobalIpcRemoteEvents(appdata: AppDataDriver, channel: C
         const externalBrowser = appdata.getAppData().behaviourOption.externalBrowser
         let name: string | readonly string[] | undefined = undefined
         if(externalBrowser !== null) {
-            if(externalBrowser in ["edge", "chrome", "brave", "firefox"]) {
-                name = apps[externalBrowser as "edge" | "chrome" | "brave" | "firefox"]
+            if(externalBrowser === "edge" || externalBrowser === "chrome" || externalBrowser === "brave" || externalBrowser === "firefox") {
+                name = apps[externalBrowser]
             }else if(externalBrowser === "safari") {
                 name = "safari"
             }else{

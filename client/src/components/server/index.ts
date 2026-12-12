@@ -162,144 +162,190 @@ function createConnectionManager(appdata: AppDataDriver, options: ServerManagerO
     let _connectionInfo: ServerConnectionInfo | null = null
     let _error: ServerConnectionError | null = null
     let _ws: Ws | null = null
+    //每次开始一次新的连接流程都递增。旧流程在await之后发现自己已过期，就不再改状态、也不再持有socket。
+    let _connectionRunId = 0
+
+    function isCurrentConnectionRun(runId: number) {
+        return runId === _connectionRunId && _desired
+    }
+
+    function disposeWs(ws: Ws) {
+        ws.removeAllListeners()
+        ws.on("error", () => {})
+        ws.terminate()
+    }
 
     async function startConnectionListener() {
+        const runId = ++_connectionRunId
         if(!_desired) {
             setStatus({status: "CLOSE", info: null})
             return
         }
 
-        setStatus({status: "CONNECTING", info: null, error: null})
+        while(isCurrentConnectionRun(runId)) {
+            setStatus({status: "CONNECTING", info: null, error: null})
 
-        console.log("[ServerManager] Trying connect to server.")
+            console.log("[ServerManager] Trying connect to server.")
 
-        let serverStarted = false
-        let pid: ServerConnectionInfo | null
-        let health: ServerServiceStatus | null
-        while(true) {
-            if(!serverStarted) {
-                //在不具备serverStarted标记的情况下，首先检查PID文件。如果不存在此文件，则尝试启动server
-                pid = await checkForPIDFile(serverPIDPath)
-                if(pid == null) {
-                    startServerProcess(serverDir, debugMode, serverBinPath)
-                    serverStarted = true
+            let serverStarted = false
+            let pid: ServerConnectionInfo | null
+            let health: ServerServiceStatus | null
+            let connected = false
+            while(true) {
+                if(!isCurrentConnectionRun(runId)) return
+                if(!serverStarted) {
+                    //在不具备serverStarted标记的情况下，首先检查PID文件。如果不存在此文件，则尝试启动server
+                    pid = await checkForPIDFile(serverPIDPath)
+                    if(!isCurrentConnectionRun(runId)) return
+                    if(pid == null) {
+                        startServerProcess(serverDir, debugMode, serverBinPath)
+                        serverStarted = true
+                    }
                 }
-            }
-            if(serverStarted) {
-                //已有serverStarted标记时，则直接检查PID文件，开始等待PID文件准备完毕
-                //此处逻辑不与上一个if组合，因为上一个逻辑流程有可能在检查PID文件时直接将serverStarted置为true，从而复用这个流程
-                pid = await waitingForPIDFile(serverPIDPath, 10000)
-                if(pid == null) {
-                    setStatus({status: "FAILED", info: null, error: {code: "PID_WAITING_TIMEOUT"}})
-                    return
-                }
-            }
-
-            if(!_desired) {
-                setStatus({status: "CLOSE", info: null})
-                return
-            }
-
-            //根据PID地址，尝试请求连接server的/app/health地址，以做连接检查
-            try {
-                health = await waitingForHealth(pid!.host, pid!.token, serverStarted ? 10000 : 5000)
-            }catch (e) {
-                setStatus({status: "FAILED", info: null, error: {code: "SERVER_REQUEST_ERROR", message: e instanceof Error ? e.message : `${e}`}})
-                return
-            }
-            if(health == null) {
                 if(serverStarted) {
-                    //如果无法连接，且server是确定已经启动过的，那么报告错误
-                    setStatus({ status: "FAILED", info: null, error: {code: "SERVER_WAITING_TIMEOUT"} })
-                    return
-                }else{
-                    //如果无法连接，但还没尝试过启动server，那么先尝试启动server，然后从第1步重新开始
-                    startServerProcess(serverDir, debugMode, serverBinPath)
-                    serverStarted = true
+                    //已有serverStarted标记时，则直接检查PID文件，开始等待PID文件准备完毕
+                    //此处逻辑不与上一个if组合，因为上一个逻辑流程有可能在检查PID文件时直接将serverStarted置为true，从而复用这个流程
+                    pid = await waitingForPIDFile(serverPIDPath, 10000)
+                    if(!isCurrentConnectionRun(runId)) return
+                    if(pid == null) {
+                        setStatus({status: "FAILED", info: null, error: {code: "PID_WAITING_TIMEOUT"}})
+                        return
+                    }
                 }
-            }else{
-                //已成功验证连接，则主动退出loop，进入下一步
-                console.log(`[ServerManager] Successfully verified connection to server ${pid!.pid} (${pid!.host}). Server status is ${health}.`)
-                break
+
+                //根据PID地址，尝试请求连接server的/app/health地址，以做连接检查
+                try {
+                    health = await waitingForHealth(pid!.host, pid!.token, serverStarted ? 10000 : 5000)
+                }catch (e) {
+                    if(!isCurrentConnectionRun(runId)) return
+                    setStatus({status: "FAILED", info: null, error: {code: "SERVER_REQUEST_ERROR", message: e instanceof Error ? e.message : `${e}`}})
+                    return
+                }
+                if(!isCurrentConnectionRun(runId)) return
+                if(health == null) {
+                    if(serverStarted) {
+                        //如果无法连接，且server是确定已经启动过的，那么报告错误
+                        setStatus({ status: "FAILED", info: null, error: {code: "SERVER_WAITING_TIMEOUT"} })
+                        return
+                    }else{
+                        //如果无法连接，但还没尝试过启动server，那么先尝试启动server，然后从第1步重新开始
+                        startServerProcess(serverDir, debugMode, serverBinPath)
+                        serverStarted = true
+                    }
+                }else{
+                    //已成功验证连接，则主动退出loop，进入下一步
+                    console.log(`[ServerManager] Successfully verified connection to server ${pid!.pid} (${pid!.host}). Server status is ${health}.`)
+                    break
+                }
             }
+
+            if(!isCurrentConnectionRun(runId)) return
+
+            //通过之后，尝试建立ws连接。连接失败时不停留在FAILED，下一轮会重新检查server并再试。
+            closeCurrentWs()
+            try {
+                const ws = await waitingForWsClient(pid!.host, pid!.token, { onMessage: onWsMessage, onClose: onWsClose })
+                if(!isCurrentConnectionRun(runId)) {
+                    disposeWs(ws)
+                    return
+                }
+                _ws = ws
+                setStatus({status: "OPEN", info: pid!, error: null, appLoadStatus: health})
+                console.log(`[ServerManager] Ws connection established.`)
+                connected = true
+            }catch (e) {
+                if(!isCurrentConnectionRun(runId)) return
+                setStatus({status: "FAILED", info: null, error: {code: "SERVER_CONNECT_ERROR", message: e instanceof Error ? e.message : `${e}`}})
+                console.log("[ServerManager] Ws connection failed. try again.", e)
+                await sleep(1000)
+            }
+            if(connected) return
         }
 
-        if(!_desired) {
-            setStatus({status: "CLOSE", info: null})
-            return
-        }
-
-        //通过之后，尝试建立ws连接。如果无法连接，则报告错误
-        if(_ws != null) {
-            _ws.terminate()
-            _ws = null
-        }
-        try {
-            _ws = await waitingForWsClient(pid!.host, pid!.token, { onMessage: onWsMessage, onClose: onWsClose })
-            setStatus({status: "OPEN", info: pid!, error: null, appLoadStatus: health})
-            console.log(`[ServerManager] Ws connection established.`)
-        }catch (e) {
-            setStatus({status: "FAILED", info: null, error: {code: "SERVER_CONNECT_ERROR", message: e instanceof Error ? e.message : `${e}`}})
-        }
+        if(!_desired) setStatus({status: "CLOSE", info: null})
     }
 
     async function startConnectionListenerForRemote() {
+        const runId = ++_connectionRunId
         if(!_desired) {
             setStatus({status: "CLOSE", info: null})
             return
         }
 
-        setStatus({status: "CONNECTING", info: null, error: null})
+        while(isCurrentConnectionRun(runId)) {
+            setStatus({status: "CONNECTING", info: null, error: null})
 
-        if(!options.debug?.serverFromHost) {
-            console.log(`[ServerManager] Trying connect to remote server (${appdata.getAppData().loginOption.remote!.host}).`)
-        }else{
-            console.log("[ServerManager] Trying connect to server. Module is working in debug mode.")
-        }
-
-        let health: ServerServiceStatus | null
-        while(true) {
-            //根据提供的debug地址，尝试请求连接server的/app/health地址，以做连接检查
-            const host = options.debug?.serverFromHost ?? appdata.getAppData().loginOption.remote!.host
-            const token = options.debug?.serverFromHost ? "dev" : appdata.getAppData().loginOption.remote!.token
-            try {
-                health = await waitingForHealth(host, token, 1000)
-            }catch (e) {
-                setStatus({status: "FAILED", info: null, error: {code: "SERVER_REQUEST_ERROR", message: e instanceof Error ? e.message : `${e}`}})
-                console.log("[ServerManager] Trying connect to server failed. SERVER_REQUEST_ERROR.", e)
-                return
-            }
-            if(health == null) {
-                setStatus({ status: "FAILED", info: null, error: {code: "SERVER_WAITING_TIMEOUT"} })
-                console.log("[ServerManager] Trying connect to server failed. SERVER_WAITING_TIMEOUT. try again.")
+            if(!options.debug?.serverFromHost) {
+                console.log(`[ServerManager] Trying connect to remote server (${appdata.getAppData().loginOption.remote!.host}).`)
             }else{
-                console.log(`[ServerManager] Successfully verified connection to server (${host}). Server status is ${health}.`)
-                break
+                console.log("[ServerManager] Trying connect to server. Module is working in debug mode.")
             }
+
+            let health: ServerServiceStatus | null = null
+            let host = ""
+            let token = ""
+            while(true) {
+                if(!isCurrentConnectionRun(runId)) return
+                //根据提供的debug地址，尝试请求连接server的/app/health地址，以做连接检查
+                host = options.debug?.serverFromHost ?? appdata.getAppData().loginOption.remote!.host
+                token = options.debug?.serverFromHost ? "dev" : appdata.getAppData().loginOption.remote!.token
+                try {
+                    health = await waitingForHealth(host, token, 1000)
+                }catch (e) {
+                    if(!isCurrentConnectionRun(runId)) return
+                    setStatus({status: "FAILED", info: null, error: {code: "SERVER_REQUEST_ERROR", message: e instanceof Error ? e.message : `${e}`}})
+                    console.log("[ServerManager] Trying connect to server failed. SERVER_REQUEST_ERROR.", e)
+                    return
+                }
+                if(!isCurrentConnectionRun(runId)) return
+                if(health == null) {
+                    setStatus({ status: "FAILED", info: null, error: {code: "SERVER_WAITING_TIMEOUT"} })
+                    console.log("[ServerManager] Trying connect to server failed. SERVER_WAITING_TIMEOUT. try again.")
+                }else{
+                    console.log(`[ServerManager] Successfully verified connection to server (${host}). Server status is ${health}.`)
+                    break
+                }
+            }
+
+            if(!isCurrentConnectionRun(runId)) return
+
+            //通过之后，尝试建立ws连接。连接失败时不停留在FAILED，下一轮会重新检查server并再试。
+            closeCurrentWs()
+            let connected = false
+            try {
+                const ws = await waitingForWsClient(host, token, { onMessage: onWsMessage, onClose: onWsClose })
+                if(!isCurrentConnectionRun(runId)) {
+                    disposeWs(ws)
+                    return
+                }
+                _ws = ws
+                const info: ServerConnectionInfo = {pid: NaN, host, token, startTime: Date.now()}
+                setStatus({status: "OPEN", info, error: null, appLoadStatus: health!})
+                console.log(`[ServerManager] Ws connection established.`)
+                connected = true
+            }catch (e) {
+                if(!isCurrentConnectionRun(runId)) return
+                setStatus({status: "FAILED", info: null, error: {code: "SERVER_CONNECT_ERROR", message: e instanceof Error ? e.message : `${e}`}})
+                console.log("[ServerManager] Ws connection failed. try again.", e)
+                await sleep(1000)
+            }
+            if(connected) return
         }
 
-        //通过之后，尝试建立ws连接。如果无法连接，则报告错误
+        if(!_desired) setStatus({status: "CLOSE", info: null})
+    }
+
+    function closeCurrentWs() {
         if(_ws != null) {
-            _ws.terminate()
+            const old = _ws
             _ws = null
-        }
-        try {
-            const host = options.debug?.serverFromHost ?? appdata.getAppData().loginOption.remote!.host
-            const token = options.debug?.serverFromHost ? "dev" : appdata.getAppData().loginOption.remote!.token
-            _ws = await waitingForWsClient(host, token, { onMessage: onWsMessage, onClose: startConnectionListenerForRemote })
-            const info: ServerConnectionInfo = {pid: NaN, host, token, startTime: Date.now()}
-            setStatus({status: "OPEN", info, error: null, appLoadStatus: health!})
-            console.log(`[ServerManager] Ws connection established.`)
-        }catch (e) {
-            setStatus({status: "FAILED", info: null, error: {code: "SERVER_CONNECT_ERROR", message: e instanceof Error ? e.message : `${e}`}})
+            disposeWs(old)
         }
     }
 
     function stopConnectionListener() {
-        if(_ws != null) {
-            _ws.terminate()
-            _ws = null
-        }
+        _connectionRunId += 1
+        closeCurrentWs()
         setStatus({status: "CLOSE", info: null})
     }
 
@@ -513,9 +559,15 @@ async function waitingForHealth(host: string, token: string, timeout: number = 1
 }
 
 /**
- * 与Ws建立连接，并直到open事件发生之后，返回客户端。
+ * server每30秒发送一次ping，且空闲60秒会关闭连接。超过这个间隔仍没有任何ping或消息，就认为连接已经半开，主动断开以触发重连。
  */
-function waitingForWsClient(host: string, token: string, events?: WsClientEvent): Promise<Ws | null> {
+const WS_LIVENESS_TIMEOUT = 70_000
+
+/**
+ * 与Ws建立连接，并直到open事件发生之后，返回客户端。
+ * 握手完成前如果出错或关闭，promise会被拒绝。open之后才挂上调用方的close/message监听，避免失败的握手把重连逻辑再触发一次。
+ */
+function waitingForWsClient(host: string, token: string, events?: WsClientEvent): Promise<Ws> {
     return new Promise((resolve, reject) => {
         let ws: Ws
         try {
@@ -525,10 +577,51 @@ function waitingForWsClient(host: string, token: string, events?: WsClientEvent)
             reject(e)
             return
         }
-        if(events?.onMessage) ws.on("message", (data) => events.onMessage!((<Buffer>data).toString()))
-        if(events?.onClose) ws.on("close", events.onClose)
-        if(events?.onError) ws.on("error", events.onError)
-        ws.on("open", () => resolve(ws))
+
+        let settled = false
+        const fail = (err: unknown) => {
+            if(settled) return
+            settled = true
+            ws.removeListener("error", onEarlyError)
+            ws.removeListener("close", onEarlyClose)
+            reject(err instanceof Error ? err : new Error(`${err}`))
+        }
+        const onEarlyError = (err: Error) => fail(err)
+        const onEarlyClose = () => fail(new Error("WebSocket closed before open"))
+
+        //error必须有监听。否则Node会在emit('error')时抛出，随后的close发不出来，重连也不会开始。
+        ws.on("error", onEarlyError)
+        ws.on("close", onEarlyClose)
+        ws.on("open", () => {
+            if(settled) return
+            settled = true
+            ws.removeListener("error", onEarlyError)
+            ws.removeListener("close", onEarlyClose)
+
+            ws.on("error", err => {
+                events?.onError?.(err)
+                console.log("[ServerManager] Ws error.", err)
+            })
+            if(events?.onMessage) ws.on("message", (data) => events.onMessage!((<Buffer>data).toString()))
+            if(events?.onClose) ws.on("close", events.onClose)
+
+            let livenessTimer: ReturnType<typeof setTimeout> | null = null
+            const refreshLiveness = () => {
+                if(livenessTimer !== null) clearTimeout(livenessTimer)
+                livenessTimer = setTimeout(() => {
+                    console.log("[ServerManager] Ws heartbeat timeout.")
+                    ws.terminate()
+                }, WS_LIVENESS_TIMEOUT)
+            }
+            ws.on("ping", refreshLiveness)
+            ws.on("message", refreshLiveness)
+            ws.on("close", () => {
+                if(livenessTimer !== null) clearTimeout(livenessTimer)
+            })
+            refreshLiveness()
+
+            resolve(ws)
+        })
     })
 }
 
