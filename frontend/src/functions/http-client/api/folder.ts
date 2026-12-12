@@ -42,6 +42,7 @@ function mapToBaseFolder(data: any): BaseFolder {
         id: <number>data["id"],
         title: <string>data["title"],
         type: <FolderType>data["type"],
+        description: <string>data["description"] ?? "",
         imageCount: <number | null>data["imageCount"],
         createTime: datetime.of(<string>data["createTime"]),
         updateTime: datetime.of(<string>data["updateTime"]),
@@ -166,6 +167,10 @@ interface BaseFolder {
      */
     type: FolderType
     /**
+     * 描述。
+     */
+    description: string
+    /**
      * FOLDER类型的项目数量。
      */
     imageCount: number | null
@@ -224,12 +229,14 @@ export interface FolderCreateForm {
     parentId?: number | null
     ordinal?: number | null
     images?: number[] | null
+    description?: string | null
 }
 
 export interface FolderUpdateForm {
     title?: string
     parentId?: number | null
     ordinal?: number
+    description?: string | null
 }
 
 export interface FolderBatchUpdateForm {

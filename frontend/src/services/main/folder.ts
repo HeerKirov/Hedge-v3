@@ -265,13 +265,17 @@ export function useFolderPane() {
         })
     }
 
+    const setDescription = async (description: string) => {
+        return description === data.value?.description || await setData({ description })
+    }
+
     const openDetail = () => {
         if(path.value !== null) {
             router.routePush({routeName: "FolderDetail", path: path.value})
         }
     }
 
-    return {data, setTitle, exampleThumbnailFiles, openDetail}
+    return {data, setTitle, setDescription, exampleThumbnailFiles, openDetail}
 }
 
 export function useFolderDetailPanel() {

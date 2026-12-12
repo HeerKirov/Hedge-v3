@@ -7,11 +7,19 @@ import { datetime } from "@/utils/datetime"
 import { useFolderDraggable, useFolderDroppable, useFolderTreeContext } from "./context"
 import RowList from "./RowList.vue"
 
+const DESCRIPTION_MAX_LENGTH = 25
+
 const props = defineProps<{
     row: FolderTreeNode
     parentId: number | null
     indent: number
 }>()
+
+const normalizedDescription = computed(() => props.row.description.replace(/\s+/g, " ").trim())
+
+const descriptionOverflow = computed(() => normalizedDescription.value.length > DESCRIPTION_MAX_LENGTH)
+
+const descriptionText = computed(() => descriptionOverflow.value ? `${normalizedDescription.value.slice(0, DESCRIPTION_MAX_LENGTH)}...` : normalizedDescription.value)
 
 const { selected, selector, editPosition, expandedState, elementRefs, indexedData, menu, emit, mode } = useFolderTreeContext()
 
@@ -59,7 +67,7 @@ const contextmenu = () => {
 
 <template>
     <tr :class="{'selected': isSelected}" @click="click" @dblclick="dblclick" @contextmenu="contextmenu">
-        <td class="w-50 pl-1 py-half" :ref="el => elementRefs.setElement(row.id, el)" :draggable="true" v-bind="dragEvents">
+        <td class="w-25 pl-1 py-half" :ref="el => elementRefs.setElement(row.id, el)" :draggable="true" v-bind="dragEvents">
             <div :class="$style['top-drop-area']" :style="{'margin-left': `calc(${indent * 1.7}em + 1.5rem)`}" v-bind="topDropEvents"/>
             <div :class="$style['bottom-drop-area']" :style="{'margin-left': `calc(${indent * 1.7}em + 1.5rem)`}" v-bind="bottomDropEvents"/>
             <div v-if="gapState !== null" :class="$style.gap" :style="{'left': `${gapState.indent * 1.7}em`, 'top': gapState.position === 'top' ? '-2px' : undefined, 'bottom': gapState.position === 'bottom' ? '-2px' : undefined}"/>
@@ -69,6 +77,9 @@ const contextmenu = () => {
                 <Icon v-else class="is-cursor-pointer" icon="angle-right" @click="expanded = true"/>
             </span>
             <span :class="{[$style['jump-target']]: isJumpTarget}">{{row.title}}</span>
+        </td>
+        <td class="w-25 no-wrap overflow-ellipsis has-text-secondary" :class="$style.description" :title="descriptionOverflow ? row.description : undefined">
+            {{descriptionText}}
         </td>
         <td v-if="mode === 'std'" class="px-2">
             <Icon v-if="row.pinned" icon="thumbtack"/>

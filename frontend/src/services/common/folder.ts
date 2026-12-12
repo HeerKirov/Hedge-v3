@@ -48,7 +48,7 @@ export function useFolderTableSearch(data: Ref<FolderTreeNode[] | undefined>) {
             const result: FolderTreeNode[] = []
 
             function condition(node: FolderTreeNode, text: string) {
-                return node.title.toLowerCase().includes(text)
+                return node.title.toLowerCase().includes(text) || node.description.toLowerCase().includes(text)
             }
 
             function searchInNodeList(nodes: FolderTreeNode[]) {

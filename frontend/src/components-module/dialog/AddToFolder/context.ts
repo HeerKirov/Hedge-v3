@@ -7,7 +7,7 @@ import { Push } from "../context"
 export interface AddToFolder {
     /**
      * 打开一个对话框，选择要把当前的images列表添加到哪个folders中，并执行添加。
-     * 如果这些项存在重复，则会进行重复项确认。
+     * 如果这些项已存在于目标目录，则移动到新位置。
      */
     addToFolder(illustIds: number[], onSuccess?: () => void): void
 }
@@ -50,25 +50,16 @@ export function useAddToFolderContext(illustIds: Ref<number[]>, resolve: () => v
         get: client => client.searchUtil.history.folders
     })
 
-    const tabType = ref<"recent" | "all">("recent")
-
     const selectedId = ref<number | null>(null)
 
-    const checkExists = computedAsync(null, async () => {
+    const hasDuplicates = computedAsync(false, async () => {
         if(selectedId.value !== null) {
             const res = await fetchFolderSituation({folderId: selectedId.value, illustIds: illustIds.value})
             if(res !== undefined) {
-                const duplicates = res.filter(d => d.ordinal !== null).map(d => ({id: d.id, filePath: d.filePath, ordinal: d.ordinal!}))
-                if(duplicates.length > 0) {
-                    return {
-                        duplicates,
-                        moveResolution: illustIds.value,
-                        ignoreResolution: res.filter(i => i.ordinal === null).map(i => i.id)
-                    }
-                }
+                return res.some(d => d.ordinal !== null)
             }
         }
-        return null
+        return false
     })
 
     const save = async (folderId: number, images: number[]) => {
@@ -90,17 +81,5 @@ export function useAddToFolderContext(illustIds: Ref<number[]>, resolve: () => v
         }
     }
 
-    const chooseMove = async () => {
-        if(selectedId.value !== null && checkExists.value !== null) {
-            await save(selectedId.value, checkExists.value.moveResolution)
-        }
-    }
-
-    const chooseIgnore = async () => {
-        if(selectedId.value !== null && checkExists.value !== null) {
-            await save(selectedId.value, checkExists.value.ignoreResolution)
-        }
-    }
-
-    return {tabType, folderTree, recentFolders, selectedId, checkExists, submit, chooseMove, chooseIgnore}
+    return {folderTree, recentFolders, selectedId, hasDuplicates, submit}
 }

@@ -2,10 +2,11 @@
 import { Icon, GridImages } from "@/components/universal"
 import { Input } from "@/components/form"
 import { FormEditKit } from "@/components/interaction"
-import { TimeGroupDisplay } from "@/components-business/form-display"
+import { DescriptionDisplay, TimeGroupDisplay } from "@/components-business/form-display"
+import { DescriptionEditor } from "@/components-business/form-editor"
 import { useFolderPane } from "@/services/main/folder"
 
-const { data, exampleThumbnailFiles, setTitle, openDetail } = useFolderPane()
+const { data, exampleThumbnailFiles, setTitle, setDescription, openDetail } = useFolderPane()
 
 </script>
 
@@ -27,6 +28,14 @@ const { data, exampleThumbnailFiles, setTitle, openDetail } = useFolderPane()
         </FormEditKit>
         <p v-if="data.type === 'FOLDER'" class="mt-2"><Icon class="mr-1" icon="folder"/>目录</p>
         <p v-else class="mt-2"><Icon class="mr-1" icon="angle-right"/>节点</p>
+        <FormEditKit class="mt-2" :value="data.description" :set-value="setDescription">
+            <template #default="{ value }">
+                <DescriptionDisplay :value="value" new-skin/>
+            </template>
+            <template #edit="{ value, setValue, save }">
+                <DescriptionEditor :value="value" @update:value="setValue" enter-to-save @enter="save"/>
+            </template>
+        </FormEditKit>
         <div v-if="data.type === 'FOLDER'" class="mt-2">
             <GridImages :images="exampleThumbnailFiles" :column-num="3"/>
             <div class="has-text-right mt-2">
