@@ -133,7 +133,7 @@ class TrashManager(private val data: DataRepository,
                 data.db.insert(Illusts) {
                     set(it.id, item.imageId)
                     set(it.type, if(collection != null) IllustModelType.IMAGE_WITH_PARENT else IllustModelType.IMAGE)
-                    set(it.parentId, item.parentId)
+                    set(it.parentId, collection?.id)
                     set(it.fileId, item.fileId)
                     set(it.cachedChildrenCount, 0)
                     set(it.cachedBookCount, 0)
