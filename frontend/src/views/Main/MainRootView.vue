@@ -3,7 +3,7 @@ import { computed, watch } from "vue"
 import { TopBarLayout, PanelLayout } from "@/components/layout"
 import { useStackedView } from "@/components-module/stackedview"
 import { useActivateTabRoute, useBrowserTabStacks } from "@/modules/browser"
-import { installNavigationRecords, useNavigationRecords } from "@/services/base/side-nav-records"
+import { installNavigationRecords } from "@/services/base/side-nav-records"
 import { getPagePanelSupport, usePanelState } from "@/services/base/panel-state"
 import { useFetchReactive } from "@/functions/fetch"
 import MainTopBar from "./MainTopBar.vue"
@@ -17,9 +17,7 @@ const stackedView = useStackedView()
 
 const stackExists = computed(() => stackedView.current.value !== null)
 
-installNavigationRecords()
-
-const navigationRecords = useNavigationRecords()
+const navigationRecords = installNavigationRecords()
 const { data: pins } = useFetchReactive({
     get: client => client.folder.pin.list,
     eventFilter: "entity/folder/pin/changed"
