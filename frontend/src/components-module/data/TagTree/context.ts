@@ -15,6 +15,7 @@ interface TagTreeContextOptions {
     editable: Ref<boolean | undefined>
     droppable: Ref<boolean | undefined>
     draggable: Ref<boolean | ((tag: TagTreeNode) => boolean) | undefined>
+    selectedId: Ref<number | null | undefined>
     emit: {
         click(tag: TagTreeNode, parentId: number | null, ordinal: number, event: MouseEvent): void
         dblclick(tag: TagTreeNode, parentId: number | null, ordinal: number, event: MouseEvent): void
@@ -63,7 +64,7 @@ export const [installTagTreeContext, useTagTreeContext] = installation(function 
         }
     }
 
-    return {expandedState, elementRefs, menu, indexedData, emit, editable, droppable, isDraggable, createPosition}
+    return {expandedState, elementRefs, menu, indexedData, emit, editable, droppable, isDraggable, createPosition, selectedId: options.selectedId}
 })
 
 function useIndexedData(requestedData: Ref<TagTreeNode[] | undefined>) {

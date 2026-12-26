@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { toRefs } from "vue"
-import { Icon, Button, Separator, Starlight } from "@/components/universal"
+import { Icon, Button, Starlight } from "@/components/universal"
 import { DescriptionDisplay } from "@/components-business/form-display"
 import { DescriptionEditor, DateEditor, DateTimeEditor, FavoriteEditor, TagmePatchEditor } from "@/components-business/form-editor"
 import { TAGME_TYPE_ICONS } from "@/constants/entity"
@@ -54,47 +54,84 @@ const ordinalEllipsisMenuItems = <MenuItem<undefined>[]>[
 </script>
 
 <template>
-    <p class="my-1 has-text-centered">
-        <Icon icon="pen-nib"/>已选择<b>{{selected.length}}</b>项
-    </p>
-    <Separator direction="horizontal"/>
-    <div class="mt-1 flex jc-between">
-        <Starlight editable :value="form.score" @update:value="setScore"/>
-        <FavoriteEditor :value="form.favorite" @update:value="setFavorite"/>
+    <div :class="$style.pane">
+        <section :class="$style.card">
+            <div :class="$style.rating">
+                <Starlight editable :value="form.score" @update:value="setScore"/>
+                <FavoriteEditor :value="form.favorite" @update:value="setFavorite"/>
+            </div>
+            <FormEditKit :value="form.description" :set-value="setDescription" allow-single-click>
+                <template #default="{ value }">
+                    <DescriptionDisplay :value="value" placeholder="编辑描述…" new-skin/>
+                </template>
+                <template #edit="{ value, setValue, save }">
+                    <DescriptionEditor :value="value" @update:value="setValue" enter-to-save @enter="save"/>
+                </template>
+            </FormEditKit>
+        </section>
+        <section :class="$style.card">
+            <Button :class="$style.action" size="small" icon="tag" @click="editMetaTag">编辑标签…</Button>
+            <FormEditKit :value="form.tagme" :set-value="setTagme" allow-single-click>
+                <template #default="{ value }">
+                    <Button :class="$style.action" size="small" icon="flag">设置TAGME<span :class="$style['action-extra']"><Icon v-for="tagme in value" :icon="TAGME_TYPE_ICONS[tagme.value[0]]"/></span></Button>
+                </template>
+                <template #edit="{ value, setValue }">
+                    <TagmePatchEditor :value="value" @update:value="setValue"/>
+                </template>
+            </FormEditKit>
+            <ElementPopupMenu :items="partitionTimeEllipsisMenuItems" position="bottom" v-slot="{ popup, setEl }">
+                <Button :ref="setEl" :class="$style.action" size="small" icon="calendar-alt" end-icon="ellipsis-v" @click="popup">设置时间分区</Button>
+            </ElementPopupMenu>
+            <DateEditor v-if="actives.partitionTime && form.partitionTime" :class="$style.editor" auto-focus v-model:value="form.partitionTime" @enter="submitPartitionTime"/>
+            <ElementPopupMenu :items="orderTimeEllipsisMenuItems" position="bottom" v-slot="{ popup, setEl }">
+                <Button :ref="setEl" :class="$style.action" size="small" icon="business-time" end-icon="ellipsis-v" @click="popup">设置排序时间</Button>
+            </ElementPopupMenu>
+            <div v-if="actives.orderTime && form.orderTime" :class="$style.editor">
+                <label class="label is-font-size-small">起始时间</label>
+                <DateTimeEditor auto-focus v-model:value="form.orderTime.begin" @enter="submitOrderTimeRange"/>
+                <label class="label is-font-size-small">末尾时间</label>
+                <DateTimeEditor v-model:value="form.orderTime.end" @enter="submitOrderTimeRange"/>
+            </div>
+            <ElementPopupMenu v-if="!!parent" :items="ordinalEllipsisMenuItems" position="bottom" v-slot="{ popup, setEl }">
+                <Button :ref="setEl" :class="$style.action" size="small" icon="sort-amount-down" end-icon="ellipsis-v" @click="popup">{{ parent.type === "book" ? "画集" : "目录" }}内部顺序</Button>
+            </ElementPopupMenu>
+        </section>
     </div>
-    <FormEditKit class="mt-2" :value="form.description" :set-value="setDescription" allow-single-click>
-        <template #default="{ value }">
-            <DescriptionDisplay :value="value" placeholder="编辑描述…"/>
-        </template>
-        <template #edit="{ value, setValue, save }">
-            <DescriptionEditor :value="value" @update:value="setValue" enter-to-save @enter="save"/>
-        </template>
-    </FormEditKit>
-    <div class="mt-1">
-        <Button class="w-100 has-text-left" size="small" icon="tag" @click="editMetaTag">编辑标签…</Button>
-    </div>
-    <FormEditKit :value="form.tagme" :set-value="setTagme" allow-single-click>
-        <template #default="{ value }">
-            <Button class="w-100 has-text-left" size="small" icon="flag">设置TAGME<span class="float-right has-text-primary"><Icon v-for="tagme in value" :icon="TAGME_TYPE_ICONS[tagme.value[0]]"/></span></Button>
-        </template>
-        <template #edit="{ value, setValue }">
-            <TagmePatchEditor :value="value" @update:value="setValue"/>
-        </template>
-    </FormEditKit>
-    <ElementPopupMenu :items="partitionTimeEllipsisMenuItems" position="bottom" v-slot="{ popup, setEl }">
-        <Button :ref="setEl" class="w-100 has-text-left" size="small" icon="calendar-alt" end-icon="ellipsis-v" @click="popup">设置时间分区</Button>
-    </ElementPopupMenu>
-    <DateEditor v-if="actives.partitionTime && form.partitionTime" class="mb-1" auto-focus v-model:value="form.partitionTime" @enter="submitPartitionTime"/>
-    <ElementPopupMenu :items="orderTimeEllipsisMenuItems" position="bottom" v-slot="{ popup, setEl }">
-        <Button :ref="setEl" class="w-100 has-text-left" size="small" icon="business-time" end-icon="ellipsis-v" @click="popup">设置排序时间</Button>
-    </ElementPopupMenu>
-    <div v-if="actives.orderTime && form.orderTime" class="mb-1">
-        <label class="label is-font-size-small">起始时间</label>
-        <DateTimeEditor auto-focus v-model:value="form.orderTime.begin" @enter="submitOrderTimeRange"/>
-        <label class="label is-font-size-small">末尾时间</label>
-        <DateTimeEditor v-model:value="form.orderTime.end" @enter="submitOrderTimeRange"/>
-    </div>
-    <ElementPopupMenu v-if="!!parent" :items="ordinalEllipsisMenuItems" position="bottom" v-slot="{ popup, setEl }">
-        <Button :ref="setEl" class="w-100 has-text-left" size="small" icon="sort-amount-down" end-icon="ellipsis-v" @click="popup">{{ parent.type === "book" ? "画集" : "目录" }}内部顺序</Button>
-    </ElementPopupMenu>
 </template>
+
+<style module lang="sass">
+@use "@/styles/base/size"
+
+.pane
+    display: flex
+    flex-direction: column
+    gap: size.$spacing-3
+    padding: size.$spacing-2 0 size.$spacing-4
+
+.card
+    display: flex
+    flex-direction: column
+    gap: size.$spacing-1
+    min-width: 0
+    padding: size.$spacing-3
+    background-color: var(--color-block)
+    border-radius: size.$radius-size-very-large
+
+.rating
+    display: flex
+    align-items: center
+    justify-content: space-between
+    margin-bottom: size.$spacing-2
+
+.action
+    width: 100%
+    justify-content: flex-start
+    text-align: left
+
+.action-extra
+    margin-left: auto
+    color: var(--color-primary)
+
+.editor
+    margin: size.$spacing-1 0
+</style>

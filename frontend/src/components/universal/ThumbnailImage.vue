@@ -83,6 +83,6 @@ const onDragstart = async (e: DragEvent) => {
         box-sizing: border-box
         object-fit: contain
         object-position: center
-        border-radius: size.$radius-size-std
+        border-radius: size.$radius-size-very-large
         background-color: var(--color-fill-hover)
 </style>

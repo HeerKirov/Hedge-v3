@@ -85,7 +85,7 @@ const popupMenu = usePopupMenu<Topic>([
         <Button class="flex-item no-grow-shrink" icon="plus" square @click="openCreateView"/>
     </BrowserTeleport>
 
-    <VirtualRowView :row-height="44" :padding="6" :buffer-size="10" :metrics="data.metrics" :state="state" @update:state="setState">
+    <VirtualRowView :row-height="48" :padding="6" :buffer-size="10" :metrics="data.metrics" :state="state" @update:state="setState">
         <TopicListItem v-for="item in data.items" :key="item.id" :item="item"
                        @update:favorite="toggleFavorite(item, $event)"
                        @click="openDetailView(item.id)"

@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { Block, Icon } from "@/components/universal"
-import { MetaKeywordDisplay } from "@/components-business/form-display"
-import { Flex, FlexItem } from "@/components/layout"
+import { Block, Icon, Tag } from "@/components/universal"
 import { TOPIC_TYPE_ICONS } from "@/constants/entity"
 import { Topic } from "@/functions/http-client/api/topic"
 import { useDraggable } from "@/modules/drag"
@@ -23,7 +21,7 @@ const otherNameText = computed(() => {
         if(origin.length >= 64) {
             return origin.substring(0, 64) + "..."
         }
-        return `(${origin})`
+        return origin
     }
     return ""
 })
@@ -44,7 +42,6 @@ const actualKeywords = computed(() => {
     }
 })
 
-
 const dragEvents = useDraggable("topic", () => ({
     id: props.item.id,
     name: props.item.name,
@@ -54,53 +51,165 @@ const dragEvents = useDraggable("topic", () => ({
 
 const { hover, ...hoverEvents } = useMouseHover()
 
+const openDetail = () => emit("click")
+const toggleFavorite = () => emit("update:favorite", !props.item.favorite)
+
 </script>
 
 <template>
-    <Block :class="[$style.item, 'flex', 'jc-between', 'align-center']" v-bind="hoverEvents">
-        <div class="flex-item w-40 no-shrink" @click="$emit('click')">
-            <Icon :class="{[`has-text-${item.color}`]: !!item.color, 'mr-1': true}" :icon="TOPIC_TYPE_ICONS[item.type]"/>
-            <span :class="{[`has-text-${item.color}`]: !!item.color}" draggable="true" v-bind="dragEvents">{{item.name}}</span>
-            <span class="secondary-text ml-1">{{otherNameText}}</span>
-            <div v-if="item.parentRoot !== null" class="float-right is-font-size-small">
-                <Icon class="mr-1" :icon="TOPIC_TYPE_ICONS[item.parentRoot.type]"/>
-                <span>{{item.parentRoot.name}}</span>
+    <div :class="$style.item" v-bind="hoverEvents">
+        <Block :class="[$style.row, hover ? $style.hover : null]" @click="openDetail">
+            <div :class="$style.identity">
+                <span :class="[$style['type-icon'], item.color ? `has-text-${item.color}` : null]">
+                    <Icon :icon="TOPIC_TYPE_ICONS[item.type]"/>
+                </span>
+                <div :class="$style.names">
+                    <span :class="[$style.name, item.color ? `has-text-${item.color}` : null]" draggable="true" v-bind="dragEvents">{{item.name}}</span>
+                    <span v-if="otherNameText" :class="$style.aliases">{{otherNameText}}</span>
+                </div>
             </div>
-        </div>
-        <div :class="[$style.favorite, 'flex-item', 'no-grow-shrink']">
-            <Icon v-if="item.favorite" class="has-text-danger" icon="heart" @click="$emit('update:favorite', false)"/>
-            <Icon v-else-if="hover" class="has-text-secondary" icon="heart" @click="$emit('update:favorite', true)"/>
-        </div>
-        <div :class="[$style.score, 'flex-item', 'no-grow-shrink']">
-            <template v-if="item.score !== null">
-                {{item.score ?? 0}}<Icon class="ml-1" icon="star"/>
-            </template>
-        </div>
-        <div :class="[$style.count, 'flex-item', 'no-grow-shrink', 'mr-2']">
-            {{item.count ? `${item.count}项` : ''}}
-        </div>
-        <div class="flex flex-item w-60 no-wrap overflow-ellipsis">
-            <MetaKeywordDisplay :value="actualKeywords.keywords" color="secondary" :multiline="false"/>
-            <b v-if="actualKeywords.more" class="ml-1 has-text-secondary">...</b>
-        </div>
-    </Block>
+
+            <div :class="$style.parent">
+                <template v-if="item.parentRoot !== null">
+                    <Icon :icon="TOPIC_TYPE_ICONS[item.parentRoot.type]"/>
+                    <span>{{item.parentRoot.name}}</span>
+                </template>
+            </div>
+
+            <button type="button" :class="[$style.favorite, item.favorite ? $style['is-favorite'] : null, !item.favorite && !hover ? $style['is-idle'] : null]" :title="item.favorite ? '取消收藏' : '收藏'" @click.stop="toggleFavorite">
+                <Icon icon="heart"/>
+            </button>
+
+            <div :class="$style.score">
+                <template v-if="item.score !== null">{{item.score}}<Icon icon="star"/></template>
+            </div>
+
+            <div :class="$style.count">{{item.count ? `${item.count}项` : ""}}</div>
+
+            <div :class="$style.keywords">
+                <Tag v-for="keyword in actualKeywords.keywords" :key="keyword" color="secondary">{{keyword}}</Tag>
+                <span v-if="actualKeywords.more" :class="$style.more">...</span>
+            </div>
+        </Block>
+    </div>
 </template>
 
 <style module lang="sass">
 @use "@/styles/base/size"
 
 .item
-    height: 44px
-    padding: 0 size.$spacing-3
-    margin-bottom: 6px
+    height: 48px
+    padding: 2px 6px
+    box-sizing: border-box
 
-    > .favorite
-        width: 30px
-        text-align: center
-    > .score
-        width: 40px
-        text-align: right
-    > .count
-        width: 75px
-        text-align: right
+.row
+    height: 100%
+    display: flex
+    align-items: center
+    gap: size.$spacing-2
+    padding: 0 size.$spacing-3
+    cursor: pointer
+    transition: background-color size.$duration-fast size.$ease-std
+
+    &.hover
+        background-color: color-mix(in srgb, var(--color-text) 4%, var(--color-grouped))
+
+.identity
+    flex: 1 1 28%
+    min-width: 0
+    display: flex
+    align-items: center
+    gap: size.$spacing-2
+
+.type-icon
+    flex: 0 0 auto
+    width: 28px
+    height: 28px
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    border-radius: size.$radius-size-std
+    background-color: var(--color-fill-hover)
+    color: var(--color-text-secondary)
+
+.names
+    min-width: 0
+    display: flex
+    align-items: baseline
+    gap: size.$spacing-2
+
+.name
+    flex: 0 1 auto
+    min-width: 0
+    font-weight: 650
+    white-space: nowrap
+    overflow: hidden
+    text-overflow: ellipsis
+
+.aliases
+    flex: 1 1 auto
+    min-width: 0
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+    white-space: nowrap
+    overflow: hidden
+    text-overflow: ellipsis
+
+.parent
+    flex: 0 0 148px
+    min-width: 0
+    display: flex
+    align-items: center
+    gap: size.$spacing-1
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+
+    span
+        min-width: 0
+        overflow: hidden
+        text-overflow: ellipsis
+        white-space: nowrap
+
+.favorite
+    flex: 0 0 auto
+    width: 28px
+    height: 28px
+    border-radius: size.$radius-size-round
+    color: var(--color-text-secondary)
+
+    &.is-favorite
+        color: var(--color-danger)
+        background-color: color-mix(in srgb, var(--color-danger) 12%, transparent)
+
+    &.is-idle
+        opacity: 0
+
+.score
+    flex: 0 0 44px
+    display: inline-flex
+    align-items: center
+    justify-content: flex-end
+    gap: 0.25em
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+
+.count
+    flex: 0 0 56px
+    text-align: right
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+
+.keywords
+    flex: 1 1 32%
+    min-width: 0
+    display: flex
+    align-items: center
+    gap: size.$spacing-1
+    height: 24px
+    overflow: hidden
+
+.more
+    flex: 0 0 auto
+    color: var(--color-text-secondary)
+    font-weight: 650
 </style>

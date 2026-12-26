@@ -81,7 +81,7 @@ const menu = useDynamicPopupMenu<Illust>((illust, { alt }) => [
     </BrowserTeleport>
 
     <BrowserTeleport to="entity-panel">
-        <BottomLayout container-class="p-2 pl-3" bottom-class="p-1">
+        <BottomLayout :container-class="$style['entity-scroll']">
             <KeepAlive>
                 <IllustDetailTab :detail-id="path" type="COLLECTION" scene="CollectionDetail" tab-scope="collection"/>
             </KeepAlive>
@@ -102,3 +102,12 @@ const menu = useDynamicPopupMenu<Illust>((illust, { alt }) => [
         <EmbedPreview/>
     </PageBody>
 </template>
+
+<style module lang="sass">
+@use "@/styles/base/size"
+
+.entity-scroll
+    box-sizing: border-box
+    padding: size.$spacing-2 size.$spacing-4 size.$spacing-4
+</style>
+

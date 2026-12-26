@@ -10,7 +10,7 @@ const props = defineProps<{
     node: TagTreeNode
 }>()
 
-const { expandedState, elementRefs, indexedData, isDraggable, menu, emit } = useTagTreeContext()
+const { expandedState, elementRefs, indexedData, isDraggable, menu, emit, selectedId } = useTagTreeContext()
 
 const expanded = computed({
     get: () => expandedState.get(props.node.id),
@@ -20,6 +20,8 @@ const expanded = computed({
 const draggable = computed(() => isDraggable(props.node))
 
 const isJumpTarget = computed(() => elementRefs.jumpTarget.value === props.node.id)
+
+const isSelected = computed(() => selectedId.value != null && Number(selectedId.value) === props.node.id)
 
 const { dragover: _, ...dropEvents } = useTagDroppable(computed(() => props.node.id), null)
 
@@ -53,14 +55,14 @@ const contextmenu = () => {
     <template v-if="!!node.children?.length">
         <p :class="$style['expanded-button-element']" v-bind="dropEvents">
             <ExpandedButton :class="$style['expanded-button']" v-model:expanded="expanded" @contextmenu="contextmenu"/>
-            <span :ref="el => elementRefs.setElement(node.id, el)" :class="{[$style['jump-target']]: isJumpTarget}">
-                <TagNodeElement :node="node" :draggable="draggable" @contextmenu="contextmenu" @click="click" @dblclick="dblclick"/>
+            <span :ref="el => elementRefs.setElement(node.id, el)" :class="{[$style['jump-target']]: isJumpTarget, [$style.selected]: isSelected}">
+                <TagNodeElement :node="node" clickable :draggable="draggable" @contextmenu="contextmenu" @click="click" @dblclick="dblclick"/>
             </span>
         </p>
         <TagNodeList v-if="expanded" :parent-id="node.id" :nodes="node.children ?? []"/>
     </template>
-    <span v-else :ref="el => elementRefs.setElement(node.id, el)" :class="{[$style['jump-target']]: isJumpTarget}">
-        <TagNodeElement :node="node" :draggable="draggable" v-bind="dropEvents" @contextmenu="contextmenu" @click="click" @dblclick="dblclick"/>
+    <span v-else :ref="el => elementRefs.setElement(node.id, el)" :class="{[$style['jump-target']]: isJumpTarget, [$style.selected]: isSelected}">
+        <TagNodeElement :node="node" clickable :draggable="draggable" v-bind="dropEvents" @contextmenu="contextmenu" @click="click" @dblclick="dblclick"/>
     </span>
 </template>
 
@@ -74,6 +76,11 @@ const contextmenu = () => {
         position: absolute
         left: 0
         transform: translate(-100%, 4px)
+
+.selected
+    display: inline-flex
+    border-radius: size.$radius-size-round
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 55%, transparent)
 
 .jump-target
     border-radius: size.$radius-size-std

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { toRef } from "vue"
-import { Icon, ThumbnailImage, GridImages, Block, Separator } from "@/components/universal"
+import { Icon, ThumbnailImage, GridImages, Block } from "@/components/universal"
 import { SimpleFolder } from "@/functions/http-client/api/folder"
 import { SimpleBook } from "@/functions/http-client/api/book"
 import { useSideBarRelatedItems } from "@/services/main/illust"
@@ -42,57 +42,116 @@ const folderPopupMenu = usePopupMenu<SimpleFolder>([
 </script>
 
 <template>
-    <p class="mt-1 mb-1 is-cursor-pointer" @click="$emit('backTab')">
-        <a class="mr-1"><Icon icon="angle-left"/></a>
-        <Icon icon="id-card"/><b class="ml-1 selectable">{{detailId}}</b>
-    </p>
-    <Separator direction="horizontal"/>
-    <template v-if="data?.collection && scene !== 'CollectionPane'">
-        <div class="my-1"><b class="mr-2">所属集合</b><Icon icon="id-card"/><b class="ml-1 selectable is-font-size-large">{{data.collection.id}}</b></div>
-        <ThumbnailImage class="is-cursor-pointer" max-height="12rem" :file="data.collection.filePath.sample" :num-tag-value="data.collection.childrenCount" @click="openCollection?.(data.collection.id)" @contextmenu="collectionPopupMenu.popup(data.collection.id)"/>
-        <div class="mb-2"/>
-    </template>
-    <template v-if="data?.children?.length && scene !== 'CollectionDetail'">
-        <div class="bold my-1">集合子项</div>
-        <div :class="$style['children-items']" @click="openCollection?.(detailId)" @contextmenu="collectionPopupMenu.popup(detailId)">
-            <Block v-for="item in data.children" :key="item.id">
-                <img :src="assetsUrl(item.filePath.sample)" :alt="`child item ${item.id}`"  draggable="false"/>
-            </Block>
-            <div v-if="data.children.length < data.childrenCount" class="secondary-text has-text-centered">等{{data.childrenCount}}项</div>
-        </div>
-    </template>
-    <template v-if="data?.books?.length">
-        <div class="bold my-1">所属画集</div>
-        <Block v-for="book in data.books" :key="book.id" :class="$style['book-item']" @click="openBook?.(book)" @contextmenu="bookPopupMenu.popup(book)">
-            <div :class="$style.info">{{book.title}}</div>
-            <img v-if="book.filePath !== null" :src="assetsUrl(book.filePath.thumbnail)" :alt="book.title"  draggable="false"/>
-        </Block>
-        <div class="mb-2"/>
-    </template>
-    <template v-if="data?.associates?.length">
-        <div class="my-1">
-            <b>关联组</b>
-            <a class="float-right" @click="openAssociate"><Icon class="ml-1" icon="eye"/>查看全部项目</a>
-        </div>
-        <GridImages :images="data.associates.map(i => i.filePath.sample)" :column-num="3" clickable @click="(_, i) => openAssociateInViewStack(data!.associates, i)"/>
-        <div class="mb-2"/>
-    </template>
-    <template v-if="data?.folders?.length">
-        <div class="bold my-1">已加入的目录</div>
-        <p v-for="folder in data.folders" :key="folder.id" class="is-cursor-pointer" @click="openFolder?.(folder)" @contextmenu="folderPopupMenu.popup(folder)">
-            <Icon icon="folder"/>
-            {{folder.address.join("/")}}
+    <div :class="$style.pane">
+        <p :class="[$style.back, $style.clickable]" @click="$emit('backTab')">
+            <a><Icon icon="angle-left"/></a>
+            <Icon icon="id-card"/>
+            <b class="selectable">{{detailId}}</b>
         </p>
-        <div class="mb-2"/>
-    </template>
-    <div v-if="data && !(data.books.length || data.collection || data.associates.length || data.folders.length || data.children.length)" class="has-text-centered">
-        <i class="has-text-secondary">没有相关的项目</i>
+        <section v-if="data?.collection && scene !== 'CollectionPane'" :class="$style.section">
+            <h3 :class="$style.label">所属集合</h3>
+            <div :class="$style.card">
+                <p :class="$style.identity"><Icon icon="id-card"/><b class="selectable">{{data.collection.id}}</b></p>
+                <ThumbnailImage class="is-cursor-pointer" max-height="12rem" :file="data.collection.filePath.sample" :num-tag-value="data.collection.childrenCount" @click="openCollection?.(data.collection.id)" @contextmenu="collectionPopupMenu.popup(data.collection.id)"/>
+            </div>
+        </section>
+        <section v-if="data?.children?.length && scene !== 'CollectionDetail'" :class="$style.section">
+            <h3 :class="$style.label">集合子项</h3>
+            <div :class="$style.card">
+                <div :class="$style['children-items']" @click="openCollection?.(detailId)" @contextmenu="collectionPopupMenu.popup(detailId)">
+                    <Block v-for="item in data.children" :key="item.id">
+                        <img :src="assetsUrl(item.filePath.sample)" :alt="`child item ${item.id}`"  draggable="false"/>
+                    </Block>
+                    <div v-if="data.children.length < data.childrenCount" class="secondary-text has-text-centered">等{{data.childrenCount}}项</div>
+                </div>
+            </div>
+        </section>
+        <section v-if="data?.books?.length" :class="$style.section">
+            <h3 :class="$style.label">所属画集</h3>
+            <div :class="$style.card">
+                <Block v-for="book in data.books" :key="book.id" :class="$style['book-item']" @click="openBook?.(book)" @contextmenu="bookPopupMenu.popup(book)">
+                    <div :class="$style.info">{{book.title}}</div>
+                    <img v-if="book.filePath !== null" :src="assetsUrl(book.filePath.thumbnail)" :alt="book.title"  draggable="false"/>
+                </Block>
+            </div>
+        </section>
+        <section v-if="data?.associates?.length" :class="$style.section">
+            <div :class="$style['label-row']">
+                <h3 :class="$style.label">关联组</h3>
+                <a @click="openAssociate"><Icon icon="eye"/>查看全部项目</a>
+            </div>
+            <div :class="$style.card">
+                <GridImages :images="data.associates.map(i => i.filePath.sample)" :column-num="3" clickable @click="(_, i) => openAssociateInViewStack(data!.associates, i)"/>
+            </div>
+        </section>
+        <section v-if="data?.folders?.length" :class="$style.section">
+            <h3 :class="$style.label">已加入的目录</h3>
+            <div :class="$style.card">
+                <p v-for="folder in data.folders" :key="folder.id" :class="[$style['folder-row'], $style.clickable]" @click="openFolder?.(folder)" @contextmenu="folderPopupMenu.popup(folder)">
+                    <Icon icon="folder"/>
+                    {{folder.address.join("/")}}
+                </p>
+            </div>
+        </section>
+        <p v-if="data && !(data.books.length || data.collection || data.associates.length || data.folders.length || data.children.length)" :class="$style.empty">没有相关的项目</p>
     </div>
 </template>
 
 <style module lang="sass">
 @use "@/styles/base/size"
 @use "@/styles/base/color"
+
+.pane
+    display: flex
+    flex-direction: column
+    gap: size.$spacing-3
+    padding: size.$spacing-2 0 size.$spacing-4
+
+.back
+    display: flex
+    align-items: center
+    gap: size.$spacing-2
+    margin: 0
+    padding: 0 size.$spacing-1
+
+.clickable
+    cursor: pointer
+
+.section
+    display: flex
+    flex-direction: column
+    gap: size.$spacing-2
+
+.label
+    margin: 0
+    padding: 0 size.$spacing-1
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+    font-weight: 600
+
+.label-row
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: size.$spacing-2
+
+    a
+        display: inline-flex
+        align-items: center
+        gap: 0.35em
+        font-size: size.$font-size-small
+
+.card
+    min-width: 0
+    padding: size.$spacing-3
+    background-color: var(--color-block)
+    border-radius: size.$radius-size-very-large
+
+.identity
+    display: flex
+    align-items: center
+    gap: size.$spacing-2
+    margin: 0 0 size.$spacing-2
 
 .children-items
     display: flex
@@ -110,17 +169,20 @@ const folderPopupMenu = usePopupMenu<SimpleFolder>([
         aspect-ratio: 4/5
         height: 100%
         flex-shrink: 0
-        border-radius: size.$radius-size-std
+        border-radius: size.$radius-size-large
         object-fit: cover
 
 .book-item
     position: relative
-    margin-bottom: size.$spacing-1
+    margin-bottom: size.$spacing-2
     cursor: pointer
     aspect-ratio: 3
     width: 100%
     max-height: 100px
     overflow: hidden
+
+    &:last-child
+        margin-bottom: 0
 
     > .info
         position: absolute
@@ -143,5 +205,27 @@ const folderPopupMenu = usePopupMenu<SimpleFolder>([
         width: 100%
         height: 100%
         object-fit: cover
-        border-radius: size.$radius-size-std
+        border-radius: size.$radius-size-large
+
+.folder-row
+    display: flex
+    align-items: center
+    gap: size.$spacing-2
+    margin: 0
+    overflow: hidden
+    text-overflow: ellipsis
+    white-space: nowrap
+
+    & + &
+        margin-top: size.$spacing-2
+
+.empty
+    display: flex
+    align-items: center
+    justify-content: center
+    min-height: 120px
+    padding: size.$spacing-4
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+    text-align: center
 </style>

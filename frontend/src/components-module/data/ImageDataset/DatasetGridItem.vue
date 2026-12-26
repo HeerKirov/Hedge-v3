@@ -163,13 +163,17 @@ watch(() => props.item, () => nextTick(syncContainLayout))
         border-radius: size.$radius-size-std
         overflow: hidden
         &.is-contain
-            background-color: var(--color-grouped)
-            > img,
-            :deep(img)
+            overflow: visible
+
+            img
                 max-width: 100%
                 max-height: 100%
                 object-fit: contain
                 border-radius: size.$radius-size-std
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 2px 5px rgba(0, 0, 0, 0.05)
+
+                @media (prefers-color-scheme: dark)
+                    box-shadow: 0 0 0 var(--hairline) rgba(255, 255, 255, 0.12), 0 1px 3px rgba(0, 0, 0, 0.40)
 
     > .selected
         position: absolute

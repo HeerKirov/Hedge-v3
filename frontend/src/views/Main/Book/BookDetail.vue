@@ -77,7 +77,7 @@ const menu = useDynamicPopupMenu<BookImage>((bookImage, { alt }) => [
     </BrowserTeleport>
 
     <BrowserTeleport to="entity-panel">
-        <BottomLayout container-class="p-2 pl-3">
+        <BottomLayout :container-class="$style['entity-scroll']">
             <BookTabDetailInfo :book="data"/>
         </BottomLayout>
     </BrowserTeleport>
@@ -96,3 +96,12 @@ const menu = useDynamicPopupMenu<BookImage>((bookImage, { alt }) => [
         <EmbedPreview/>
     </PageBody>
 </template>
+
+<style module lang="sass">
+@use "@/styles/base/size"
+
+.entity-scroll
+    box-sizing: border-box
+    padding: size.$spacing-2 size.$spacing-4 size.$spacing-4
+</style>
+

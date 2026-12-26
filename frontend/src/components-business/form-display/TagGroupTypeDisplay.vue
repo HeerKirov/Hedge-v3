@@ -19,7 +19,7 @@ defineProps<{
             <span v-if="isSequenceGroup" class="mr-1"><Icon class="mr-1" icon="sort-alpha-down"/>排序组</span>
             <span v-if="isOverrideGroup" class="mr-1"><Icon class="mr-1" icon="object-group"/>覆盖组</span>
         </template>
-        <template v-if="member"><Icon class="ml-3 mr-1" icon="object-ungroup"/>组成员</template>
-        <template v-if="memberIndex"><Icon class="mx-1" icon="sort-alpha-down"/>成员顺序<code>{{memberIndex}}</code></template>
+        <template v-if="member"><span class="no-wrap ml-3"><Icon class="mr-1" icon="object-ungroup"/>组成员</span></template>
+        <template v-if="memberIndex"><span class="no-wrap"><Icon class="mx-1" icon="sort-alpha-down"/>成员顺序<code>{{memberIndex}}</code></span></template>
     </p>
 </template>

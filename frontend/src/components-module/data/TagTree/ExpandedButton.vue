@@ -23,13 +23,22 @@ const click = (e: MouseEvent) => {
 </template>
 
 <style module lang="sass">
+@use "@/styles/base/size"
+
 .button
-    display: inline-block
-    color: inherit
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    width: 1.25em
+    height: 1.25em
+    padding: 0
+    color: var(--color-text-secondary)
     background-color: transparent
+    border-radius: size.$radius-size-small
     cursor: pointer
-    padding: 0 0.25em
+    transition: background-color size.$duration-fast size.$ease-std, color size.$duration-fast size.$ease-std
 
     &:hover
-        opacity: 0.75
+        color: var(--color-text)
+        background-color: var(--color-fill-hover)
 </style>

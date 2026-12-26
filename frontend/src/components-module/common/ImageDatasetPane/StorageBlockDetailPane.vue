@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { BasePane, Flex } from "@/components/layout"
-import { Icon, Separator, Button } from "@/components/universal"
+import { BasePane } from "@/components/layout"
+import { Icon, Button } from "@/components/universal"
 import { useBlockDetailPane } from "@/services/main/file-storage"
 import { numbers } from "@/utils/primitives"
 import { datetime } from "@/utils/datetime"
@@ -19,62 +19,114 @@ const sizeLabel = (n: number) => numbers.toBytesDisplay(n)
 <template>
     <BasePane @close="$emit('close')">
         <template #title>
-            <p class="mt-2 ml-2">
-                <span v-if="selected.length > 1" class="has-bg-background-color">已选择<b>{{ selected.length }}</b>项</span>
-                <i v-else-if="selected.length <= 0" class="has-text-secondary">未选择任何项</i>
+            <p :class="$style.title">
+                <span v-if="selected.length > 1">已选择<b>{{ selected.length }}</b>项</span>
+                <i v-else-if="selected.length <= 0">未选择任何项</i>
             </p>
         </template>
-        <template v-if="loading && !data">
-            <p class="secondary-text my-2 ml-2">加载中…</p>
-        </template>
-        <template v-else-if="!!data">
-            <p class="selectable word-wrap-anywhere my-1"><b>区块 {{ data.name }}</b></p>
-            <p class="secondary-text">文件数 {{ data.fileCount }} 项</p>
-            <p class="secondary-text">合计大小 {{ sizeLabel(data.totalSize) }}</p>
-            <p class="secondary-text">最后修改 {{ datetime.toSimpleFormat(data.lastModified) }}</p>
-            <Separator direction="horizontal"/>
-            <div class="mt-2">
-                <p class="secondary-text is-font-size-small mb-1">属性</p>
-                <Flex horizontal="stretch" align="center" class="py-half">
-                    <span class="secondary-text">含压缩包</span>
-                    <span>
-                        <Icon v-if="data.hasZipFile" icon="archive" class="has-text-success"/>
-                        <span v-else class="secondary-text">否</span>
-                    </span>
-                </Flex>
-                <Flex horizontal="stretch" align="center" class="py-half">
-                    <span class="secondary-text">含子目录</span>
-                    <span>
-                        <Icon v-if="data.hasDirectory" icon="folder-open" class="has-text-success"/>
-                        <span v-else class="secondary-text">否</span>
-                    </span>
-                </Flex>
-            </div>
-            <Button class="mt-2 w-100" type="primary" mode="light" size="small" icon="folder-open" @click="$emit('open-block', data.name)">
+        <p v-if="loading && !data" :class="$style.empty">加载中…</p>
+        <div v-else-if="!!data" :class="$style.pane">
+            <section :class="$style.card">
+                <p :class="[$style.name, 'selectable', 'word-wrap-anywhere']">区块 {{ data.name }}</p>
+                <p :class="$style.meta">文件数 {{ data.fileCount }} 项</p>
+                <p :class="$style.meta">合计大小 {{ sizeLabel(data.totalSize) }}</p>
+                <p :class="$style.meta">最后修改 {{ datetime.toSimpleFormat(data.lastModified) }}</p>
+            </section>
+            <section :class="$style.card">
+                <h3 :class="$style.label">属性</h3>
+                <div :class="$style.row">
+                    <span>含压缩包</span>
+                    <Icon v-if="data.hasZipFile" icon="archive" class="has-text-success"/>
+                    <span v-else :class="$style.muted">否</span>
+                </div>
+                <div :class="$style.row">
+                    <span>含子目录</span>
+                    <Icon v-if="data.hasDirectory" icon="folder-open" class="has-text-success"/>
+                    <span v-else :class="$style.muted">否</span>
+                </div>
+            </section>
+            <Button :class="$style.open" type="primary" mode="light" size="small" icon="folder-open" @click="$emit('open-block', data.name)">
                 打开此块
             </Button>
-        </template>
+        </div>
+        <p v-else :class="$style.empty">选择一项以查看详情</p>
     </BasePane>
 </template>
 
 <style module lang="sass">
-@use "@/styles/base/color"
 @use "@/styles/base/size"
 
-.top-folder
-    aspect-ratio: 1
+.title
+    display: flex
+    align-items: center
+    height: 100%
+    margin: 0
+    padding: 0 size.$spacing-2
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+
+    b
+        margin: 0 0.2em
+        color: var(--color-text)
+        font-weight: 650
+
+    i
+        font-style: normal
+
+.pane
+    display: flex
+    flex-direction: column
+    gap: size.$spacing-3
+    padding: size.$spacing-2 0 size.$spacing-4
+
+.card
+    min-width: 0
+    padding: size.$spacing-3
+    background-color: var(--color-block)
+    border-radius: size.$radius-size-very-large
+
+.name
+    margin: 0
+    font-size: size.$font-size-h4
+    font-weight: 650
+    line-height: 1.3
+
+.meta
+    margin: size.$spacing-2 0 0
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+
+.label
+    margin: 0 0 size.$spacing-2
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+    font-weight: 600
+
+.row
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: size.$spacing-3
+    padding: size.$spacing-2 0
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+
+    & + &
+        box-shadow: inset 0 var(--hairline) 0 var(--color-separator)
+
+.muted
+    color: var(--color-text-secondary)
+
+.open
     width: 100%
-    max-height: 12rem
-    margin: 0 auto
+
+.empty
     display: flex
     align-items: center
     justify-content: center
-    border-radius: size.$radius-size-std
-    @media (prefers-color-scheme: light)
-        background-color: rgba(color.$light-mode-text-color, 0.06)
-    @media (prefers-color-scheme: dark)
-        background-color: rgba(color.$dark-mode-text-color, 0.08)
-
-.top-folder-muted
-    opacity: 0.45
+    min-height: 120px
+    padding: size.$spacing-4
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+    text-align: center
 </style>

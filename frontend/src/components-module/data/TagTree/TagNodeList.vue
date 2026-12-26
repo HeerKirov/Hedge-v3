@@ -42,18 +42,21 @@ defineProps<{
         margin-top: 0.25rem
 
         > .gap
-            width: 0.3rem
+            width: 0.35rem
             height: 1.5em
             &:first-child
                 margin-left: -0.25rem
+
+        > .child
+            margin: 0.12rem 0
 
     &:not(.inline)
         display: flex
         flex-wrap: nowrap
         flex-direction: column
-        padding-top: 0.25rem
+        padding-top: 0.2rem
 
         > .gap
-            height: 0.4rem
+            height: 0.35rem
 
 </style>

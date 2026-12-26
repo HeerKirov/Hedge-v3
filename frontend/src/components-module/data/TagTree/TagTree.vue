@@ -32,6 +32,10 @@ const props = defineProps<{
      * 是否禁用rootNode层。禁用后，最外层节点也使用标准结构展示。
      */
     disableRootNode?: boolean
+    /**
+     * 当前选中的标签。用于在树上标出正在查看的节点。
+     */
+    selectedId?: number | null
 }>()
 
 const emit = defineEmits<{
@@ -63,6 +67,7 @@ const { elementRefs } = installTagTreeContext({
     editable: toRef(props, "editable"),
     droppable: toRef(props, "droppable"),
     draggable: toRef(props, "draggable"),
+    selectedId: toRef(props, "selectedId"),
     emit: {
         click: (tag, parentId, ordinal, e) => emit("click", tag, parentId, ordinal, e),
         dblclick: (tag, parentId, ordinal, e) => emit("dblclick", tag, parentId, ordinal, e),
@@ -92,5 +97,5 @@ defineExpose({
 
 <style module lang="sass">
 .gap
-    height: 0.25rem
+    height: 0.4rem
 </style>

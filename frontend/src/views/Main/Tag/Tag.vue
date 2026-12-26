@@ -47,13 +47,13 @@ watch(() => paneState.opened.value, opened => {
         <BasePane :show-close-button="false">
             <TagCreatePane v-if="paneState.mode.value === 'create'"/>
             <TagDetailPane v-else-if="paneState.mode.value === 'detail'"/>
-            <p v-else class="has-text-centered secondary-text mt-4"><i>选择一个标签以查看详情</i></p>
+            <p v-else :class="$style.empty">选择一个标签以查看详情</p>
         </BasePane>
     </BrowserTeleport>
 
     <PageBody>
         <div :class="$style.content">
-            <TagTree v-if="data?.length || loading" ref="tagTreeRef" :tags="data" editable draggable :droppable="editableLockOn" @click="onClick" @move="onMove" @create="onCreate" @delete="onDelete"/>
+            <TagTree v-if="data?.length || loading" ref="tagTreeRef" :tags="data" :selected-id="paneState.mode.value === 'detail' ? paneState.detailPath.value : null" editable draggable :droppable="editableLockOn" @click="onClick" @move="onMove" @create="onCreate" @delete="onDelete"/>
             <Block v-else class="mt-2 p-2 has-text-centered">
                 <Button type="success" size="small" icon="plus" @click="paneState.openCreateView()">创建第一个标签</Button>
             </Block>
@@ -68,4 +68,14 @@ watch(() => paneState.opened.value, opened => {
     overflow-y: auto
     padding: size.$spacing-3 size.$spacing-4
     box-sizing: border-box
+
+.empty
+    display: flex
+    align-items: center
+    justify-content: center
+    min-height: 160px
+    padding: size.$spacing-4
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+    text-align: center
 </style>

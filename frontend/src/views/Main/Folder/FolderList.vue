@@ -46,23 +46,33 @@ const onSearchBoxEnter = (nv: boolean) => {
 
     <PageBody>
         <div :class="$style.root">
-            <Block :class="$style['table-block']">
+            <Block :class="$style['table-block']" overflow="hidden">
                 <FolderTable v-if="!loading && (data?.length || editPosition)" ref="folderTableRef" :folders="data" editable :droppable="editableLockOn" v-model:edit-position="editPosition"
                              :selected="selected" :selected-index="selectedIndex" :last-selected="lastSelected"
                              @select="updateSelect" @update:pinned="setPinned"
                              @create="createItem" @rename="renameItem" @move="moveItem" @delete="deleteItem" @enter="openDetail"/>
-                <Button v-else-if="!loading" size="small" type="success" icon="plus" @click="openCreatePosition">创建第一个节点或目录</Button>
+                <div v-else-if="!loading" :class="$style.empty">
+                    <Button size="small" type="success" icon="plus" @click="openCreatePosition">创建第一个节点或目录</Button>
+                </div>
             </Block>
         </div>
     </PageBody>
 </template>
 
 <style module lang="sass">
+@use "@/styles/base/size"
+
 .root
     overflow-y: auto
     height: 100%
     width: 100%
+    padding: size.$spacing-3 size.$spacing-4
+    box-sizing: border-box
+
 .table-block
-    margin: 0.75rem
-    padding: 0.75rem
+    min-height: 100%
+    box-sizing: border-box
+
+.empty
+    padding: size.$spacing-3
 </style>
