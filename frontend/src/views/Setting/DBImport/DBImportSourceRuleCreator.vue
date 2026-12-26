@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, computed } from "vue"
-import { Block, Button, Separator, Icon } from "@/components/universal"
+import { Button, Separator, Icon } from "@/components/universal"
 import { CheckBox, Input, Select } from "@/components/form"
 import { Flex, FlexItem } from "@/components/layout"
 import { SourceAnalyseRule, SourceAnalyseRuleExtra, SourceAnalyseRuleExtraTarget } from "@/functions/http-client/api/setting"
@@ -93,8 +93,8 @@ const submit = () => {
 </script>
 
 <template>
-    <Block class="p-2">
-        <label class="label mt-2">正则表达式</label>
+    <div class="setting-detail-card">
+        <label class="label">正则表达式</label>
         <Input class="mt-1 is-monaco" width="fullwidth" placeholder="用于匹配文件名的正则表达式" v-model:value="form.regex"/>
         <Flex class="mt-2 mb-2" :spacing="4">
             <div>
@@ -138,5 +138,5 @@ const submit = () => {
         <div class="mt-2">
             <Button type="success" icon="plus" @click="submit">添加规则</Button>
         </div>
-    </Block>
+    </div>
 </template>

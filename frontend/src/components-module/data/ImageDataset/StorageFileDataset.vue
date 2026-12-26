@@ -81,7 +81,7 @@ const isVideo = (item: BlockFileItem) => isVideoExtension(item.filepath.extensio
 </script>
 
 <template>
-    <div class="w-100 h-100 relative" :style="style">
+    <div class="w-100 h-100 relative" :style="style" :data-fit-type="fitType ?? 'cover'">
         <DatasetGridFramework v-if="viewMode === 'grid'" :key-of="keyOf" :column-num="columnNum!" v-slot="{ item, thumbType }">
             <div :class="$style['grid-tile']">
                 <div :class="$style['grid-img-wrap']">
@@ -125,6 +125,7 @@ const isVideo = (item: BlockFileItem) => isVideoExtension(item.filepath.extensio
 
 <style module lang="sass">
 @use "@/styles/base/color"
+@use "@/styles/base/size"
 
 .grid-tile
     display: flex
@@ -137,6 +138,9 @@ const isVideo = (item: BlockFileItem) => isVideoExtension(item.filepath.extensio
 
 .grid-img-wrap
     position: relative
+    display: flex
+    align-items: center
+    justify-content: center
     flex: 1 1 auto
     min-height: 0
     width: 100%
@@ -146,6 +150,7 @@ const isVideo = (item: BlockFileItem) => isVideoExtension(item.filepath.extensio
     width: 100%
     object-position: center
     object-fit: var(--var-fit-type, cover)
+    border-radius: size.$radius-size-std
 
 .grid-video
     position: absolute

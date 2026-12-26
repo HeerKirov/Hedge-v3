@@ -2,7 +2,7 @@ import { remoteIpcClient } from "@/functions/ipc-client"
 import { createHttpClient, HttpClientConfig, ResponseConnectionError, ResponseError } from "@/functions/http-client"
 import { AllException } from "@/functions/http-client/exceptions"
 import { installation } from "@/utils/reactivity"
-import emptyFile from "@/assets/empty-file.jpg"
+import emptyFile from "@/assets/empty-file.svg"
 
 export const [installHttpClient, useHttpClient] = installation(createHttpClient)
 

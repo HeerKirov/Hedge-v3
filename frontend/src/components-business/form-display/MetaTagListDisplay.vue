@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import { Icon, Block } from "@/components/universal"
+import { Icon } from "@/components/universal"
 import { Group } from "@/components/layout"
 import { SimpleMetaTagElement } from "@/components-business/element"
 import { useCalloutService } from "@/components-module/callout"
@@ -104,21 +104,9 @@ const menu = usePopupMenu<MetaTagTypeValue>([
         <a v-if="shouldCollapse && !expand" class="no-wrap" @click="expand = true">查看全部<Icon class="ml-1" icon="angle-double-right"/></a>
     </Group>
     <div v-else-if="tags.length || authors.length || topics.length" class="relative" @dblclick="edit">
-        <SimpleMetaTagElement v-for="author in authors" class="mt-1" type="author" :value="author" wrapped-by-div @click="click($event, 'author', author)" @contextmenu="menu.popup({type: 'author', value: author})">
-            <template #behind>
-                <Block v-if="author.isExported === 'YES'" :class="[$style.exported, 'has-text-secondary']">E</Block>
-            </template>
-        </SimpleMetaTagElement>
-        <SimpleMetaTagElement v-for="topic in topics" class="mt-1" type="topic" :value="topic" wrapped-by-div @click="click($event, 'topic', topic)" @contextmenu="menu.popup({type: 'topic', value: topic})">
-            <template #behind>
-                <Block v-if="topic.isExported === 'YES'" :class="[$style.exported, 'has-text-secondary']">E</Block>
-            </template>
-        </SimpleMetaTagElement>
-        <SimpleMetaTagElement v-for="tag in tags" class="mt-1" type="tag" :value="tag" wrapped-by-div @click="click($event, 'tag', tag)" @contextmenu="menu.popup({type: 'tag', value: tag})">
-            <template #behind>
-                <Block v-if="tag.isExported === 'YES'" :class="[$style.exported, 'has-text-secondary']">E</Block>
-            </template>
-        </SimpleMetaTagElement>
+        <SimpleMetaTagElement v-for="author in authors" class="mt-1" type="author" :value="author" :exported="author.isExported === 'YES'" wrapped-by-div @click="click($event, 'author', author)" @contextmenu="menu.popup({type: 'author', value: author})"/>
+        <SimpleMetaTagElement v-for="topic in topics" class="mt-1" type="topic" :value="topic" :exported="topic.isExported === 'YES'" wrapped-by-div @click="click($event, 'topic', topic)" @contextmenu="menu.popup({type: 'topic', value: topic})"/>
+        <SimpleMetaTagElement v-for="tag in tags" class="mt-1" type="tag" :value="tag" :exported="tag.isExported === 'YES'" wrapped-by-div @click="click($event, 'tag', tag)" @contextmenu="menu.popup({type: 'tag', value: tag})"/>
         <div v-if="shouldCollapse && !expand"><a class="no-wrap" @click="expand = true">查看全部<Icon class="ml-1" icon="angle-double-right"/></a></div>
 
     </div>
@@ -127,14 +115,3 @@ const menu = usePopupMenu<MetaTagTypeValue>([
         <i>没有{{category === "related" ? (selfIs === "IMAGE" ? "继承的" : "聚合的") : ""}}标签</i>
     </div>
 </template>
-
-<style module lang="sass">
-@use "@/styles/base/size"
-
-.exported
-    display: inline-block
-    padding: 0 3px
-    margin-left: 2px
-    font-size: size.$font-size-tiny
-    transform: scale(70%, 70%) translateY(-30%)
-</style>

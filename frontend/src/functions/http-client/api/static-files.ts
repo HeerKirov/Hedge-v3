@@ -1,4 +1,4 @@
-import emptyFile from "@/assets/empty-file.jpg"
+import emptyFile from "@/assets/empty-file.svg"
 import { strings } from "@/utils/primitives"
 import { HttpInstance } from ".."
 

@@ -52,32 +52,29 @@ const clear = () => {
 </template>
 
 <style module lang="sass">
-@use "@/styles/base/color"
 @use "@/styles/base/size"
 
 .select
     box-sizing: border-box
     overflow-y: auto
     overflow-x: hidden
-    border-radius: size.$radius-size-std
-    border: solid 1px color.$light-mode-border-color
-    @media (prefers-color-scheme: dark)
-        border-color: color.$dark-mode-border-color
+    border-radius: size.$radius-size-large
+    background-color: var(--color-block)
+    box-shadow: var(--shadow-overlay)
+    padding: size.$spacing-1
 
     > .item
-        padding: 0.5em 0.35em
+        padding: 0.45em 0.6em
         white-space: nowrap
         overflow: hidden
-        background-color: color.$light-mode-background-color
-        color: color.$light-mode-text-color
+        border-radius: size.$radius-size-small
+        background-color: transparent
+        color: var(--color-text)
+        cursor: pointer
+        transition: background-color size.$duration-fast size.$ease-std
+        &:hover
+            background-color: var(--color-fill-hover)
         &.selected
-            background-color: color.$light-mode-primary
-            color: color.$light-mode-text-inverted-color
-        @media (prefers-color-scheme: dark)
-            background-color: color.$dark-mode-background-color
-            color: color.$dark-mode-text-color
-            &.selected
-                background-color: color.$dark-mode-primary
-                color: color.$dark-mode-text-inverted-color
-
+            background-color: color-mix(in srgb, var(--color-primary) 14%, transparent)
+            color: var(--color-primary)
 </style>

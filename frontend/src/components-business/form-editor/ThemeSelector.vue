@@ -37,13 +37,12 @@ defineEmits<{
     width: 30%
     text-align: center
     &.selected > div
-        border: solid 3px color.$light-mode-primary
-        @media (prefers-color-scheme: dark)
-            border-color: color.$dark-mode-primary
+        border: solid 2px var(--color-primary)
+        box-shadow: var(--focus-ring)
     > div
         box-sizing: border-box
-        border-radius: size.$radius-size-std
-        border: solid 1px color.$light-mode-border-color
+        border-radius: size.$radius-size-large
+        border: solid 1px var(--color-border)
         height: 6rem
     > .light-mode
         background-color: color.$light-mode-block-color

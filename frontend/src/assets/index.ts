@@ -11,7 +11,7 @@ import pixivIcon from "./sites/pixiv.ico"
 import sankakuIcon from "./sites/sankaku.ico"
 import gumroadIcon from "./sites/gumroad.ico"
 import xIcon from "./sites/x.ico"
-import emptyFile from "./empty-file.jpg"
+import emptyFile from "./empty-file.svg"
 
 export { danbooruIcon, ehentaiIcon, fanboxIcon, fantiaIcon, gelbooruIcon, imhentaiIcon, konachanIcon, nijieIcon, patreonIcon, pixivIcon, sankakuIcon, xIcon, gumroadIcon }
 export { emptyFile }

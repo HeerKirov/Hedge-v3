@@ -40,8 +40,8 @@ const description = computed(() => [
 
 <style module lang="sass">
 .item
-    height: 36px
-    line-height: 28px
-    padding: 4px 10px
-    margin-bottom: 4px
+    height: 40px
+    line-height: 32px
+    padding: 4px 12px
+    margin-bottom: 6px
 </style>

@@ -90,9 +90,9 @@ const { hover, ...hoverEvents } = useMouseHover()
 @use "@/styles/base/size"
 
 .item
-    height: 40px
-    padding: 0 size.$spacing-2
-    margin-bottom: 4px
+    height: 44px
+    padding: 0 size.$spacing-3
+    margin-bottom: 6px
 
     > .favorite
         width: 30px

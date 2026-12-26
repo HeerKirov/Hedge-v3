@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { Block, Icon, Button } from "@/components/universal"
+import { Icon, Button } from "@/components/universal"
 import { Input } from "@/components/form"
-import { MiddleLayout } from "@/components/layout"
+import { SettingRow } from "../layout"
 
 defineProps<{
     password: string | null
@@ -33,50 +33,41 @@ const removePassword = () => {
 </script>
 
 <template>
-    <Block class="p-2">
-        <MiddleLayout v-if="status === 'normal'">
-            <template #left>
-                <div v-if="!!password" class="has-text-success">
-                    <Icon class="mx-2" icon="lock"/>
-                    <span>已设置登录口令</span>
-                </div>
-                <div v-else>
-                    <Icon class="mx-2" icon="lock-open"/>
-                    <span>未设置登录口令</span>
-                </div>
-            </template>
-            <template #right>
+    <SettingRow v-if="status === 'normal'">
+        <template #title>
+            <span v-if="!!password" class="setting-inline has-text-success">
+                <Icon icon="lock"/>已设置登录口令
+            </span>
+            <span v-else class="setting-inline">
+                <Icon icon="lock-open"/>未设置登录口令
+            </span>
+        </template>
+        <template #control>
+            <div class="setting-control">
                 <template v-if="!!password">
                     <Button @click="status = 'set'">修改口令</Button>
-                    <Button class="ml-1" @click="status = 'remove'" type="danger">移除口令</Button>
+                    <Button type="danger" @click="status = 'remove'">移除口令</Button>
                 </template>
-                <template v-else>
-                    <Button @click="status = 'set'">设置口令</Button>
-                </template>
-            </template>
-        </MiddleLayout>
-        <MiddleLayout v-else-if="status === 'set'">
-            <template #left>
-                <Input v-model:value="passwordText" placeholder="新口令"/>
-            </template>
-            <template #right>
+                <Button v-else @click="status = 'set'">设置口令</Button>
+            </div>
+        </template>
+    </SettingRow>
+    <SettingRow v-else-if="status === 'set'" stack>
+        <template #title>设置登录口令</template>
+        <template #control>
+            <div class="setting-control">
+                <Input v-model:value="passwordText" placeholder="新口令" width="large"/>
                 <Button mode="light" type="primary" @click="setPassword">保存</Button>
-                <Button class="ml-1" @click="status = 'normal'">取消</Button>
-            </template>
-        </MiddleLayout>
-        <MiddleLayout v-else>
-            <template #left>
-                <span class="ml-2">确定要移除口令吗？</span>
-                <span class="secondary-text">移除口令后，启动App不再需要登录认证。</span>
-            </template>
-            <template #right>
+                <Button @click="status = 'normal'">取消</Button>
+            </div>
+        </template>
+    </SettingRow>
+    <SettingRow v-else title="确定要移除口令吗？" description="移除口令后，启动App不再需要登录认证。">
+        <template #control>
+            <div class="setting-control">
                 <Button mode="light" type="danger" @click="removePassword">确定</Button>
-                <Button class="ml-1" @click="status = 'normal'">取消</Button>
-            </template>
-        </MiddleLayout>
-    </Block>
+                <Button @click="status = 'normal'">取消</Button>
+            </div>
+        </template>
+    </SettingRow>
 </template>
-
-<style module lang="sass">
-
-</style>

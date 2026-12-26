@@ -23,8 +23,8 @@ defineProps<{
     margin-top: size.$spacing-3
     margin-right: size.$spacing-3
     padding: 0.15rem 0.6rem
-    border-radius: size.$radius-size-std
-    color: color.$dark-mode-text-color
-    background-color: rgba(0, 0, 0, 0.65)
-    box-shadow: 0 0 3px rgba(0, 0, 0, 0.65)
+    border-radius: size.$radius-size-round
+    color: #ffffff
+    background-color: rgba(0, 0, 0, 0.55)
+    backdrop-filter: blur(8px)
 </style>

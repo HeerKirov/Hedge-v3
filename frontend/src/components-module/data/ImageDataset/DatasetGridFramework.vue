@@ -35,7 +35,7 @@ const thumbType = computedEffect(() => viewWidth.value !== undefined ? (viewWidt
 
 <template>
     <VirtualGridView ref="viewRef" class="w-100 h-100" :style="style" v-bind="summaryDropEvents" :state="state" :metrics="data.metrics" @update:state="updateState"
-                     :column-count="columnNum" :padding="{top: 1, bottom: 1, left: 2, right: 2}">
+                     :column-count="columnNum" :padding="{top: 6, bottom: 6, left: 8, right: 8}">
         <DatasetGridItem v-for="(item, idx) in (data.items as T[])" :key="keyOf(item)" :item="item" :index="data.metrics.offset + idx" v-slot="{ selected }">
             <slot :item="item" :index="data.metrics.offset + idx" :selected="selected" :thumbType="thumbType" :prevItem="idx > 0 ? (data.items[idx - 1] as T) : null"/>
         </DatasetGridItem>

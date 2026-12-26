@@ -134,7 +134,7 @@ installDatasetContext({
 </script>
 
 <template>
-    <div class="w-100 h-100 relative" :style="style">
+    <div class="w-100 h-100 relative" :style="style" :data-fit-type="fitType ?? 'cover'">
         <DatasetGridFramework v-if="viewMode === 'grid'" :key-of="keyOf" :column-num="columnNum!" v-slot="{ item, thumbType }">
             <img :class="$style['grid-img']" :src="assetsUrl(item.filePath?.[thumbType])" :alt="`import-image-${item.id}`"/>
             <Icon v-if="item.filePath !== null && isVideoExtension(item.filePath.extension)" :class="$style['grid-video']" icon="video"/>
@@ -179,12 +179,14 @@ installDatasetContext({
 
 <style module lang="sass">
 @use "@/styles/base/color"
+@use "@/styles/base/size"
 
 .grid-img
     height: 100%
     width: 100%
     object-position: center
     object-fit: var(--var-fit-type, cover)
+    border-radius: size.$radius-size-std
 
 .grid-video
     position: absolute

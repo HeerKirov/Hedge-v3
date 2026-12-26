@@ -93,12 +93,16 @@ const rightClick = (e: MouseEvent) => {
         left: 1px
         right: 1px
 
+    border-radius: size.$radius-size-small
+    margin: 1px 4px
+    transition: background-color size.$duration-fast size.$ease-std
+
+    &:hover:not(.selected)
+        background-color: var(--color-fill-hover)
+
     &.selected
-        background-color: color.$light-mode-primary
-        color: color.$light-mode-text-inverted-color
-        @media (prefers-color-scheme: dark)
-            background-color: color.$dark-mode-primary
-            color: color.$dark-mode-text-inverted-color
+        background-color: color-mix(in srgb, var(--color-primary) 14%, transparent)
+        color: var(--color-text)
 
     //分侧的点击浮层(用于判断拖放位置)
     > .left-touch

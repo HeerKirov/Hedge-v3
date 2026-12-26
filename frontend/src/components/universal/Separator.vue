@@ -23,7 +23,6 @@ defineProps<{
 
 <style module lang="sass">
 @use "@/styles/base/size"
-@use "@/styles/base/color"
 
 .separator.is-direction-vertical
     width: 0
@@ -32,9 +31,7 @@ defineProps<{
     display: inline-block
     box-sizing: border-box
     vertical-align: middle
-    border-left: solid 1px color.$light-mode-border-color
-    @media (prefers-color-scheme: dark)
-        border-left-color: color.$dark-mode-border-color
+    border-left: solid var(--hairline) var(--color-separator)
     &.border-style-dashed
         border-left-style: dashed
 
@@ -58,9 +55,7 @@ defineProps<{
     flex: 0 0 auto
     display: block
     box-sizing: border-box
-    border-top: solid 1px color.$light-mode-border-color
-    @media (prefers-color-scheme: dark)
-        border-top-color: color.$dark-mode-border-color
+    border-top: solid var(--hairline) var(--color-separator)
     &.border-style-dashed
         border-top-style: dashed
     

@@ -63,20 +63,13 @@ defineExpose({
     &.allow-radius:first-child
         border-top-left-radius: size.$radius-size-std
         border-bottom-left-radius: size.$radius-size-std
-    @media (prefers-color-scheme: light)
-        background-color: rgba(#ffffff, 0)
-        color: color.$light-mode-text-color
-        &:hover
-            background-color: rgba(45, 50, 55, 0.09)
-        &:active
-            background-color: rgba(45, 50, 55, 0.13)
-    @media (prefers-color-scheme: dark)
-        background-color: rgba(#000000, 0)
-        color: color.$dark-mode-text-color
-        &:hover
-            background-color: rgba(255, 255, 255, 0.09)
-        &:active
-            background-color: rgba(255, 255, 255, 0.13)
+    background-color: transparent
+    color: var(--color-text)
+    transition: background-color size.$duration-fast size.$ease-std
+    &:hover
+        background-color: var(--color-fill-hover)
+    &:active
+        background-color: var(--color-fill-active)
 
     > .item
         display: inline-block

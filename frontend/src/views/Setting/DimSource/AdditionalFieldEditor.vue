@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { Input } from "@/components/form"
-import { Block, Button } from "@/components/universal"
+import { Button, Tag } from "@/components/universal"
 import { FormEditKit } from "@/components/interaction"
 import { Site } from "@/functions/http-client/api/setting"
 
@@ -38,10 +38,10 @@ const addForm = ref<Site["additionalInfo"][number]>({label: "", field: ""})
     <div class="flex multiline gap-1 align-center">
         <FormEditKit v-for="(item, idx) in additionalInfo" :key="item.field" :value="item" @update:value="update($event, idx)" :editable="editable">
             <template #default="{ value }">
-                <Block :class="$style['tag-block']">
+                <Tag :clickable="editable">
                     <span class="secondary-text">{{value.field}}</span>
                     {{value.label}}
-                </Block>
+                </Tag>
             </template>
             <template #edit="{ value, setValue, save }">
                 <Input size="small" width="half" placeholder="字段名" :value="value.field" @update:value="setValue({...value, field: $event})" update-on-input @enter="save"/>
@@ -57,11 +57,3 @@ const addForm = ref<Site["additionalInfo"][number]>({label: "", field: ""})
         </div>
     </div>
 </template>
-
-<style module lang="sass">
-@use "@/styles/base/size"
-
-.tag-block
-    padding: 0 size.$spacing-2
-    line-height: #{size.$element-height-small - 2px}
-</style>

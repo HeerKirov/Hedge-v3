@@ -55,7 +55,8 @@ const { dragover: _, ...dropEvents } = useDroppable("illusts", illusts => {
     > div
         position: absolute
         border-radius: size.$radius-size-std
-        border: dashed 1px darkgrey
+        background: var(--color-fill-hover)
+        border: none
         top: 0
         left: 0
         width: 100%

@@ -2,63 +2,79 @@
 
 //== 基本颜色定义 ==
 
-$green: #18a058
-$blue: #1468cc
-$skyblue: #00bfff
-$teal: #008080
-$cyan: #00d1b2
-$yellow: #fcb040
-$red: #d03050
-$orange: #ff7f50
-$pink: #fa7c91
-$deeppink: #ff1493
-$tea: #757763
-$brown: #8b4513
+$green: #248a3d
+$blue: #0071e3
+$skyblue: #0077b6
+$teal: #0f766e
+$cyan: #0e7490
+$yellow: #a16207
+$red: #d70015
+$orange: #c2410c
+$pink: #be185d
+$deeppink: #9d174d
+$tea: #5c5e4e
+$brown: #7c4a2d
 
 //== 反相基本颜色定义 ==
 
-$green-inverted: #63e2b7
-$blue-inverted: #449fce
-$skyblue-inverted: #6ed5f8
-$teal-inverted: #568c8c
-$cyan-inverted: #88d9cd
-$yellow-inverted: #f2c97d
-$red-inverted: #e88080
-$orange-inverted: #fda584
-$pink-inverted: #fca5b3
-$deeppink-inverted: #fc7fc3
-$tea-inverted: #aaad91
-$brown-inverted: #8b603f
+$green-inverted: #30d158
+$blue-inverted: #0a84ff
+$skyblue-inverted: #64d2ff
+$teal-inverted: #40c8c0
+$cyan-inverted: #5ac8d8
+$yellow-inverted: #ffd60a
+$red-inverted: #ff453a
+$orange-inverted: #ff9f0a
+$pink-inverted: #ff375f
+$deeppink-inverted: #ff2d92
+$tea-inverted: #c7c9b0
+$brown-inverted: #c4a484
 
 //== 基本黑白色调定义 ==
 
-$white: #ffffff //常用于：(light)块背景色，(light)纯色按钮文本色
-$white2: #f6f6f6 //常用于：(light)背景，(dark)文本
-$black: #000000 //常用于：(dark)纯色按钮文本色
-$black2: rgb(17, 20, 23) //常用于：(dark)背景色
-$black3: rgb(22, 24, 30) //常用于：(dark)块背景色
-$black4: rgb(76, 76, 82)
-//常用于：(light)文本
-$grey: #7a7a7a  //常用于：非重要文本
+$white: #ffffff
+$white2: #f5f5f7
+$black: #000000
+$black2: #1c1c1e
+$black3: #2c2c2e
+$black4: #1d1d1f
+$grey: #6e6e73
+$grey-dark: #98989d
 
-$lightgrey: rgb(230, 230, 240) //常用于：(light)线框
-$lightgrey2: rgb(55, 55, 65) //常用于：(dark)线框
+$lightgrey: #e5e5ea
+$lightgrey2: #3a3a3c
 
 //== 实际颜色选取 ==
 
-$light-mode-background-color: $white2  //背景色
-$light-mode-block-color: $white       //块背景色
-$light-mode-text-color: $black4           //文本色
-$light-mode-text-inverted-color: $white   //反转文本色，常用于纯色按钮
-$light-mode-secondary-text-color: $grey   //次要文本色，常用于注释文本
-$light-mode-border-color: $lightgrey      //边框颜色
+$light-mode-background-color: $white
+$light-mode-block-color: $white
+$light-mode-sidebar-color: $white2
+$light-mode-grouped-color: $white2
+$light-mode-text-color: $black4
+$light-mode-text-inverted-color: $white
+$light-mode-secondary-text-color: $grey
+$light-mode-border-color: rgba(60, 60, 67, 0.12)
+$light-mode-separator-color: rgba(0, 0, 0, 0.10)
+$light-mode-fill-hover: rgba(0, 0, 0, 0.05)
+$light-mode-fill-active: rgba(0, 0, 0, 0.08)
+$light-mode-overlay: rgba(0, 0, 0, 0.28)
+$light-mode-shadow: 0 10px 30px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.06)
+$light-mode-shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.06)
 
 $dark-mode-background-color: $black2
-$dark-mode-block-color: $black3
+$dark-mode-block-color: $lightgrey2
+$dark-mode-sidebar-color: $black3
+$dark-mode-grouped-color: $black3
 $dark-mode-text-color: $white2
-$dark-mode-text-inverted-color: $black
-$dark-mode-secondary-text-color: $grey
-$dark-mode-border-color: $lightgrey2
+$dark-mode-text-inverted-color: $white
+$dark-mode-secondary-text-color: $grey-dark
+$dark-mode-border-color: rgba(255, 255, 255, 0.12)
+$dark-mode-separator-color: rgba(255, 255, 255, 0.12)
+$dark-mode-fill-hover: rgba(255, 255, 255, 0.08)
+$dark-mode-fill-active: rgba(255, 255, 255, 0.12)
+$dark-mode-overlay: rgba(0, 0, 0, 0.52)
+$dark-mode-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.3)
+$dark-mode-shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.24), 0 6px 16px rgba(0, 0, 0, 0.28)
 
 $light-mode-primary: $blue
 $light-mode-info: $skyblue
@@ -75,7 +91,7 @@ $dark-mode-success: $green-inverted
 $dark-mode-warning: $yellow-inverted
 $dark-mode-danger: $red-inverted
 $dark-mode-link: $blue-inverted
-$dark-mode-secondary: $grey
+$dark-mode-secondary: $grey-dark
 $dark-mode-tertiary: $lightgrey2
 
 //== 颜色组 ==

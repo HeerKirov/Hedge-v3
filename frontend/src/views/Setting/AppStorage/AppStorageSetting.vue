@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Button, Separator } from "@/components/universal"
+import { Button } from "@/components/universal"
 import { CheckBox, NumberInput } from "@/components/form"
 import { useSettingStorage } from "@/services/setting"
 import { usePropertySot } from "@/utils/forms"
 import { toRefNullable } from "@/utils/reactivity"
+import { SettingSection, SettingRow } from "../layout"
 import StorageBox from "./StorageBox.vue"
 import CacheBox from "./CacheBox.vue"
 
@@ -18,32 +19,46 @@ const [blockMaxCount, blockMaxCountSot, saveBlockMaxCount] = usePropertySot(toRe
 </script>
 
 <template>
-    <template v-if="!!settingStorage">
+    <SettingSection v-if="!!settingStorage" title="存储位置" padded>
         <StorageBox v-model:storage-path="settingStorage.storagePath"/>
-    </template>
+    </SettingSection>
     <CacheBox/>
     <template v-if="!!settingStorage">
-        <Separator direction="horizontal" :spacing="3"/>
-        <label class="label">归档区块</label>
-        <p class="secondary-text">归档中的文件按顺序打包存储。可以调整新生成的归档包的文件数量和容量上限。</p>
-        <div class="mt-1 is-line-height-small">
-            区块文件数量上限：
-            <NumberInput size="small" width="half" v-model:value="blockMaxCount" :min="5" :max="5000"/>个
-            <Button v-if="blockMaxCountSot" size="small" mode="filled" type="primary" icon="save" square @click="saveBlockMaxCount"/>
-        </div>
-        <div class="mt-1 is-line-height-small">
-            区块文件容量上限：
-            <NumberInput size="small" width="half" v-model:value="blockMaxSize" :min="10" :max="10000"/>MiB
-            <Button v-if="blockMaxSizeSot" size="small" mode="filled" type="primary" icon="save" square @click="saveBlockMaxSize"/>
-        </div>
-        <Separator direction="horizontal" :spacing="3"/>
-        <label class="label mt-2">已删除</label>
-        <CheckBox class="mt-2" v-model:value="settingStorage.autoCleanTrashes">自动清理「已删除」项</CheckBox>
-        <p class="secondary-text">「已删除」超过一定时间的项会被定期自动清理。</p>
-        <div v-if="settingStorage.autoCleanTrashes" class="mt-1 ml-2 is-line-height-small">
-            自动清理期限：
-            <NumberInput size="small" v-model:value="autoCleanTrashesIntervalDay" :min="1" :max="90"/>天
-            <Button v-if="autoCleanTrashesIntervalDaySot" size="small" mode="filled" type="primary" icon="save" square @click="saveAutoCleanTrashesIntervalDay"/>
-        </div>
+        <SettingSection title="归档区块" description="归档中的文件按顺序打包存储。可以调整新生成的归档包的文件数量和容量上限。">
+            <SettingRow title="区块文件数量上限">
+                <template #control>
+                    <div class="setting-control">
+                        <NumberInput width="half" v-model:value="blockMaxCount" :min="5" :max="5000"/>
+                        <span class="setting-unit">个</span>
+                        <Button v-if="blockMaxCountSot" mode="filled" type="primary" icon="save" square @click="saveBlockMaxCount"/>
+                    </div>
+                </template>
+            </SettingRow>
+            <SettingRow title="区块文件容量上限">
+                <template #control>
+                    <div class="setting-control">
+                        <NumberInput width="half" v-model:value="blockMaxSize" :min="10" :max="10000"/>
+                        <span class="setting-unit">MiB</span>
+                        <Button v-if="blockMaxSizeSot" mode="filled" type="primary" icon="save" square @click="saveBlockMaxSize"/>
+                    </div>
+                </template>
+            </SettingRow>
+        </SettingSection>
+        <SettingSection title="已删除">
+            <SettingRow check description="「已删除」超过一定时间的项会被定期自动清理。">
+                <template #title>
+                    <CheckBox v-model:value="settingStorage.autoCleanTrashes">自动清理「已删除」项</CheckBox>
+                </template>
+            </SettingRow>
+            <SettingRow v-if="settingStorage.autoCleanTrashes" indent title="自动清理期限">
+                <template #control>
+                    <div class="setting-control">
+                        <NumberInput width="half" v-model:value="autoCleanTrashesIntervalDay" :min="1" :max="90"/>
+                        <span class="setting-unit">天</span>
+                        <Button v-if="autoCleanTrashesIntervalDaySot" mode="filled" type="primary" icon="save" square @click="saveAutoCleanTrashesIntervalDay"/>
+                    </div>
+                </template>
+            </SettingRow>
+        </SettingSection>
     </template>
 </template>

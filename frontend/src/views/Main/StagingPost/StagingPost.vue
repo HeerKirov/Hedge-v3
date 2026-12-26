@@ -64,7 +64,7 @@ const menu = useDynamicPopupMenu<StagingPostImage>((illust, { alt }) => [
 
     <PageBody>
         <div v-if="state !== null && state.total <= 0" class="h-100 has-text-centered">
-            <p class="secondary-text"><i>暂存区为空</i></p>
+            <p class="secondary-text">暂存区为空</p>
         </div>
         <StagingPostDataset v-else :data="data" :state="state" :query-instance="listview.proxy"
                             :view-mode="viewMode" :fit-type="fitType" :column-num="columnNum" draggable droppable

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { Block, Button, Separator, Icon } from "@/components/universal"
+import { Button, Separator, Icon } from "@/components/universal"
 import { Select, Input, CheckBox } from "@/components/form"
 import { Flex, FlexItem } from "@/components/layout"
 import { SourceAnalyseRule, SourceAnalyseRuleExtraTarget } from "@/functions/http-client/api/setting"
@@ -96,8 +96,8 @@ const trash = async () => {
 </script>
 
 <template>
-    <Block class="p-2">
-        <label class="label mt-2">正则表达式</label>
+    <div class="setting-detail-card">
+        <label class="label">正则表达式</label>
         <Input class="mt-1 is-monaco" width="fullwidth" placeholder="用于匹配文件名的正则表达式" v-model:value="content.regex"/>
         <Flex class="mt-2 mb-2" :spacing="4">
             <div>
@@ -142,5 +142,5 @@ const trash = async () => {
             <Button type="primary" icon="save" @click="submit">保存规则</Button>
             <Button class="float-right" type="danger" icon="trash" square @click="trash"/>
         </div>
-    </Block>
+    </div>
 </template>

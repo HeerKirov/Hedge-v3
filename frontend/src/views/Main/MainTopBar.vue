@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Separator } from "@/components/universal"
+import { Button } from "@/components/universal"
 import { ElementPopupMenu } from "@/components/interaction"
 import { BrowserTabBar } from "@/components-module/common"
 import { MenuItem } from "@/modules/popup-menu"
@@ -25,7 +25,6 @@ const forwardContextMenu = () => getForwards().map(i => (<MenuItem<undefined>>{t
                 <Button :ref="setEl" :class="{'no-app-region': true, 'opacity-50': !hasForwards}" square icon="arrow-right" :disabled="!hasForwards" @click="routeForward" @contextmenu="popup"/>
             </ElementPopupMenu>
         </div>
-        <Separator/>
         <BrowserTabBar/>
         <div id="top-bar" :class="[{[$style['darwin-border-area']]: hasDarwinBorder}, $style['extra-area']]"/>
     </div>

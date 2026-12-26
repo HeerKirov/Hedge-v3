@@ -59,6 +59,7 @@ const sizeLabel = (n: number) => numbers.toBytesDisplay(n)
 
 <style module lang="sass">
 @use "@/styles/base/color"
+@use "@/styles/base/size"
 
 .top-folder
     aspect-ratio: 1
@@ -68,7 +69,7 @@ const sizeLabel = (n: number) => numbers.toBytesDisplay(n)
     display: flex
     align-items: center
     justify-content: center
-    border-radius: 4px
+    border-radius: size.$radius-size-std
     @media (prefers-color-scheme: light)
         background-color: rgba(color.$light-mode-text-color, 0.06)
     @media (prefers-color-scheme: dark)

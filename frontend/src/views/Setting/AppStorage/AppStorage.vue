@@ -2,6 +2,7 @@
 import { ref } from "vue"
 import { Button } from "@/components/universal"
 import { BrowserTeleport } from "@/components/logical"
+import { SettingPage } from "../layout"
 import AppStorageSetting from "./AppStorageSetting.vue"
 import AppStorageBlockList from "./AppStorageBlockList.vue"
 import AppStorageFileList from "./AppStorageFileList.vue"
@@ -23,9 +24,13 @@ const openBlockDetail = (block: string) => {
         <Button v-if="blockDetailName !== null" class="ml-1" icon="folder" :mode="view === 'block-detail' ? 'light' : undefined" :type="view === 'block-detail' ? 'primary' : undefined" @click="view = 'block-detail'">区块 {{ blockDetailName }}</Button>
         <div v-if="view === 'block-detail'" id="app-storage-view-toolbar" :class="$style['view-toolbar-host']"/>
     </BrowserTeleport>
-    <AppStorageSetting v-if="view === 'setting'"/>
-    <AppStorageBlockList v-else-if="view === 'block-list'" @open-block="openBlockDetail"/>
-    <AppStorageFileList v-else-if="view === 'block-detail' && blockDetailName !== null" :key="blockDetailName" :block="blockDetailName"/>
+    <SettingPage v-if="view === 'setting'">
+        <AppStorageSetting/>
+    </SettingPage>
+    <div v-else :class="$style.manager">
+        <AppStorageBlockList v-if="view === 'block-list'" @open-block="openBlockDetail"/>
+        <AppStorageFileList v-else-if="view === 'block-detail' && blockDetailName !== null" :key="blockDetailName" :block="blockDetailName"/>
+    </div>
 </template>
 
 <style module lang="sass">
@@ -37,4 +42,8 @@ const openBlockDetail = (block: string) => {
     flex: 1 1 auto
     min-width: 0
     margin-left: 0.25rem
+
+.manager
+    position: absolute
+    inset: 0
 </style>

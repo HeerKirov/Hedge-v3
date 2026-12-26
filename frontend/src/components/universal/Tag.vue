@@ -37,54 +37,55 @@ const spanClass = computed(() => [
 @use "@/styles/base/color"
 
 .tag
-    border-bottom: solid 2px
+    display: inline-flex
+    align-items: center
+    gap: 0.25em
     white-space: nowrap
+    padding: 0.1em 0.55em
+    border-radius: size.$radius-size-round
+    border: solid 1px transparent
+    background-color: var(--color-fill-hover)
+    color: var(--color-text)
+    line-height: 1.45
+    transition: background-color size.$duration-fast size.$ease-std, color size.$duration-fast size.$ease-std
+
+.is-double,
+.is-dashed,
+.is-dotted
+    background-color: transparent
+    border-color: var(--color-border)
 
 .is-double
-    border-bottom-style: double
+    border-style: double
 .is-dashed
-    border-bottom-style: dashed
+    border-style: dashed
 .is-dotted
-    border-bottom-style: dotted
+    border-style: dotted
 .is-none
-    border-bottom-style: none
+    background-color: transparent
+    padding-left: 0
+    padding-right: 0
 
-@media (prefers-color-scheme: light)
-    .tag
-        color: color.$light-mode-text-color
-        border-bottom-color: color.$light-mode-text-color
-    a.tag
+a.tag
+    &:hover
+        background-color: var(--color-fill-active)
+    &:active
+        filter: brightness(0.97)
+
+@each $name, $color in color.$light-mode-colors
+    .is-color-#{$name}
+        color: var(--color-#{$name})
+        background-color: color-mix(in srgb, var(--color-#{$name}) 14%, transparent)
+        &.is-double,
+        &.is-dashed,
+        &.is-dotted
+            background-color: transparent
+            border-color: var(--color-#{$name})
+        &.is-none
+            background-color: transparent
+    a.is-color-#{$name}
         &:hover
-            color: rgba(color.$light-mode-text-color, 0.75)
+            background-color: color-mix(in srgb, var(--color-#{$name}) 22%, transparent)
         &:active
-            color: rgba(color.$light-mode-text-color, 0.75)
-
-    @each $name, $color in color.$light-mode-colors
-        .is-color-#{$name}
-            border-bottom-color: $color
-            color: $color
-        a.is-color-#{$name}
-            &:hover
-                color: rgba($color, 0.75)
-            &:active
-                color: rgba($color, 0.6)
-@media (prefers-color-scheme: dark)
-    .tag
-        color: color.$dark-mode-text-color
-        border-bottom-color: color.$dark-mode-text-color
-    a.tag
-        &:hover
-            color: rgba(color.$dark-mode-text-color, 0.75)
-        &:active
-            color: rgba(color.$dark-mode-text-color, 0.75)
-
-    @each $name, $color in color.$dark-mode-colors
-        .is-color-#{$name}
-            border-bottom-color: $color
-            color: $color
-        a.is-color-#{$name}
-            &:hover
-                color: rgba($color, 0.75)
-            &:active
-                color: rgba($color, 0.6)
+            background-color: color-mix(in srgb, var(--color-#{$name}) 28%, transparent)
 </style>

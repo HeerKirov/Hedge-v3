@@ -63,6 +63,6 @@ const onSearchBoxEnter = (nv: boolean) => {
     height: 100%
     width: 100%
 .table-block
-    margin: 0.375rem
-    padding: 0.5rem
+    margin: 0.75rem
+    padding: 0.75rem
 </style>

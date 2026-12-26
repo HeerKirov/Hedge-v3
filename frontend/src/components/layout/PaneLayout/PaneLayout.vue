@@ -83,8 +83,6 @@ const paneStyle = computed<CSSProperties>(() => ({
 </template>
 
 <style module lang="sass">
-@use "@/styles/base/color"
-
 $transaction-time: 0.25s
 
 .pane-layout
@@ -93,9 +91,18 @@ $transaction-time: 0.25s
         top: 0
         bottom: 0
         right: 0
-        background-color: color.$light-mode-background-color
-        @media (prefers-color-scheme: dark)
-            background-color: color.$dark-mode-background-color
+        background-color: var(--color-sidebar)
+        --color-grouped: var(--color-block)
+        &::before
+            content: ""
+            position: absolute
+            left: 0
+            top: 0
+            bottom: 0
+            width: var(--hairline)
+            background-color: var(--color-separator)
+            pointer-events: none
+            z-index: 4
 
         &.transition-enter-active,
         &.transition-leave-active

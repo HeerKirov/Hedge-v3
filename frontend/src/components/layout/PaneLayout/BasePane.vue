@@ -43,17 +43,13 @@ defineEmits<{
 </template>
 
 <style module lang="sass">
-@use "@/styles/base/color"
 @use "@/styles/base/size"
 
 .base-pane
     position: relative
     box-sizing: border-box
-    background-color: color.$light-mode-block-color
-    border-left: solid 1px color.$light-mode-border-color
-    @media (prefers-color-scheme: dark)
-        background-color: color.$dark-mode-block-color
-        border-left-color: color.$dark-mode-border-color
+    background-color: var(--color-sidebar)
+    --color-grouped: var(--color-block)
 
     > .close-button
         position: absolute
@@ -81,8 +77,8 @@ defineEmits<{
 
     > .content
         box-sizing: border-box
-        padding-left: size.$spacing-3
-        padding-right: size.$spacing-3
+        padding-left: size.$spacing-4
+        padding-right: size.$spacing-4
 
     > .bottom-content
         box-sizing: border-box

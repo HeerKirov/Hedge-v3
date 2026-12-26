@@ -26,7 +26,7 @@ const { data, openInNewTab, openInNewWindow } = useQuickFindData(props.illusts, 
     <BottomLayout>
         <p class="mt-2 pl-1 is-font-size-large">快速查找</p>
         <p class="mb-2 pl-1">{{ data?.succeed ? '查找已完成。' : '正在执行查找……'}}</p>
-        <AspectGrid v-if="!!data" class="px-1" :spacing="1" :column-num="10" img-style="no-radius" :items="data.result" v-slot="{ item }">
+        <AspectGrid v-if="!!data" class="px-1" :spacing="1" :column-num="10" :items="data.result" v-slot="{ item }">
             <img :src="assetsUrl(item.filePath.sample)" :alt="`situation-${item.id}`"/>
         </AspectGrid>
         <template #bottom>

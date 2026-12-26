@@ -62,7 +62,6 @@ const { dragover: _, ...dropEvents } = useDroppable(["author", "tag", "topic"], 
 </template>
 
 <style module lang="sass">
-@use "@/styles/base/color"
 @use "@/styles/base/size"
 
 .root
@@ -81,9 +80,6 @@ const { dragover: _, ...dropEvents } = useDroppable(["author", "tag", "topic"], 
         right: $padding
         height: $top-real-height
         box-sizing: border-box
-        border-bottom: solid 1px color.$light-mode-border-color
-        @media (prefers-color-scheme: dark)
-            border-bottom-color: color.$dark-mode-border-color
 
     > .left
         position: absolute
@@ -97,13 +93,10 @@ const { dragover: _, ...dropEvents } = useDroppable(["author", "tag", "topic"], 
 
     > .mid-gap
         position: absolute
-        border-left: solid 1px color.$light-mode-border-color
         top: #{$top-height + $padding}
         left: 50%
         width: 0
         bottom: $padding
-        @media (prefers-color-scheme: dark)
-            border-left-color: color.$dark-mode-border-color
 
     > .right
         position: absolute

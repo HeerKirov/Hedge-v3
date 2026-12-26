@@ -80,54 +80,27 @@ const menu = usePopupMenu<{date: LocalDate}>(() => [
         margin-bottom: 0.3rem
         cursor: pointer
         overflow: hidden
+        transition: background-color size.$duration-fast size.$ease-std
         &:hover
-            transform: translateX(1px)
+            background-color: var(--color-fill-hover)
         > .content
             position: relative
+            color: var(--color-text)
         > .float-right-message
             position: absolute
             right: 0.75rem
             top: 0
             height: 100%
             padding: 0.5rem 0
+            color: var(--color-text-secondary)
         > .processor
             position: absolute
             left: 0
             top: 0
             bottom: 0
+            background-color: var(--color-primary)
+            opacity: 0.16
 
-        @media (prefers-color-scheme: light)
-            background: white
-            > .content
-                mix-blend-mode: difference
-                color: color.$light-mode-text-inverted-color
-            > .float-right-message
-                mix-blend-mode: difference
-                color: color.$light-mode-text-inverted-color
-            > .processor
-                background: black
-            > .marked, > .unmarked
-                position: absolute
-                top: 0
-                bottom: 0
-                mix-blend-mode: screen
-            @for $i from 1 through 10
-                &.lv-#{$i} > .marked
-                    background-color: sass-color.mix(color.$light-mode-primary, color.$light-mode-block-color, $i * 6% + 40%)
-            > .marked
-                left: 0
-            > .unmarked
-                right: 0
-                background: color.$light-mode-text-color
-
-        @media (prefers-color-scheme: dark)
-            > .content
-                color: color.$dark-mode-text-color
-            > .float-right-message
-                color: color.$dark-mode-text-color
-            @for $i from 1 through 10
-                &.lv-#{$i} > .processor
-                    background-color: sass-color.mix(color.$dark-mode-primary, color.$dark-mode-block-color, $i * 6% + 40%)
-            > .marked, > .unmarked
-                visibility: hidden
+        > .marked, > .unmarked
+            visibility: hidden
 </style>

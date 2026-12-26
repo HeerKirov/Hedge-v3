@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { toRef } from "vue"
 import { Input } from "@/components/form"
-import { Block, Icon } from "@/components/universal"
+import { Icon, Tag } from "@/components/universal"
 import { Collapse } from "@/components/layout"
 import { FormEditKit } from "@/components/interaction"
 import { Site } from "@/functions/http-client/api/setting"
@@ -86,77 +86,125 @@ const trash = async () => {
 </script>
 
 <template>
-    <div class="flex jc-between align-baseline">
-        <label class="flex-item no-grow-shrink label mt-2 mb-1">{{ data?.isBuiltin ? '内建站点' : '自定义站点'}}</label>
-        <div class="flex-item w-100"/>
-        <a class="flex-item no-grow-shrink is-font-size-small has-text-danger" @click="trash"><Icon icon="trash"/>删除站点</a>
+    <div :class="$style.header">
+        <span :class="$style.kind">{{ data?.isBuiltin ? '内建站点' : '自定义站点'}}</span>
+        <a class="is-font-size-small has-text-danger" @click="trash"><Icon class="mr-1" icon="trash"/>删除站点</a>
     </div>
-    <div v-if="data !== null" class="flex align-center">
-        <div :class="[$style['main-icon'], 'flex-item', 'no-grow-shrink', 'is-line-height-std']">
+    <div v-if="data !== null" :class="$style.identity">
+        <div :class="$style['main-icon']">
             <img v-if="data.isBuiltin" :src="SITE_ICONS[name]" alt="site icon"/>
             <Icon v-else icon="file-invoice"/>
         </div>
-        <div class="flex-item w-60">
+        <div :class="$style.title">
             <FormEditKit :value="data.title" :set-value="setTitle" :editable="!data.isBuiltin">
                 <template #default="{ value }">
-                    <Block mode="transparent" class="is-line-height-std px-2">{{value}}</Block>
+                    <span :class="$style['title-text']">{{value}}</span>
                 </template>
                 <template #edit="{ value, setValue, save }">
                     <Input width="fullwidth" placeholder="站点显示名称" :value="value" @update:value="setValue" update-on-input @enter="save"/>
                 </template>
             </FormEditKit>
         </div>
-        <div class="flex-item w-40 is-line-height-std has-text-secondary pl-2">
-            ({{name}})
+        <span :class="$style.name">({{name}})</span>
+    </div>
+    <div v-if="data !== null" :class="$style.meta">
+        <div>
+            <div :class="$style['meta-label']">ID类型</div>
+            <Tag :icon="data.idMode === 'STRING' ? 'font' : '1'" :color="data.idMode === 'STRING' ? 'primary' : undefined">{{data.idMode === 'STRING' ? '字符类型ID' : '数字类型ID'}}</Tag>
+        </div>
+        <div>
+            <div :class="$style['meta-label']">分页</div>
+            <Tag :icon="data.partMode !== 'NO' ? 'check' : 'close'" :color="data.partMode !== 'NO' ? 'primary' : undefined">{{data.partMode === 'PAGE_WITH_NAME' ? '允许分页和可选页名' : data.partMode === 'PAGE' ? '允许分页' : '不允许分页'}}</Tag>
         </div>
     </div>
-    <div v-if="data !== null" class="flex mt-1">
-        <div class="flex-item w-30">
-            <label class="label mb-1">ID类型</label>
-            <span :class="data.idMode === 'STRING' ? 'has-text-primary' : 'has-text-secondary'"><Icon :icon="data.idMode === 'STRING' ? 'font' : '1'"/>{{data.idMode === 'STRING' ? '字符类型ID' : '数字类型ID'}}</span>
-        </div>
-        <div class="flex-item w-30">
-            <label class="label mb-1">分页</label>
-            <span :class="data.partMode !== 'NO' ? 'has-text-primary' : 'has-text-secondary'"><Icon :icon="data.partMode !== 'NO' ? 'check' : 'close'"/>{{data.partMode === 'PAGE_WITH_NAME' ? '允许分页和可选页名' : data.partMode === 'PAGE' ? '允许分页' : '不允许分页'}}</span>
-        </div>
-    </div>
-    <div class="mt-1">
-        <p v-for="item in SITE_FEATURES[name]" class="secondary-text">
-            <Icon icon="exclamation-triangle"/>{{SITE_FEATURE_DESCRIPTIONS[item]}}
+    <div v-if="SITE_FEATURES[name]?.length" :class="$style.features">
+        <p v-for="item in SITE_FEATURES[name]" :key="item" class="secondary-text">
+            <Icon class="mr-1" icon="exclamation-triangle"/>{{SITE_FEATURE_DESCRIPTIONS[item]}}
         </p>
     </div>
-    <div v-if="data !== null" class="mt-1">
-        <label class="label">附加字段</label>
-        <AdditionalFieldEditor class="mt-1" :additional-info="data.additionalInfo" @update:additional-info="setAdditionalInfo" :editable="!data.isBuiltin"/>
+    <div v-if="data !== null" :class="$style.block">
+        <div :class="$style['block-title']">附加字段</div>
+        <AdditionalFieldEditor :additional-info="data.additionalInfo" @update:additional-info="setAdditionalInfo" :editable="!data.isBuiltin"/>
     </div>
-    <div v-if="data !== null" class="mt-1">
-        <label class="label">来源标签类型</label>
-        <TagTypeEditor class="mt-1" :tag-types="data.tagTypes" @update:tag-types="setTagTypes" :editable="!data.isBuiltin"/>
+    <div v-if="data !== null" :class="$style.block">
+        <div :class="$style['block-title']">来源标签类型</div>
+        <TagTypeEditor :tag-types="data.tagTypes" @update:tag-types="setTagTypes" :editable="!data.isBuiltin"/>
     </div>
-    <Collapse v-if="data !== null" class="mt-1" title="来源标签类型映射" memory-bucket="setting/sites/collapse/tag-type-mappings">
-        <TagTypeMappingEditor class="mt-1" :tag-type-mappings="data.tagTypeMappings" @update:tag-type-mappings="setTagTypeMappings" :editable="!data.isBuiltin"/>
+    <Collapse v-if="data !== null" :class="$style.block" title="来源标签类型映射" memory-bucket="setting/sites/collapse/tag-type-mappings">
+        <TagTypeMappingEditor class="mt-2" :tag-type-mappings="data.tagTypeMappings" @update:tag-type-mappings="setTagTypeMappings" :editable="!data.isBuiltin"/>
     </Collapse>
-    <Collapse v-if="data !== null" class="mt-1" title="链接" memory-bucket="setting/sites/collapse/source-link-rules">
-        <SourceLinkRuleEditor class="mt-1" :source-link-rules="data.sourceLinkRules" @update:source-link-rules="setSourceLinkRules" :editable="!data.isBuiltin"/>
+    <Collapse v-if="data !== null" :class="$style.block" title="链接" memory-bucket="setting/sites/collapse/source-link-rules">
+        <SourceLinkRuleEditor class="mt-2" :source-link-rules="data.sourceLinkRules" @update:source-link-rules="setSourceLinkRules" :editable="!data.isBuiltin"/>
     </Collapse>
 </template>
 
 <style module lang="sass">
 @use "@/styles/base/size"
 
+.header
+    display: flex
+    align-items: center
+    justify-content: space-between
+    margin-bottom: size.$spacing-3
+
+.kind
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+    font-weight: 600
+    letter-spacing: 0.04em
+
+.identity
+    display: flex
+    align-items: center
+    gap: size.$spacing-2
+    min-width: 0
+
 .main-icon
     position: relative
-    width: size.$element-height-std
+    flex: 0 0 auto
+    width: 28px
+    height: 28px
+    border-radius: size.$radius-size-std
+    background-color: var(--color-fill-hover)
     > img, svg
         position: absolute
         left: 50%
         top: 50%
         transform: translate(-50%, -50%)
         display: inline-block
-        width: 20px
-        height: 20px
+        width: 18px
+        height: 18px
 
-.tag-block
-    padding: 0 size.$spacing-2
-    line-height: #{size.$element-height-small - 2px}
+.title
+    min-width: 0
+
+.title-text
+    font-size: size.$font-size-large
+    font-weight: 650
+    line-height: 1.3
+
+.name
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+
+.meta
+    display: flex
+    gap: size.$spacing-6
+    margin-top: size.$spacing-4
+
+.meta-label
+    margin-bottom: size.$spacing-1
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+    font-weight: 600
+
+.features
+    margin-top: size.$spacing-3
+
+.block
+    margin-top: size.$spacing-4
+
+.block-title
+    margin-bottom: size.$spacing-2
+    font-weight: 650
 </style>

@@ -209,6 +209,7 @@ defineExpose({
         width: 100%
         height: 100%
         object-fit: cover
+        border-radius: size.$radius-size-std
 
 .children-items
     display: flex

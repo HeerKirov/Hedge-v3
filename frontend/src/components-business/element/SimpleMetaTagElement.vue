@@ -36,6 +36,10 @@ const props = defineProps<{
      * 是否使用div包裹一层。
      */
     wrappedByDiv?: boolean
+    /**
+     * 是否在标签尾部显示 exported 标记。
+     */
+    exported?: boolean
 }>()
 
 defineEmits<{
@@ -66,6 +70,7 @@ const icon = computed(() => {
         <Tag :color="color ?? value.color ?? undefined" :icon="icon" :clickable="clickable" :draggable="draggable" v-bind="dragEvents" @click="$emit('click', $event)" @dblclick="$emit('dblclick', $event)" @contextmenu="$emit('contextmenu', $event)">
             <span v-if="selectable" class="selectable">{{value.name}}</span>
             <template v-else>{{value.name}}</template>
+            <span v-if="exported" :class="$style.exported">E</span>
         </Tag>
         <slot name="behind"/>
     </div>
@@ -73,6 +78,25 @@ const icon = computed(() => {
         <Tag :color="color ?? value.color ?? undefined" :icon="icon" :clickable="clickable" :draggable="draggable" v-bind="dragEvents" @click="$emit('click', $event)" @dblclick="$emit('dblclick', $event)" @contextmenu="$emit('contextmenu', $event)">
             <span v-if="selectable" class="selectable">{{value.name}}</span>
             <template v-else>{{value.name}}</template>
+            <span v-if="exported" :class="$style.exported">E</span>
         </Tag>
     </template>
 </template>
+
+<style module lang="sass">
+.exported
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    min-width: 1.05em
+    height: 1.05em
+    margin-left: 0.1em
+    padding: 0 0.22em
+    border-radius: 999px
+    font-size: 0.68em
+    font-weight: 700
+    letter-spacing: 0.02em
+    line-height: 1
+    background-color: color-mix(in srgb, currentColor 16%, transparent)
+    opacity: 0.78
+</style>

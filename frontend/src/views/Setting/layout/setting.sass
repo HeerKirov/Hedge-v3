@@ -1,0 +1,343 @@
+@use "@/styles/base/size"
+
+.setting-page
+    display: flex
+    flex-direction: column
+    gap: size.$spacing-6
+    padding-bottom: size.$spacing-8
+
+.setting-section-title
+    margin: 0 0 size.$spacing-2
+    padding: 0 size.$spacing-1
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+    font-weight: 600
+    letter-spacing: 0.04em
+
+.setting-section-desc
+    margin: -#{size.$spacing-1} 0 size.$spacing-2
+    padding: 0 size.$spacing-1
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+    line-height: 1.45
+
+.setting-card
+    background-color: var(--color-grouped)
+    border-radius: size.$radius-size-very-large
+    overflow: visible
+
+    > :first-child
+        border-top-left-radius: size.$radius-size-very-large
+        border-top-right-radius: size.$radius-size-very-large
+
+    > :last-child
+        border-bottom-left-radius: size.$radius-size-very-large
+        border-bottom-right-radius: size.$radius-size-very-large
+
+    &.is-padded
+        padding: size.$spacing-4
+
+.setting-card-heading
+    padding: size.$spacing-3 size.$spacing-4 size.$spacing-1
+    font-weight: 650
+    color: var(--color-text)
+
+.setting-row + .setting-card-heading
+    box-shadow: inset 0 var(--hairline) 0 var(--color-separator)
+    padding-top: size.$spacing-4
+
+.setting-row
+    position: relative
+    display: flex
+    align-items: center
+    gap: size.$spacing-4
+    padding: size.$spacing-3 size.$spacing-4
+    min-height: 44px
+    box-sizing: border-box
+
+    &:has(.setting-row-desc)
+        align-items: flex-start
+
+    & + &
+        &::before
+            content: ""
+            position: absolute
+            left: size.$spacing-4
+            right: 0
+            top: 0
+            height: var(--hairline)
+            background-color: var(--color-separator)
+
+    &.is-indent
+        padding-left: size.$spacing-8
+
+    &.is-indent + &.is-indent::before
+        left: size.$spacing-8
+
+    &.is-stack
+        flex-direction: column
+        align-items: stretch
+        gap: size.$spacing-2
+
+.setting-row-main
+    flex: 1 1 auto
+    min-width: 0
+
+.setting-row-title
+    font-size: size.$font-size-std
+    line-height: 1.35
+    color: var(--color-text)
+
+.setting-inline
+    display: inline-flex
+    align-items: center
+    gap: size.$spacing-2
+
+.setting-row-desc
+    margin-top: size.$spacing-1
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+    line-height: 1.45
+
+.setting-row.is-check .setting-row-desc
+    padding-left: 22px
+
+.setting-row-control
+    flex: 0 0 auto
+    display: flex
+    align-items: center
+    justify-content: flex-end
+    gap: size.$spacing-2
+    min-height: size.$element-height-std
+
+.setting-row.is-stack .setting-row-control
+    justify-content: flex-start
+    width: 100%
+
+.setting-control
+    display: inline-flex
+    align-items: center
+    gap: size.$spacing-2
+    flex-wrap: wrap
+
+.setting-unit
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+    white-space: nowrap
+
+.setting-split
+    display: flex
+    align-items: stretch
+    gap: size.$spacing-3
+    min-height: 240px
+
+.setting-split-list
+    flex: 0 0 34%
+    min-width: 0
+    display: flex
+    flex-direction: column
+
+    > :last-child
+        flex: 1 1 auto
+        min-height: 0
+        height: 100%
+
+.setting-split-detail
+    flex: 1 1 auto
+    min-width: 0
+
+.setting-split-fill
+    min-height: 360px
+
+    .setting-split-list,
+    .setting-split-detail
+        min-height: 360px
+
+    .setting-split-detail
+        display: flex
+        flex-direction: column
+
+        > *
+            flex: 1 1 auto
+            min-height: 360px
+            box-sizing: border-box
+
+        > section
+            display: flex
+            flex-direction: column
+
+            .setting-card
+                flex: 1 1 auto
+
+.setting-empty
+    display: flex
+    align-items: center
+    justify-content: center
+    min-height: 240px
+    height: 100%
+    color: var(--color-text-secondary)
+    text-align: center
+    background-color: var(--color-grouped)
+    border-radius: size.$radius-size-very-large
+
+    &.is-plain
+        background-color: transparent
+
+.setting-nav-panel
+    display: flex
+    flex-direction: column
+    min-height: 240px
+    background-color: var(--color-grouped)
+    border-radius: size.$radius-size-very-large
+    overflow: hidden
+
+.setting-nav-header
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: size.$spacing-2
+    padding: size.$spacing-3 size.$spacing-3 size.$spacing-2
+    box-shadow: inset 0 calc(-1 * var(--hairline)) 0 var(--color-separator)
+
+.setting-nav-title
+    margin: 0
+    min-width: 0
+    color: var(--color-text)
+    font-size: size.$font-size-large
+    font-weight: 650
+    line-height: 1.3
+
+.setting-nav-action
+    display: inline-flex
+    align-items: center
+    gap: 0.25em
+    flex: 0 0 auto
+    color: var(--color-primary)
+    font-size: size.$font-size-small
+    font-weight: 550
+    white-space: nowrap
+
+    &.is-muted
+        color: var(--color-text-secondary)
+        pointer-events: none
+
+.setting-nav-list
+    display: flex
+    flex-direction: column
+    gap: 2px
+    width: 100%
+    padding: size.$spacing-1
+    background-color: var(--color-block)
+    border-radius: size.$radius-size-large
+    box-shadow: var(--shadow-overlay)
+    overflow: auto
+    box-sizing: border-box
+
+.setting-nav-panel .setting-nav-list
+    flex: 1 1 auto
+    min-height: 0
+    padding: size.$spacing-2
+    background-color: transparent
+    border-radius: 0
+    box-shadow: none
+
+.setting-nav-item
+    display: flex
+    align-items: center
+    gap: size.$spacing-2
+    width: 100%
+    padding: 0.45em 0.6em
+    border: none
+    border-radius: size.$radius-size-small
+    background: transparent
+    color: var(--color-text)
+    font: inherit
+    text-align: left
+    justify-content: flex-start
+    cursor: pointer
+    transition: background-color size.$duration-fast size.$ease-std
+
+    &:hover
+        background-color: var(--color-fill-hover)
+
+    &.is-selected
+        background-color: color-mix(in srgb, var(--color-primary) 14%, transparent)
+        color: var(--color-primary)
+
+    img
+        width: 16px
+        height: 16px
+        flex: 0 0 auto
+
+.setting-code
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: size.$spacing-3
+    padding: size.$spacing-2 size.$spacing-3
+    background-color: var(--color-block)
+    border-radius: size.$radius-size-std
+    font-family: inherit
+
+.setting-detail-card
+    min-height: 100%
+    padding: size.$spacing-4
+    background-color: var(--color-block)
+    border-radius: size.$radius-size-very-large
+    box-shadow: var(--shadow-soft)
+    box-sizing: border-box
+
+.setting-path-list
+    display: flex
+    flex-direction: column
+
+.setting-path-item
+    display: flex
+    align-items: center
+    gap: size.$spacing-2
+    padding: size.$spacing-2 0
+    min-width: 0
+
+    code
+        flex: 1 1 auto
+        min-width: 0
+        overflow: hidden
+        text-overflow: ellipsis
+        white-space: nowrap
+
+.setting-status
+    display: flex
+    flex-direction: column
+    gap: size.$spacing-2
+
+.setting-status-title
+    display: flex
+    align-items: center
+    gap: size.$spacing-2
+    font-size: size.$font-size-large
+    font-weight: 650
+
+.setting-status-meta
+    display: flex
+    flex-wrap: wrap
+    gap: size.$spacing-3
+    color: var(--color-text-secondary)
+    font-size: size.$font-size-small
+
+.setting-status-actions
+    display: flex
+    justify-content: flex-end
+    flex-wrap: wrap
+    gap: size.$spacing-2
+    margin-top: size.$spacing-2
+
+.setting-color-grid
+    display: flex
+    flex-wrap: wrap
+    gap: size.$spacing-2 size.$spacing-4
+
+.setting-color-item
+    display: inline-flex
+    align-items: center
+    gap: size.$spacing-2
+    min-width: 7.5em

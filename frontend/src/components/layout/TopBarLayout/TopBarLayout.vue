@@ -35,16 +35,13 @@ defineEmits<{
 </template>
 
 <style module lang="sass">
-@use "@/styles/base/color"
 @use "@/styles/base/size"
 
 .top-bar-layout
     position: relative
     width: 100%
     height: 100%
-    background-color: color.$light-mode-background-color
-    @media (prefers-color-scheme: dark)
-        background-color: color.$dark-mode-background-color
+    background-color: var(--color-bg)
 
     > .main-content
         position: absolute
@@ -59,9 +56,7 @@ defineEmits<{
         left: 0
         right: 0
         bottom: 0
-        background-color: rgba(0, 0, 0, 0.25)
-        @media (prefers-color-scheme: dark)
-            background-color: rgba(0, 0, 0, 0.618)
+        background-color: var(--color-overlay)
         &.transition-active
             transition: opacity 0.3s
         &.transition-goal
@@ -74,15 +69,8 @@ defineEmits<{
         min-height: 2rem
         max-height: calc(75% - #{size.$title-bar-height})
 
-        @media (prefers-color-scheme: light)
-            background: color.$light-mode-block-color
-            border-bottom: solid 1px color.$light-mode-border-color
-            box-shadow: 0 0.5em 1em -0.125em rgba(color.$black, 0.1), 0 0px 0 1px rgba(color.$black, 0.02)
-
-        @media (prefers-color-scheme: dark)
-            background: color.$dark-mode-block-color
-            border-bottom: solid 1px color.$dark-mode-border-color
-            box-shadow: 0 0.5em 1em -0.125em rgba(color.$white, 0.1), 0 0px 0 1px rgba(color.$white, 0.02)
+        background: var(--color-bg)
+        box-shadow: var(--shadow-overlay)
 
         &.transition-enter-active
             transition: transform 0.15s ease-in

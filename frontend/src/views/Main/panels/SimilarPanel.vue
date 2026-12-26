@@ -44,7 +44,10 @@ const openDetail = (id: number) => openPage({routeName: "FindSimilarDetail", pat
             <Separator direction="horizontal" :spacing="0"/>
         </template>
 
-        <div :class="$style.body">
+        <p v-if="!(items?.length)" class="panel-empty secondary-text">
+            <i>未发现任何查找结果</i>
+        </p>
+        <div v-else :class="$style.body">
             <div v-for="item in items ?? []" :key="item.id" :class="$style.item" @click="openDetail(item.id)">
                 <div :class="$style.examples">
                     <img v-for="image in item.images.slice(0, 3)" :key="image.id" :class="$style.example" :src="assetsUrl(image.filePath?.sample)" alt=""/>
@@ -54,9 +57,6 @@ const openDetail = (id: number) => openPage({routeName: "FindSimilarDetail", pat
                     <p class="secondary-text">{{ item.images.length }} 项</p>
                 </div>
             </div>
-            <p v-if="!(items?.length)" class="has-text-centered secondary-text mt-4">
-                <i>未发现任何查找结果</i>
-            </p>
         </div>
     </BottomLayout>
 </template>
@@ -82,9 +82,7 @@ const openDetail = (id: number) => openPage({routeName: "FindSimilarDetail", pat
     border-radius: size.$radius-size-std
     cursor: pointer
     &:hover
-        background-color: rgba(45, 50, 55, 0.09)
-        @media (prefers-color-scheme: dark)
-            background-color: rgba(255, 255, 255, 0.09)
+        background-color: var(--color-fill-hover)
 
 .examples
     display: flex

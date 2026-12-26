@@ -70,7 +70,6 @@ const onDragstart = async (e: DragEvent) => {
 
 <style module lang="sass">
 @use "@/styles/base/size"
-@use "@/styles/base/color"
 
 .thumbnail-image
     text-align: center
@@ -85,7 +84,5 @@ const onDragstart = async (e: DragEvent) => {
         object-fit: contain
         object-position: center
         border-radius: size.$radius-size-std
-        border: solid 1px color.$light-mode-border-color
-        @media (prefers-color-scheme: dark)
-            border-color: color.$dark-mode-border-color
+        background-color: var(--color-fill-hover)
 </style>

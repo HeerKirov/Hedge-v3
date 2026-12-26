@@ -56,11 +56,18 @@ function watchProps() {
     outline: none
     line-height: 1.2
     height: size.$element-height-std
-    padding: 0 0.75em 0 0.75em
-    border: 1px solid color.$light-mode-border-color
+    padding: 0 0.75em
+    border: 1px solid var(--color-border)
     border-radius: size.$radius-size-std
-    @media (prefers-color-scheme: dark)
-        border-color: color.$dark-mode-border-color
+    color: var(--color-text)
+    background-color: var(--color-block)
+    font-family: inherit
+    transition: border-color size.$duration-fast size.$ease-std, box-shadow size.$duration-fast size.$ease-std
+    &:hover
+        border-color: color-mix(in srgb, var(--color-text) 22%, transparent)
+    &:focus
+        border-color: var(--color-primary)
+        box-shadow: var(--focus-ring)
 
 .is-size-small
     font-size: size.$font-size-small

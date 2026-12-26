@@ -73,13 +73,13 @@ export interface BookCardItem {
     bottom: 0
     left: 0
     right: 0
-    margin: 0.25rem
+    margin: 0.3rem
     overflow: hidden
+    border-radius: size.$radius-size-very-large
 
     &.selected
-        outline: solid 2px color.$light-mode-primary
-        @media (prefers-color-scheme: dark)
-            outline-color: color.$dark-mode-primary
+        outline: solid 2px var(--color-primary)
+        outline-offset: 1px
 
     > .img
         position: absolute
@@ -111,9 +111,10 @@ export interface BookCardItem {
         right: 0.25rem
         top: 0.25rem
         padding: 0.25rem 0.35rem
-        border-radius: size.$radius-size-std
-        color: color.$dark-mode-text-color
-        background-color: rgba(0, 0, 0, 0.65)
+        border-radius: size.$radius-size-round
+        color: #ffffff
+        background-color: rgba(0, 0, 0, 0.55)
+        backdrop-filter: blur(8px)
 
     > .info
         position: absolute

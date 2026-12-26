@@ -47,9 +47,7 @@ const events = {[props.updateOnInput ? "onInput" : "onChange"]: onUpdate, onKeyd
 
 <style module lang="sass">
 @use "sass:math"
-@use "sass:color" as sass-color
 @use "@/styles/base/size"
-@use "@/styles/base/color"
 
 input[type="range"].range
     $height: 8px
@@ -59,27 +57,21 @@ input[type="range"].range
     height: $height
     box-sizing: border-box
     border-radius: size.$radius-size-round
-    border: solid 1px color.$light-mode-border-color
-    background-color: sass-color.mix(color.$light-mode-block-color, #000000, 98%)
-    @media (prefers-color-scheme: dark)
-        border-color: color.$dark-mode-border-color
-        background-color: sass-color.mix(color.$dark-mode-block-color, #ffffff, 98%)
+    border: none
+    background-color: var(--color-fill-active)
 
     &::-webkit-slider-thumb
-        $size: 0.75rem
-        $hover-scale: 0.15
+        $size: 0.9rem
+        $hover-scale: 0.08
         -webkit-appearance: none
         border-radius: size.$radius-size-round
         width: $size
         height: $size
-        transition: transform 0.15s
+        box-shadow: var(--shadow-soft)
+        transition: transform size.$duration-fast size.$ease-std
         &:hover
             transform: scale(#{1 + $hover-scale})
-        background-color: color.$light-mode-primary
+        background-color: var(--color-primary)
         &:active
-            background-color: sass-color.mix(color.$light-mode-primary, #000000, 75%)
-        @media (prefers-color-scheme: dark)
-            background-color: color.$dark-mode-primary
-            &:active
-                background-color: sass-color.mix(color.$dark-mode-primary, #ffffff, 75%)
+            filter: brightness(0.94)
 </style>

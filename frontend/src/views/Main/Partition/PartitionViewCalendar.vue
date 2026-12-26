@@ -76,8 +76,9 @@ $column-num: 7
             height: 3.5rem
             &.hoverable
                 cursor: pointer
+            transition: background-color 120ms ease, box-shadow 120ms ease
             &.hoverable:hover
-                transform: translateY(-1px)
+                box-shadow: var(--shadow-soft)
             > .count
                 position: absolute
                 right: 0.75rem

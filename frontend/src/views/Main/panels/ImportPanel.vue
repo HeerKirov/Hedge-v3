@@ -69,7 +69,10 @@ const thumbnailOf = (item: ImportRecord) => item.filePath?.thumbnail ? assetsUrl
             <Separator direction="horizontal" :spacing="0"/>
         </template>
 
-        <div :class="$style.body">
+        <p v-if="!processingItems.length && !errorItems.length && !recentItems.length" class="panel-empty secondary-text">
+            <i>当前没有导入记录</i>
+        </p>
+        <div v-else :class="$style.body">
             <p v-if="processingItems.length" :class="$style.section">正在导入</p>
             <div v-for="item in processingItems" :key="`p-${item.id}`" :class="$style.item">
                 <img v-if="thumbnailOf(item)" :class="$style.thumb" :src="thumbnailOf(item)" alt=""/>
@@ -99,10 +102,6 @@ const thumbnailOf = (item: ImportRecord) => item.filePath?.thumbnail ? assetsUrl
                     <p class="secondary-text">已完成</p>
                 </div>
             </div>
-
-            <p v-if="!processingItems.length && !errorItems.length && !recentItems.length" class="has-text-centered secondary-text mt-4">
-                <i>当前没有导入记录</i>
-            </p>
         </div>
     </BottomLayout>
 </template>
@@ -139,9 +138,7 @@ const thumbnailOf = (item: ImportRecord) => item.filePath?.thumbnail ? assetsUrl
     border-radius: size.$radius-size-std
     cursor: pointer
     &:hover
-        background-color: rgba(45, 50, 55, 0.09)
-        @media (prefers-color-scheme: dark)
-            background-color: rgba(255, 255, 255, 0.09)
+        background-color: var(--color-fill-hover)
 
 .thumb, .thumb-empty
     width: 40px

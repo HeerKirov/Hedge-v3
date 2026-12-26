@@ -116,7 +116,7 @@ const partModeMenuItems: MenuItem<undefined>[] = [
             <Input width="fullwidth" placeholder="站点唯一标识名称" v-model:value="form.name"/>
         </div>
     </div>
-    <div class="flex mt-1">
+    <div class="flex mt-3">
         <div class="flex-item w-30">
             <label class="label mb-1">ID类型</label>
             <ElementPopupMenu :items="idModeMenuItems" position="bottom" align="left" v-slot="{ popup, setEl, attrs}">
@@ -130,19 +130,19 @@ const partModeMenuItems: MenuItem<undefined>[] = [
             </ElementPopupMenu>
         </div>
     </div>
-    <div class="mt-1">
+    <div class="mt-3">
         <label class="label">附加字段</label>
-        <AdditionalFieldEditor class="mt-1" v-model:additional-info="form.additionalInfo" editable/>
+        <AdditionalFieldEditor class="mt-2" v-model:additional-info="form.additionalInfo" editable/>
     </div>
-    <div class="mt-1">
+    <div class="mt-3">
         <label class="label">来源标签类型</label>
-        <TagTypeEditor class="mt-1" v-model:tag-types="form.tagTypes" editable/>
+        <TagTypeEditor class="mt-2" v-model:tag-types="form.tagTypes" editable/>
     </div>
-    <Collapse class="mt-1" title="来源标签类型映射" memory-bucket="setting/sites/collapse/tag-type-mappings">
-        <TagTypeMappingEditor class="mt-1" v-model:tag-type-mappings="form.tagTypeMappings" editable/>
+    <Collapse class="mt-3" title="来源标签类型映射" memory-bucket="setting/sites/collapse/tag-type-mappings">
+        <TagTypeMappingEditor class="mt-2" v-model:tag-type-mappings="form.tagTypeMappings" editable/>
     </Collapse>
-    <Collapse class="mt-1" title="链接" memory-bucket="setting/sites/collapse/source-link-rules">
-        <SourceLinkRuleEditor class="mt-1" v-model:source-link-rules="form.sourceLinkRules" editable/>
+    <Collapse class="mt-3" title="链接" memory-bucket="setting/sites/collapse/source-link-rules">
+        <SourceLinkRuleEditor class="mt-2" v-model:source-link-rules="form.sourceLinkRules" editable/>
     </Collapse>
     <Button class="w-100 mt-1" mode="filled" type="primary" icon="check" @click="submit">创建</Button>
 </template>

@@ -20,12 +20,15 @@ defineProps<{
 @use "@/styles/base/size"
 
 .badge
-    padding: 0.125rem 0.35rem
-    border-radius: size.$radius-size-std
-    color: color.$dark-mode-text-color
-    background-color: rgba(0, 0, 0, 0.65)
+    padding: 0.125rem 0.4rem
+    border-radius: size.$radius-size-round
+    color: #ffffff
+    background-color: rgba(0, 0, 0, 0.58)
+    font-size: size.$font-size-tiny
+    line-height: 1.3
+    backdrop-filter: blur(8px)
     &.fixed-right-top
         position: absolute
-        right: 0.25rem
-        top: 0.25rem
+        right: 0.3rem
+        top: 0.3rem
 </style>

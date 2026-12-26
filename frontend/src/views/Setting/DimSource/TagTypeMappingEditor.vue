@@ -47,11 +47,11 @@ const TARGET_ICONS = arrays.toMap(TARGETS, k => AUTHOR_TYPE_ICONS[k as AuthorTyp
 </script>
 
 <template>
-    <table class="table w-100">
+    <table :class="['table', 'w-100', $style.table]">
         <tbody>
             <tr v-for="(items, k) in value" :key="k">
                 <td :class="$style.header"><Icon class="mr-1" :icon="TARGET_ICONS[k]"/>{{TARGET_NAMES[k]}}</td>
-                <td>
+                <td :class="$style.tags">
                     <TagTypeEditor :tag-types="items" @update:tag-types="update($event, items, k)" :editable="editable"/>
                 </td>
             </tr>
@@ -60,6 +60,20 @@ const TARGET_ICONS = arrays.toMap(TARGETS, k => AUTHOR_TYPE_ICONS[k as AuthorTyp
 </template>
 
 <style module lang="sass">
+@use "@/styles/base/size"
+
+.table
+    tr:not(:last-child)
+        border-color: var(--color-separator)
+
 .header
-    width: 80px
+    width: 88px
+    padding: size.$spacing-2 size.$spacing-2 size.$spacing-2 0
+    color: var(--color-text-secondary)
+    white-space: nowrap
+    vertical-align: middle
+
+.tags
+    padding: size.$spacing-2 0
+    vertical-align: middle
 </style>

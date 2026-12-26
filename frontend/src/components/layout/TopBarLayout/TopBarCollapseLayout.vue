@@ -23,7 +23,6 @@ defineProps<{
 </template>
 
 <style module lang="sass">
-@use "@/styles/base/color"
 @use "@/styles/base/size"
 
 $transaction-time: 0.25s
@@ -32,9 +31,7 @@ $transaction-time: 0.25s
     position: relative
     width: 100%
     height: 100%
-    background-color: color.$light-mode-background-color
-    @media (prefers-color-scheme: dark)
-        background-color: color.$dark-mode-background-color
+    background-color: var(--color-bg)
 
     > .main-content
         position: absolute

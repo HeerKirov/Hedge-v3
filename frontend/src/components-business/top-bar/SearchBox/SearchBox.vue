@@ -188,6 +188,7 @@ const clear = () => {
 <template>
     <ElementPopupCallout v-model:visible="active">
         <div :class="{[$style['search-input']]: true, [$style.expand]: active || hasValue}">
+            <Icon :class="$style['search-icon']" icon="search"/>
             <Input ref="inputRef"
                 :class="{[$style.input]: true, [$style.focus]: active, [$style['has-value']]: hasValue, [$style['has-warning']]: schema && (schema.warnings.length || schema.errors.length)}"
                 :placeholder="placeholder" v-model:value="textValue" update-on-input
@@ -221,37 +222,47 @@ const clear = () => {
 
 <style module lang="sass">
 @use "sass:math"
-@use "sass:color" as sass-color
 @use "@/styles/base/size"
-@use "@/styles/base/color"
 
-$collapse-width: 130px
+$collapse-width: 148px
 $expand-width: 260px
 $warning-badge-width: 50px
 
 .search-input
     position: relative
     transition: width 0.1s ease-in-out
-
+    height: size.$element-height-std
     width: $collapse-width
     &.expand
         width: $expand-width
 
+    .search-icon
+        position: absolute
+        left: 10px
+        top: 50%
+        transform: translateY(-50%)
+        z-index: 1
+        font-size: size.$font-size-small
+        color: var(--color-text-secondary)
+        pointer-events: none
+
     .input
         -webkit-app-region: none
         position: absolute
-        padding-left: size.$spacing-2
+        padding-left: 28px
         width: 100%
         border: none
-        border-bottom: solid color.$light-mode-border-color 1px
-        border-radius: size.$radius-size-std size.$radius-size-std 0 0
-        @media (prefers-color-scheme: dark)
-            border-bottom-color: color.$dark-mode-border-color
+        border-radius: size.$radius-size-std
+        background-color: var(--color-grouped)
+        color: var(--color-text)
+        &::placeholder
+            color: var(--color-text-secondary)
+        &:hover:not(:focus)
+            background-color: color-mix(in srgb, var(--color-text) 8%, var(--color-grouped))
         &:focus,
         &.focus
-            background-color: sass-color.mix(color.$light-mode-block-color, #000000, 96%)
-            @media (prefers-color-scheme: dark)
-                background-color: sass-color.mix(color.$dark-mode-block-color, #000000, 65%)
+            background-color: var(--color-bg)
+            box-shadow: var(--focus-ring)
         &.has-value
             padding-right: #{size.$element-height-std - math.div(size.$element-height-std - size.$element-height-tiny, 2)}
         &.has-warning

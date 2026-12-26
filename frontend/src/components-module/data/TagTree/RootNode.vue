@@ -78,9 +78,6 @@ const contextmenu = () => {
 .root-node-list
     padding-left: size.$spacing-2
     margin-top: size.$spacing-3
-    border-top: solid 1px color.$light-mode-border-color
-    @media (prefers-color-scheme: dark)
-        border-top-color: color.$dark-mode-border-color
 
 .jump-target
     border-radius: size.$radius-size-std

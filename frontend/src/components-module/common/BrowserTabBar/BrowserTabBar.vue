@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ElementPopupMenu } from "@/components/interaction"
-import { Button, Separator } from "@/components/universal"
+import { Button } from "@/components/universal"
 import { MenuItem, useDynamicPopupMenu } from "@/modules/popup-menu"
 import { Tab, useBrowserTabs, useClosedTabs } from "@/modules/browser"
 import { installDraggingContext } from "./context"
@@ -30,14 +30,14 @@ installDraggingContext({activeTab, moveTab})
 </script>
 
 <template>
-    <transition-group :enter-from-class="$style['transition-enter-from']"
+    <transition-group tag="div" :class="$style['tab-list']"
+                      :enter-from-class="$style['transition-enter-from']"
                       :leave-to-class="$style['transition-leave-to']"
                       :enter-active-class="$style['transition-enter-active']"
                       :leave-active-class="$style['transition-leave-active']"
                       :move-class="$style['transition-list-move']">
         <template v-for="tab in tabs" :key="tab.id">
             <TabButton :tab @active="activeTab" @close="closeTab" @contextmenu="menu.popup"/>
-            <Separator/>
         </template>
     </transition-group>
     <ElementPopupMenu :items="closedTabMenu" position="bottom" v-slot="{ popup, setEl }">
@@ -46,9 +46,17 @@ installDraggingContext({activeTab, moveTab})
 </template>
 
 <style module lang="sass">
+.tab-list
+    display: flex
+    align-items: center
+    gap: 4px
+    min-width: 0
+    flex: 0 1 auto
+
 .new-tab-button
     flex: 0 0 auto
     align-self: center
+    margin-left: 4px
 
 .transition-enter-from
     transform: translateY(-30px)

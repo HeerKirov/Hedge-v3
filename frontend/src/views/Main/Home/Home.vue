@@ -238,14 +238,13 @@ const openRoute = (routeName: string, path?: unknown) => {
 
 <style module lang="sass">
 @use "@/styles/base/size"
-@use "@/styles/base/color"
 
 .root
     width: 100%
     height: 100%
     overflow-y: auto
     box-sizing: border-box
-    padding: size.$spacing-4 size.$spacing-5 size.$spacing-5
+    padding: size.$spacing-5 size.$spacing-5 size.$spacing-6
 
     --illust-column-num: 8
     --extra-column-num: 5
@@ -262,11 +261,7 @@ const openRoute = (routeName: string, path?: unknown) => {
     grid-template-columns: minmax(0, 1fr) minmax(240px, 300px)
     grid-template-areas: "browse folder" "meta tools"
     gap: size.$spacing-5
-    margin-bottom: size.$spacing-5
-    padding-bottom: size.$spacing-5
-    border-bottom: solid 1px color.$light-mode-border-color
-    @media (prefers-color-scheme: dark)
-        border-bottom-color: color.$dark-mode-border-color
+    margin-bottom: size.$spacing-6
     @container tab (max-width: 920px)
         grid-template-columns: 1fr
         grid-template-areas: "browse" "folder" "meta" "tools"
@@ -288,12 +283,10 @@ const openRoute = (routeName: string, path?: unknown) => {
 
 .group-title
     margin: 0 0 size.$spacing-2
-    color: color.$light-mode-secondary-text-color
+    color: var(--color-text-secondary)
     font-size: size.$font-size-small
     font-weight: 600
     letter-spacing: 0.04em
-    @media (prefers-color-scheme: dark)
-        color: color.$dark-mode-secondary-text-color
 
 .browse-row
     display: grid
@@ -306,13 +299,9 @@ const openRoute = (routeName: string, path?: unknown) => {
     display: flex
     flex-direction: column
     min-width: 0
-    background: color.$light-mode-block-color
-    border: solid 1px color.$light-mode-border-color
-    border-radius: size.$radius-size-large
+    background: var(--color-grouped)
+    border-radius: size.$radius-size-very-large
     overflow: hidden
-    @media (prefers-color-scheme: dark)
-        background: color.$dark-mode-block-color
-        border-color: color.$dark-mode-border-color
 
 .dest-head
     display: flex
@@ -320,10 +309,7 @@ const openRoute = (routeName: string, path?: unknown) => {
     flex: 1 1 auto
     min-width: 0
     &:hover:not(:has([data-home-today]:hover))
-        background: rgba(20, 104, 204, 0.06)
-    @media (prefers-color-scheme: dark)
-        &:hover:not(:has([data-home-today]:hover))
-            background: rgba(68, 159, 206, 0.1)
+        background: color-mix(in srgb, var(--color-primary) 8%, transparent)
 
 .dest-open
     display: flex
@@ -347,13 +333,10 @@ const openRoute = (routeName: string, path?: unknown) => {
     justify-content: center
     width: 32px
     height: 32px
-    border-radius: size.$radius-size-large
-    color: color.$blue
-    background: rgba(20, 104, 204, 0.1)
+    border-radius: size.$radius-size-std
+    color: var(--color-primary)
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent)
     flex: 0 0 auto
-    @media (prefers-color-scheme: dark)
-        color: color.$blue-inverted
-        background: rgba(68, 159, 206, 0.16)
 
 .dest-label
     flex: 1 1 auto
@@ -372,10 +355,7 @@ const openRoute = (routeName: string, path?: unknown) => {
     font-size: size.$font-size-std
     cursor: pointer
     &:hover
-        background: rgba(20, 104, 204, 0.12)
-    @media (prefers-color-scheme: dark)
-        &:hover
-            background: rgba(68, 159, 206, 0.18)
+        background: color-mix(in srgb, var(--color-primary) 12%, transparent)
 
 .dest-recents
     display: flex
@@ -384,9 +364,6 @@ const openRoute = (routeName: string, path?: unknown) => {
     max-height: 76px
     overflow-y: auto
     padding: size.$spacing-2 size.$spacing-3 size.$spacing-3
-    border-top: solid 1px color.$light-mode-border-color
-    @media (prefers-color-scheme: dark)
-        border-top-color: color.$dark-mode-border-color
 
 .partition-recents
     display: grid
@@ -416,10 +393,7 @@ const openRoute = (routeName: string, path?: unknown) => {
         text-overflow: ellipsis
         white-space: nowrap
     &:hover
-        background: rgba(20, 104, 204, 0.08)
-    @media (prefers-color-scheme: dark)
-        &:hover
-            background: rgba(68, 159, 206, 0.14)
+        background: color-mix(in srgb, var(--color-primary) 10%, transparent)
 
 .meta-grid
     display: grid
@@ -432,13 +406,9 @@ const openRoute = (routeName: string, path?: unknown) => {
     display: flex
     flex-direction: column
     min-width: 0
-    background: color.$light-mode-block-color
-    border: solid 1px color.$light-mode-border-color
-    border-radius: size.$radius-size-large
+    background: var(--color-grouped)
+    border-radius: size.$radius-size-very-large
     overflow: hidden
-    @media (prefers-color-scheme: dark)
-        background: color.$dark-mode-block-color
-        border-color: color.$dark-mode-border-color
 
 .meta-open
     display: flex
@@ -455,10 +425,7 @@ const openRoute = (routeName: string, path?: unknown) => {
     cursor: pointer
     box-sizing: border-box
     &:hover
-        background: rgba(20, 104, 204, 0.06)
-    @media (prefers-color-scheme: dark)
-        &:hover
-            background: rgba(68, 159, 206, 0.1)
+        background: color-mix(in srgb, var(--color-primary) 8%, transparent)
 
 .meta-icon
     display: inline-flex
@@ -466,26 +433,18 @@ const openRoute = (routeName: string, path?: unknown) => {
     justify-content: center
     width: 28px
     height: 28px
-    border-radius: size.$radius-size-large
-    color: color.$blue
-    background: rgba(20, 104, 204, 0.1)
+    border-radius: size.$radius-size-std
+    color: var(--color-primary)
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent)
     flex: 0 0 auto
-    @media (prefers-color-scheme: dark)
-        color: color.$blue-inverted
-        background: rgba(68, 159, 206, 0.16)
 
 .folder-shelf,
 .tool-shelf
     display: flex
     flex-direction: column
-    gap: 2px
-    padding: size.$spacing-1
-    background: color.$light-mode-block-color
-    border: solid 1px color.$light-mode-border-color
-    border-radius: size.$radius-size-large
-    @media (prefers-color-scheme: dark)
-        background: color.$dark-mode-block-color
-        border-color: color.$dark-mode-border-color
+    background: var(--color-grouped)
+    border-radius: size.$radius-size-very-large
+    overflow: hidden
 
 .folder-shelf
     max-height: 168px
@@ -498,10 +457,10 @@ const openRoute = (routeName: string, path?: unknown) => {
     justify-content: flex-start
     gap: size.$spacing-2
     width: 100%
-    min-height: 34px
+    min-height: 36px
     padding: size.$spacing-2 size.$spacing-3
     border: none
-    border-radius: size.$radius-size-std
+    border-radius: 0
     background: transparent
     color: inherit
     text-align: left
@@ -512,32 +471,23 @@ const openRoute = (routeName: string, path?: unknown) => {
         text-overflow: ellipsis
         white-space: nowrap
     &:hover
-        background: rgba(20, 104, 204, 0.07)
-    @media (prefers-color-scheme: dark)
-        &:hover
-            background: rgba(68, 159, 206, 0.12)
+        background: color-mix(in srgb, var(--color-primary) 8%, transparent)
 
 .folder-all
     position: sticky
     top: 0
     z-index: 1
-    background: color.$light-mode-block-color
+    background: var(--color-grouped)
     font-weight: 600
-    @media (prefers-color-scheme: dark)
-        background: color.$dark-mode-block-color
 
 .folder-item.pinned
-    color: color.$blue
-    @media (prefers-color-scheme: dark)
-        color: color.$blue-inverted
+    color: var(--color-primary)
 
 .folder-empty
     margin: 0
     padding: size.$spacing-3
-    color: color.$light-mode-secondary-text-color
+    color: var(--color-text-secondary)
     font-size: size.$font-size-small
-    @media (prefers-color-scheme: dark)
-        color: color.$dark-mode-secondary-text-color
 
 .tool-label
     flex: 1 1 auto
@@ -545,22 +495,22 @@ const openRoute = (routeName: string, path?: unknown) => {
 .badge
     min-width: 18px
     padding: 0 6px
-    border-radius: 9px
-    background: color.$blue
-    color: white
+    border-radius: size.$radius-size-round
+    background: var(--color-primary)
+    color: var(--color-text-inverted)
     font-size: size.$font-size-tiny
     line-height: 18px
     text-align: center
     &.danger
-        background: color.$red
+        background: var(--color-danger)
 
 .sampled-illusts
     $column-num: var(--illust-column-num)
-    $gap: size.$spacing-1
+    $gap: size.$spacing-2
     display: flex
     flex-wrap: wrap
     gap: $gap
-    margin-bottom: size.$spacing-1
+    margin-bottom: size.$spacing-2
     > img
         width: calc((100% - ($column-num - 1) * $gap) / $column-num)
         aspect-ratio: 1 / 1
@@ -572,7 +522,7 @@ const openRoute = (routeName: string, path?: unknown) => {
 .extras
     $column-num: var(--extra-column-num)
     $example-num: 3
-    $gap: size.$spacing-1
+    $gap: size.$spacing-2
     display: flex
     flex-wrap: wrap
     gap: $gap
@@ -580,7 +530,7 @@ const openRoute = (routeName: string, path?: unknown) => {
     > .block-card
         flex-shrink: 0
         width: calc((100% - ($column-num - 1) * $gap) / $column-num)
-        padding: size.$spacing-1 size.$spacing-2 size.$spacing-5 size.$spacing-2
+        padding: size.$spacing-2 size.$spacing-3 size.$spacing-3 size.$spacing-3
         > .title-area
             height: size.$element-height-small
             line-height: size.$element-height-tiny
@@ -595,7 +545,7 @@ const openRoute = (routeName: string, path?: unknown) => {
             > .example
                 width: calc((100% - $gap * ($example-num - 1)) / $example-num)
                 aspect-ratio: 1 / 1
-                border-radius: 2px
+                border-radius: size.$radius-size-small
                 box-sizing: border-box
                 object-fit: cover
                 object-position: center
@@ -603,8 +553,8 @@ const openRoute = (routeName: string, path?: unknown) => {
             > .empty-example
                 width: calc(100% - $gap * 2 / 3)
                 aspect-ratio: 1 / 1
-                border: dashed 1px darkgrey
-                border-radius: 2px
+                background: var(--color-fill-hover)
+                border-radius: size.$radius-size-small
                 box-sizing: border-box
 
 .books

@@ -60,14 +60,10 @@ installOptionCacheStorage(props.templates ?? [])
 
 <style module lang="sass">
 @use "@/styles/base/size"
-@use "@/styles/base/color"
 
 .root
     position: relative
     display: flex
     flex-wrap: nowrap
     align-items: center
-    border-bottom: solid 1px color.$light-mode-border-color
-    @media (prefers-color-scheme: dark)
-        border-bottom-color: color.$dark-mode-border-color
 </style>

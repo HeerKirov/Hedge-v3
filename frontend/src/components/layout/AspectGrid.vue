@@ -61,4 +61,5 @@ const rootStyle = computed(() => ({
             object-position: center
         &.img-radius > img
             border-radius: size.$radius-size-std
+            overflow: hidden
 </style>

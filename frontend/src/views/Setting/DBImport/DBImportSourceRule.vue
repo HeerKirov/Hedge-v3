@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { SelectList } from "@/components/form"
-import { Flex, FlexItem } from "@/components/layout"
 import { SourceAnalyseRule } from "@/functions/http-client/api/setting"
 import { installSettingSite } from "@/services/setting"
 import DBImportSourceRuleCreator from "./DBImportSourceRuleCreator.vue"
@@ -41,19 +40,14 @@ const trash = () => {
 </script>
 
 <template>
-    <Flex :class="$style['rule-list']" horizontal="stretch" :spacing="1">
-        <FlexItem :width="35">
+    <div class="setting-split">
+        <div class="setting-split-list">
             <SelectList :items="selectItems" v-model:value="selectedItem"/>
-        </FlexItem>
-        <FlexItem :width="65">
+        </div>
+        <div class="setting-split-detail">
             <DBImportSourceRuleEditor v-if="selectedRule != null" :rule="selectedRule" @update="update" @delete="trash"/>
             <DBImportSourceRuleCreator v-else-if="selectedItem === '<new>'" @create="create"/>
-        </FlexItem>
-    </Flex>
+            <div v-else class="setting-empty is-plain">选择一项以查看详情</div>
+        </div>
+    </div>
 </template>
-
-<style module lang="sass">
-.rule-list
-    min-height: 150px
-    max-height: 500px
-</style>

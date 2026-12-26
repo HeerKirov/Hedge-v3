@@ -58,6 +58,8 @@ const popupMenu = usePopupMenu([
 </template>
 
 <style module lang="sass">
+@use "@/styles/base/size"
+
 .item
     $height: 86px
     $padding: 8px
@@ -76,7 +78,7 @@ const popupMenu = usePopupMenu([
         > .example
             width: $content-height
             height: $content-height
-            border-radius: 2px
+            border-radius: size.$radius-size-small
             box-sizing: border-box
             object-fit: cover
             object-position: center

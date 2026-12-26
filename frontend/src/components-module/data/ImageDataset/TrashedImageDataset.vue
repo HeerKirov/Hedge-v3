@@ -142,7 +142,7 @@ const simpleRemain = (remainingTime: number | null) => {
 </script>
 
 <template>
-    <div class="w-100 h-100 relative" :style="style">
+    <div class="w-100 h-100 relative" :style="style" :data-fit-type="fitType ?? 'cover'">
         <DatasetGridFramework v-if="viewMode === 'grid'" :key-of="keyOf" :column-num="columnNum!" v-slot="{ item, thumbType }">
             <img :class="$style['grid-img']" :src="assetsUrl(item.filePath[thumbType])" :alt="`trashed-image-${item.id}`"/>
             <div v-if="item.remainingTime !== null" :class="$style['grid-remain-tag']">{{ simpleRemain(item.remainingTime) }}</div>
@@ -194,6 +194,7 @@ const simpleRemain = (remainingTime: number | null) => {
     width: 100%
     object-position: center
     object-fit: var(--var-fit-type, cover)
+    border-radius: size.$radius-size-std
 
 .grid-remain-tag
     position: absolute

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { Input } from "@/components/form"
-import { Block, Button } from "@/components/universal"
+import { Button, Tag } from "@/components/universal"
 import { FormEditKit } from "@/components/interaction"
 import { Site } from "@/functions/http-client/api/setting"
 
@@ -48,7 +48,7 @@ const addText = ref("")
     <div class="flex multiline gap-1 align-center">
         <FormEditKit v-for="(item, idx) in tagTypes" :key="item" :value="item" @update:value="update($event, idx)" :editable="editable">
             <template #default="{ value }">
-                <Block :class="$style['tag-block']">{{value}}</Block>
+                <Tag :clickable="editable">{{value}}</Tag>
             </template>
             <template #edit="{ value, setValue, save }">
                 <Input size="small" width="half" :value="value" @update:value="setValue" @enter="save" auto-focus update-on-input/>
@@ -62,11 +62,3 @@ const addText = ref("")
         </div>
     </div>
 </template>
-
-<style module lang="sass">
-@use "@/styles/base/size"
-
-.tag-block
-    padding: 0 size.$spacing-2
-    line-height: #{size.$element-height-small - 2px}
-</style>

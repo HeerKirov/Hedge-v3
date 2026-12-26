@@ -6,6 +6,7 @@ import { useClientCacheStatus, useSettingClientStorage } from "@/services/settin
 import { numbers } from "@/utils/primitives"
 import { usePropertySot } from "@/utils/forms"
 import { toRefNullable } from "@/utils/reactivity"
+import { SettingSection, SettingRow } from "../layout"
 
 const { data: clientStorage } = useSettingClientStorage()
 
@@ -29,14 +30,23 @@ const cacheSize = computed(() => {
 </script>
 
 <template>
-    <label class="label mt-2">缓存位置</label>
-    <p class="my-1">当前缓存大小：{{ cacheSize }}</p>
-    <p class="secondary-text">访问归档中的文件或在本地目录打开文件时，文件会被提取至缓存位置。</p>
-    <p class="secondary-text">长时间未访问的缓存文件会被定期自动清理。</p>
-    <div class="mt-1 ml-2 is-line-height-small">
-        自动清理期限：
-        <NumberInput size="small" v-model:value="cacheCleanIntervalDay" :min="1" :max="90"/>天
-        <Button v-if="cacheCleanIntervalDaySot" size="small" mode="filled" type="primary" icon="save" square @click="saveCacheCleanIntervalDay"/>
-        <Button class="float-right" size="small" icon="trash" @click="cleanCache">清理全部缓存</Button>
-    </div>
+    <SettingSection title="缓存位置" description="访问归档中的文件或在本地目录打开文件时，文件会被提取至缓存位置。长时间未访问的缓存文件会被定期自动清理。">
+        <SettingRow title="当前缓存大小">
+            <template #control>
+                <div class="setting-control">
+                    <b>{{ cacheSize }}</b>
+                    <Button icon="trash" @click="cleanCache">清理全部缓存</Button>
+                </div>
+            </template>
+        </SettingRow>
+        <SettingRow title="自动清理期限">
+            <template #control>
+                <div class="setting-control">
+                    <NumberInput width="half" v-model:value="cacheCleanIntervalDay" :min="1" :max="90"/>
+                    <span class="setting-unit">天</span>
+                    <Button v-if="cacheCleanIntervalDaySot" mode="filled" type="primary" icon="save" square @click="saveCacheCleanIntervalDay"/>
+                </div>
+            </template>
+        </SettingRow>
+    </SettingSection>
 </template>

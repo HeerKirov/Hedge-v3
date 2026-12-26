@@ -27,16 +27,22 @@ const imgClass = computed(() => [
 
 <style module lang="sass">
 @use "@/styles/base/color"
+@use "@/styles/base/size"
 
 .img
     border-style: solid
     border-width: 5px
     box-sizing: border-box
+    border-radius: size.$radius-size-std
     
     &.group:not(.first)
         border-left-width: 0
+        border-top-left-radius: 0
+        border-bottom-left-radius: 0
     &.group:not(.last)
         border-right-width: 0
+        border-top-right-radius: 0
+        border-bottom-right-radius: 0
     &:not(.group)
         border-left-width: 4px
         border-right-width: 4px

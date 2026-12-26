@@ -48,7 +48,7 @@ const popupMenu = usePopupMenu([
     </BrowserTeleport>
 
     <PageBody>
-        <VirtualRowView :row-height="40" :padding="6" :metrics="data.metrics" :state="state" @update:state="setState">
+        <VirtualRowView :row-height="46" :padding="6" :metrics="data.metrics" :state="state" @update:state="setState">
             <SourceDataListItem v-for="i in resultWithKey" :key="i.key" :item="i.item"
                                 :selected="paneState.detailPath.value?.sourceId === i.identity.sourceId && paneState.detailPath.value?.sourceSite === i.identity.sourceSite"
                                 @click="paneState.openDetailView(i.identity)"

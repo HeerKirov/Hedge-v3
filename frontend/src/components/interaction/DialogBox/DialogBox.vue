@@ -33,7 +33,7 @@ defineEmits<{
                      :enter-from-class="$style['transition-enter-from']" 
                      :leave-to-class="$style['transition-leave-to']" 
                      @close="$emit('close')">
-        <Block :overflow="overflow ?? 'default'" v-bind="$attrs">
+        <Block mode="shadow" :overflow="overflow ?? 'default'" v-bind="$attrs">
             <slot/>
         </Block>
     </DialogFramework>
@@ -41,9 +41,7 @@ defineEmits<{
 
 <style module lang="sass">
 .background
-    background-color: rgba(233, 233, 233, 0.618)
-    @media (prefers-color-scheme: dark)
-        background-color: rgba(0, 0, 0, 0.618)
+    background-color: var(--color-overlay)
     &.transition-enter-active,
     &.transition-leave-active
         transition: opacity 0.3s ease

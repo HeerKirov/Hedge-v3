@@ -60,7 +60,6 @@ const resizeStyle = computed<CSSProperties>(() => ({
 </template>
 
 <style module lang="sass">
-@use "@/styles/base/color"
 
 .panel-layout
     position: relative
@@ -78,11 +77,18 @@ const resizeStyle = computed<CSSProperties>(() => ({
         top: 0
         bottom: 0
         overflow: hidden
-        background-color: color.$light-mode-block-color
-        border-left: solid 1px color.$light-mode-border-color
-        @media (prefers-color-scheme: dark)
-            background-color: color.$dark-mode-block-color
-            border-left-color: color.$dark-mode-border-color
+        background-color: var(--color-sidebar)
+        --color-grouped: var(--color-block)
+        &::before
+            content: ""
+            position: absolute
+            left: 0
+            top: 0
+            bottom: 0
+            width: var(--hairline)
+            background-color: var(--color-separator)
+            pointer-events: none
+            z-index: 4
 
     > .rail
         position: absolute
@@ -90,11 +96,17 @@ const resizeStyle = computed<CSSProperties>(() => ({
         bottom: 0
         right: 0
         width: 40px
-        background-color: color.$light-mode-block-color
-        border-left: solid 1px color.$light-mode-border-color
-        @media (prefers-color-scheme: dark)
-            background-color: color.$dark-mode-block-color
-            border-left-color: color.$dark-mode-border-color
+        background-color: var(--color-sidebar)
+        &::before
+            content: ""
+            position: absolute
+            left: 0
+            top: 0
+            bottom: 0
+            width: var(--hairline)
+            background-color: var(--color-separator)
+            pointer-events: none
+            z-index: 4
 
     > .resize-area
         position: absolute

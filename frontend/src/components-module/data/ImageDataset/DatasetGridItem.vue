@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { Icon } from "@/components/universal"
 import { platform } from "@/functions/ipc-client"
 import { toRef } from "@/utils/reactivity"
@@ -59,11 +59,73 @@ const rightClick = (e: MouseEvent) => {
     emitRightClick(props.item, e.altKey ? {alt: e.altKey} : undefined)
 }
 
+const itemRef = ref<HTMLElement>()
+const contentRef = ref<HTMLElement>()
+const containFit = ref(false)
+
+let resizeObserver: ResizeObserver | null = null
+let mutationObserver: MutationObserver | null = null
+
+const readFitType = () => {
+    const root = itemRef.value?.closest("[data-fit-type]") as HTMLElement | null
+    containFit.value = root?.dataset.fitType === "contain"
+    return root
+}
+
+const layoutContainImage = () => {
+    const content = contentRef.value
+    if(content == null) return
+    const img = content.querySelector("img")
+    if(img == null) return
+    if(!containFit.value) {
+        img.style.width = ""
+        img.style.height = ""
+        return
+    }
+    const box = img.parentElement
+    if(box == null) return
+    const boxWidth = box.clientWidth
+    const boxHeight = box.clientHeight
+    const imageWidth = img.naturalWidth
+    const imageHeight = img.naturalHeight
+    if(boxWidth <= 0 || boxHeight <= 0 || imageWidth <= 0 || imageHeight <= 0) return
+    const scale = Math.min(boxWidth / imageWidth, boxHeight / imageHeight)
+    img.style.width = `${imageWidth * scale}px`
+    img.style.height = `${imageHeight * scale}px`
+}
+
+const syncContainLayout = () => {
+    readFitType()
+    layoutContainImage()
+}
+
+onMounted(() => {
+    syncContainLayout()
+    if(contentRef.value != null) {
+        resizeObserver = new ResizeObserver(() => layoutContainImage())
+        resizeObserver.observe(contentRef.value)
+        contentRef.value.addEventListener("load", layoutContainImage, true)
+    }
+    const root = readFitType()
+    if(root != null) {
+        mutationObserver = new MutationObserver(() => syncContainLayout())
+        mutationObserver.observe(root, {attributes: true, attributeFilter: ["data-fit-type"]})
+    }
+})
+
+onBeforeUnmount(() => {
+    resizeObserver?.disconnect()
+    mutationObserver?.disconnect()
+    contentRef.value?.removeEventListener("load", layoutContainImage, true)
+})
+
+watch(() => props.item, () => nextTick(syncContainLayout))
+
 </script>
 
 <template>
-    <div :class="$style.item" @click="click" @contextmenu="rightClick" @dblclick="dblClick" v-bind="dragEvents">
-        <div :class="$style.content">
+    <div ref="itemRef" :class="$style.item" @click="click" @contextmenu="rightClick" @dblclick="dblClick" v-bind="dragEvents">
+        <div ref="contentRef" :class="{[$style.content]: true, [$style['is-contain']]: containFit}">
             <slot :selected="currentSelected"/>
         </div>
         <div v-if="currentSelected" :class="$style.selected"><div :class="$style['internal-border']"/></div>
@@ -91,10 +153,23 @@ const rightClick = (e: MouseEvent) => {
     padding: calc(50% / var(--var-column-num)) 0
     > .content
         position: absolute
-        top: 1px
-        bottom: 1px
-        left: 1px
-        right: 1px
+        top: 3px
+        bottom: 3px
+        left: 3px
+        right: 3px
+        display: flex
+        align-items: center
+        justify-content: center
+        border-radius: size.$radius-size-std
+        overflow: hidden
+        &.is-contain
+            background-color: var(--color-grouped)
+            > img,
+            :deep(img)
+                max-width: 100%
+                max-height: 100%
+                object-fit: contain
+                border-radius: size.$radius-size-std
 
     > .selected
         position: absolute
@@ -102,19 +177,14 @@ const rightClick = (e: MouseEvent) => {
         bottom: 0
         left: 0
         right: 0
-        margin: 1px
-        border: solid 3px color.$light-mode-primary
-        @media (prefers-color-scheme: dark)
-            border-color: color.$dark-mode-primary
-            border-width: 2px
+        margin: 3px
+        border: solid 2px var(--color-primary)
+        border-radius: size.$radius-size-std
+        background-color: color-mix(in srgb, var(--color-primary) 18%, transparent)
+        pointer-events: none
 
         > .internal-border
-            width: 100%
-            height: 100%
-            box-sizing: border-box
-            border: solid 1px color.$white
-            @media (prefers-color-scheme: dark)
-                border-color: color.$black
+            display: none
 
     //分侧的点击浮层(用于判断拖放位置)
     > .left-touch
@@ -157,16 +227,21 @@ const rightClick = (e: MouseEvent) => {
 
         .checkbox
             position: absolute
-            left: 3px
-            top: 3px
-            width: 30px
-            height: 30px
-            padding: 2px
-            color: color.$dark-mode-text-color
-            border-radius: size.$radius-size-std
-            border: solid 1px color.$dark-mode-text-color
-            filter: drop-shadow(0 0 1px color.$dark-mode-background-color)
+            left: 11px
+            top: 11px
+            width: 22px
+            height: 22px
+            padding: 0
+            display: flex
+            align-items: center
+            justify-content: center
+            color: #ffffff
+            border-radius: size.$radius-size-round
+            border: none
+            background-color: rgba(0, 0, 0, 0.48)
+            backdrop-filter: blur(10px)
+            box-shadow: 0 0 0 var(--hairline) rgba(255, 255, 255, 0.18)
             > svg
-                width: 24px
-                height: 24px
+                width: 11px
+                height: 11px
 </style>

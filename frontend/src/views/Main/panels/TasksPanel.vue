@@ -28,7 +28,7 @@ const TASK_NAMES: Record<BackgroundTaskType, string> = {
             <Separator direction="horizontal" :spacing="0"/>
         </template>
 
-        <div v-if="!backgroundTasks?.length" class="has-text-centered secondary-text mt-4">
+        <div v-if="!backgroundTasks?.length" class="panel-empty secondary-text">
             <i>没有正在进行中的任务</i>
         </div>
         <template v-for="(task, i) in backgroundTasks" :key="task.type">
@@ -46,7 +46,6 @@ const TASK_NAMES: Record<BackgroundTaskType, string> = {
 
 <style module lang="sass">
 @use "@/styles/base/size"
-@use "@/styles/base/color"
 
 .task
     margin: size.$spacing-half size.$spacing-1
@@ -58,9 +57,7 @@ const TASK_NAMES: Record<BackgroundTaskType, string> = {
 .progress
     width: 100%
     height: 8px
-    border: 1px solid color.$light-mode-border-color
+    border: 1px solid var(--color-border)
     border-radius: size.$radius-size-round
     vertical-align: 0
-    @media (prefers-color-scheme: dark)
-        border-color: color.$dark-mode-border-color
 </style>

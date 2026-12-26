@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { Input } from "@/components/form"
-import { Block, Button } from "@/components/universal"
+import { Button } from "@/components/universal"
 import { FormEditKit } from "@/components/interaction"
 import { Site } from "@/functions/http-client/api/setting"
 
@@ -41,9 +41,7 @@ const addText = ref<string>("")
     <div class="flex column gap-1">
         <FormEditKit v-for="(item, idx) in sourceLinkRules" :key="item" :value="item" @update:value="update($event, idx)" :editable="editable">
             <template #default="{ value }">
-                <Block mode="transparent" :class="$style['tag-block']">
-                    {{value}}
-                </Block>
+                <div :class="$style.link">{{value}}</div>
             </template>
             <template #edit="{ value, setValue, save }">
                 <Input size="small" width="half" placeholder="链接" :value="value" @update:value="setValue" update-on-input @enter="save"/>
@@ -61,11 +59,16 @@ const addText = ref<string>("")
 <style module lang="sass">
 @use "@/styles/base/size"
 
-.tag-block
-    padding: 0 size.$spacing-2
-    line-height: #{size.$element-height-small - 2px}
+.link
+    padding: 0.35em 0.75em
+    border-radius: size.$radius-size-std
+    background-color: var(--color-fill-hover)
+    color: var(--color-text)
+    font-family: inherit
+    line-height: 1.45
     overflow-x: auto
     overflow-y: hidden
+    white-space: nowrap
     &::-webkit-scrollbar
         display: none
 </style>

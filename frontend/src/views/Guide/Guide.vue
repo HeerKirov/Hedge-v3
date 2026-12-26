@@ -73,11 +73,9 @@ const onMarkdownClick = (e: MouseEvent) => {
     flex: 0 0 auto
     overflow-y: auto
     padding: size.$spacing-2
-    border-right: solid 1px color.$light-mode-border-color
-    background-color: color.$light-mode-block-color
-    @media (prefers-color-scheme: dark)
-        border-right-color: color.$dark-mode-border-color
-        background-color: color.$dark-mode-block-color
+    background-color: var(--color-sidebar)
+    box-shadow: inset calc(-1 * var(--hairline)) 0 0 var(--color-separator)
+    --color-grouped: var(--color-block)
 
 .content
     flex: 1 1 auto
@@ -98,9 +96,7 @@ const onMarkdownClick = (e: MouseEvent) => {
     h1,h2
         margin: size.$spacing-2 0
         border-bottom: solid 2px
-        border-color: color.$light-mode-border-color
-        @media (prefers-color-scheme: dark)
-            border-color: color.$dark-mode-border-color
+        border-color: var(--color-border)
     h3
         margin: size.$spacing-2 0
     pre

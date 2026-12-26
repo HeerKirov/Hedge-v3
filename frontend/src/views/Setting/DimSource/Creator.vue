@@ -18,8 +18,8 @@ const toggle = () => mode.value = mode.value === "CUSTOM" ? "BUILTIN" : "CUSTOM"
 </script>
 
 <template>
-    <div class="flex jc-between align-baseline">
-        <label class="flex-item no-grow-shrink label mt-2 mb-1">{{ mode === "BUILTIN" ? "添加内置站点" : "添加自定义站点" }}</label>
+    <div class="flex jc-between align-baseline mb-2">
+        <label class="flex-item no-grow-shrink label">{{ mode === "BUILTIN" ? "添加内置站点" : "添加自定义站点" }}</label>
         <div class="flex-item w-100"/>
         <a class="flex-item no-grow-shrink is-font-size-small has-text-info" @click="toggle"><Icon icon="shuffle"/>{{ mode === "CUSTOM" ? "添加内置站点" : "添加自定义站点" }}</a>
     </div>

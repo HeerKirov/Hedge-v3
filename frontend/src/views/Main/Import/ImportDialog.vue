@@ -26,7 +26,6 @@ const progressingStyle = computed(() => ({
 
 <style module lang="sass">
 @use "@/styles/base/size"
-@use "@/styles/base/color"
 
 .content
     padding: size.$spacing-3 0 size.$spacing-4 0
@@ -43,16 +42,13 @@ const progressingStyle = computed(() => ({
         height: 1rem
         margin-top: size.$spacing-1
         border-radius: size.$radius-size-very-large
-        background-color: color.$light-mode-border-color
-        @media (prefers-color-scheme: dark)
-            background-color: color.$dark-mode-border-color
+        background-color: var(--color-fill-active)
 
         > .progressing
             position: absolute
             left: 0
             top: 0
             bottom: 0
-            background-color: color.$light-mode-primary
-            @media (prefers-color-scheme: dark)
-                background-color: color.$dark-mode-primary
+            background-color: var(--color-primary)
+            border-radius: size.$radius-size-round
 </style>

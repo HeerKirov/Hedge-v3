@@ -31,7 +31,6 @@ const hasWinButton = computed(() => platform === "win32" && !props.isEmbed && !f
 <style module lang="sass">
 @use "sass:math"
 @use "@/styles/base/size"
-@use "@/styles/base/color"
 
 $content-margin-size: math.div(size.$title-bar-height - size.$element-height-std, 2)
 
@@ -40,11 +39,8 @@ $content-margin-size: math.div(size.$title-bar-height - size.$element-height-std
     position: relative
     width: 100%
     height: size.$title-bar-height
-    background-color: color.$light-mode-block-color
-    border-bottom: solid 1px color.$light-mode-border-color
-    @media (prefers-color-scheme: dark)
-        background-color: color.$dark-mode-block-color
-        border-bottom-color: color.$dark-mode-border-color
+    background-color: var(--color-bg)
+    box-shadow: inset 0 calc(-1 * var(--hairline)) 0 var(--color-separator)
 
     &.has-darwin-button
         padding-left: size.$macos-buttons-width

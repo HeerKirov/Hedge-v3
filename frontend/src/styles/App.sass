@@ -1,8 +1,8 @@
 @use "base/size"
 @use "base/font"
 @use "base/color"
+@use "base/tokens"
 
-//body基本样式
 body
   -webkit-font-smoothing: antialiased
   -moz-osx-font-smoothing: grayscale
@@ -10,39 +10,48 @@ body
   text-rendering: optimizeLegibility
   font-family: font.$family-std
   font-size: size.$font-size-std
-  @media (prefers-color-scheme: light)
-    color: color.$light-mode-text-color
-    background-color: color.$light-mode-background-color
-  @media (prefers-color-scheme: dark)
-    color: color.$dark-mode-text-color
-    background-color: color.$dark-mode-background-color
+  line-height: 1.45
+  color: var(--color-text)
+  background-color: var(--color-bg)
 
-//可选择的样式
 .selectable
   -webkit-user-select: text
 
-//HTML文档本身的滚动条被禁用
 html::-webkit-scrollbar
   display: none
 
-//链接默认样式
+*::-webkit-scrollbar
+  width: 8px
+  height: 8px
+
+*::-webkit-scrollbar-thumb
+  background-color: var(--color-border)
+  border-radius: size.$radius-size-round
+  border: 2px solid transparent
+  background-clip: padding-box
+
+*::-webkit-scrollbar-track
+  background: transparent
+
+::selection
+  background-color: rgba(0, 113, 227, 0.22)
+
+@media (prefers-color-scheme: dark)
+  ::selection
+    background-color: rgba(10, 132, 255, 0.36)
+
 a
   text-decoration: none
   cursor: pointer
-  @media (prefers-color-scheme: light)
-    color: color.$light-mode-link
-    &:hover
-      color: rgba(color.$light-mode-link, 0.8)
-  @media (prefers-color-scheme: dark)
-    color: color.$dark-mode-link
-    &:hover
-      color: rgba(color.$dark-mode-link, 0.8)
+  color: var(--color-link)
+  transition: color size.$duration-fast size.$ease-std
+  &:hover
+    color: var(--color-primary)
 
-//按钮默认样式
 button
-  appearance: auto
+  appearance: none
   -webkit-writing-mode: horizontal-tb !important
-  border-style: outset
+  border-style: none
   border-image: initial
   border-color: transparent
   border-width: 0
@@ -55,13 +64,24 @@ button
   text-align: center
   justify-content: center
   white-space: nowrap
-  align-items: flex-start
-  display: inline-block
+  align-items: center
+  display: inline-flex
   box-sizing: border-box
-  outline: none
   color: inherit
+  font-family: inherit
+  background: transparent
+  cursor: pointer
+  &:disabled
+    cursor: default
 
-//input默认样式
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible
+  outline: none
+  box-shadow: var(--focus-ring)
+
 input[type="text"],
 input[type="number"],
 input[type="password"],
@@ -77,9 +97,8 @@ textarea
   justify-content: flex-start
   -webkit-rtl-ordering: logical
   box-sizing: border-box
-  outline: none
+  font-family: inherit
 
-//文本默认样式
 html,
 body,
 p,
@@ -124,18 +143,24 @@ span
 
 h1
   font-size: size.$font-size-h1
+  font-weight: 650
+  letter-spacing: -0.02em
 
 h2
   font-size: size.$font-size-h2
+  font-weight: 650
+  letter-spacing: -0.015em
 
 h3
   font-size: size.$font-size-h3
+  font-weight: 600
 
 h4
   font-size: size.$font-size-h4
+  font-weight: 600
 
 code
-  color: color.$red
+  color: var(--color-danger)
   font-weight: normal
   padding-right: 0.25em
   padding-left: 0.25em
@@ -145,7 +170,6 @@ img,
 video
   display: block
 
-//字体定义
 @font-face
   font-family: "Fira Code"
   src: url("../assets/FiraCode-Regular.ttf")

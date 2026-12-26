@@ -101,7 +101,6 @@ onUnmounted(() => {
 
 <style module lang="sass">
 @use "@/styles/base/size"
-@use "@/styles/base/color"
 
 .button
     box-sizing: border-box
@@ -113,90 +112,56 @@ onUnmounted(() => {
     border-radius: size.$radius-size-std
     text-align: left
     margin-top: size.$spacing-1
-    padding: 0 1em
+    padding: 0 0.85em
     height: size.$element-height-std
     width: 100%
     font-size: size.$font-size-std
+    transition: background-color size.$duration-fast size.$ease-std, color size.$duration-fast size.$ease-std
     &.sub-item
         margin-top: size.$spacing-half
         padding: 0 0.5em 0 1em
-        height: 30px
+        height: size.$element-height-small
         > span:first-child
             margin-left: calc(1.25em + #{size.$spacing-2})
 
-@media (prefers-color-scheme: light)
-    .general
-        background-color: rgba(#ffffff, 0)
-        color: color.$light-mode-text-color
+.general
+    background-color: transparent
+    color: var(--color-text)
 
-    .sub-selected
-        background-color: rgba(#ffffff, 0)
-        color: color.$light-mode-primary
+.sub-selected
+    background-color: transparent
+    color: var(--color-primary)
 
-    .general,
-    .sub-selected
-        &:hover:not([disabled])
-            background-color: rgba(45, 50, 55, 0.09)
-        &:active:not([disabled])
-            background-color: rgba(45, 50, 55, 0.13)
-        &[disabled]
-            color: color.$light-mode-secondary-text-color
+.general,
+.sub-selected
+    &:hover:not([disabled])
+        background-color: var(--color-fill-hover)
+    &:active:not([disabled])
+        background-color: var(--color-fill-active)
+    &[disabled]
+        color: var(--color-text-secondary)
 
-    .selected
-        color: color.$light-mode-primary
-        background-color: rgba(color.$light-mode-primary, 0.15)
-        &:hover:not([disabled])
-            background-color: rgba(color.$light-mode-primary, 0.2)
-        &:active:not([disabled])
-            background-color: rgba(color.$light-mode-primary, 0.28)
-        &[disabled]
-            color: color.$light-mode-secondary-text-color
-
-    .badge
-        &.std
-            background-color: rgba(#000000, 0.08)
-        &.danger
-            background-color: rgba(color.$light-mode-danger, 0.3)
-
-@media (prefers-color-scheme: dark)
-    .general
-        background-color: rgba(#000000, 0)
-        color: color.$dark-mode-text-color
-
-    .sub-selected
-        background-color: rgba(#000000, 0)
-        color: color.$dark-mode-primary
-
-    .general,
-    .sub-selected
-        &:hover:not([disabled])
-            background-color: rgba(255, 255, 255, 0.09)
-        &:active:not([disabled])
-            background-color: rgba(255, 255, 255, 0.13)
-        &[disabled]
-            color: color.$dark-mode-secondary-text-color
-
-    .selected
-        color: color.$dark-mode-primary
-        background-color: rgba(color.$dark-mode-primary, 0.15)
-        &:hover:not([disabled])
-            background-color: rgba(color.$dark-mode-primary, 0.2)
-        &:active:not([disabled])
-            background-color: rgba(color.$dark-mode-primary, 0.28)
-        &[disabled]
-            color: color.$dark-mode-secondary-text-color
-
-    .badge
-        background-color: rgba(#000000, 0.3)
-        &.danger
-            color: color.$dark-mode-danger
+.selected
+    color: var(--color-text)
+    background-color: var(--color-fill-active)
+    &:hover:not([disabled])
+        background-color: var(--color-fill-active)
+    &:active:not([disabled])
+        background-color: color-mix(in srgb, var(--color-text) 12%, transparent)
+    &[disabled]
+        color: var(--color-text-secondary)
 
 .badge
     flex: 0 0 auto
-    padding: 2px 6px
+    padding: 1px 6px
     margin-left: 2px
-    border-radius: size.$radius-size-std
-    font-weight: 700
+    border-radius: size.$radius-size-round
+    font-weight: 650
+    font-size: size.$font-size-tiny
+    background-color: var(--color-fill-active)
+    &.danger
+        background-color: color-mix(in srgb, var(--color-danger) 18%, transparent)
+        color: var(--color-danger)
 
 .caret
     flex: 0 0 auto

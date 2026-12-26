@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Menu, MenuItem, MenuScope } from "@/components/interaction"
-import { Container } from "@/components/layout"
 import AppGeneral from "./AppGeneral/AppGeneral.vue"
 import AppStorage from "./AppStorage/AppStorage.vue"
 import DBMeta from "./DBMeta/DBMeta.vue"
@@ -27,6 +26,12 @@ const pages = {
 } as const
 
 const current = computed(() => pages[selected.value as keyof typeof pages] ?? AppGeneral)
+
+const layout = computed(() => {
+    if(selected.value === "SettingAppStorage") return "storage"
+    if(selected.value === "SettingDimSource" || selected.value === "SettingDBImport" || selected.value === "SettingAdvancedChannel") return "wide"
+    return "form"
+})
 </script>
 
 <template>
@@ -52,15 +57,20 @@ const current = computed(() => pages[selected.value as keyof typeof pages] ?? Ap
                 </MenuScope>
             </Menu>
         </div>
-        <Container :class="$style.content">
-            <component :is="current"/>
-        </Container>
+        <div :class="$style.content">
+            <div :class="layout === 'wide' ? $style.wide : layout === 'storage' ? $style.storage : $style.form">
+                <component :is="current"/>
+            </div>
+        </div>
     </div>
 </template>
 
+<style lang="sass">
+@use "./layout/setting.sass"
+</style>
+
 <style module lang="sass">
 @use "@/styles/base/size"
-@use "@/styles/base/color"
 
 .root
     display: flex
@@ -72,17 +82,31 @@ const current = computed(() => pages[selected.value as keyof typeof pages] ?? Ap
     flex: 0 0 auto
     overflow-y: auto
     padding: size.$spacing-2
-    border-right: solid 1px color.$light-mode-border-color
-    background-color: color.$light-mode-block-color
-    @media (prefers-color-scheme: dark)
-        border-right-color: color.$dark-mode-border-color
-        background-color: color.$dark-mode-block-color
+    background-color: var(--color-sidebar)
+    box-shadow: inset calc(-1 * var(--hairline)) 0 0 var(--color-separator)
+    --color-grouped: var(--color-block)
 
 .content
     flex: 1 1 auto
     min-width: 0
     height: 100%
     overflow: auto
-    padding-top: size.$spacing-4
     position: relative
+    padding: size.$spacing-6 size.$spacing-6 size.$spacing-8
+
+.form
+    width: 100%
+    max-width: 720px
+    margin: 0 auto
+
+.wide
+    width: 100%
+    max-width: 1040px
+    margin: 0 auto
+
+.storage
+    width: 100%
+    max-width: 720px
+    margin: 0 auto
+    min-height: 100%
 </style>

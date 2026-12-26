@@ -1,0 +1,61 @@
+@use "sass:map"
+@use "color"
+@use "size"
+
+@mixin emit-theme($mode)
+  @if $mode == light
+    --color-bg: #{color.$light-mode-background-color}
+    --color-block: #{color.$light-mode-block-color}
+    --color-sidebar: #{color.$light-mode-sidebar-color}
+    --color-grouped: #{color.$light-mode-grouped-color}
+    --color-text: #{color.$light-mode-text-color}
+    --color-text-inverted: #{color.$light-mode-text-inverted-color}
+    --color-text-secondary: #{color.$light-mode-secondary-text-color}
+    --color-border: #{color.$light-mode-border-color}
+    --color-separator: #{color.$light-mode-separator-color}
+    --color-fill-hover: #{color.$light-mode-fill-hover}
+    --color-fill-active: #{color.$light-mode-fill-active}
+    --color-overlay: #{color.$light-mode-overlay}
+    --shadow-overlay: #{color.$light-mode-shadow}
+    --shadow-soft: #{color.$light-mode-shadow-soft}
+    --focus-ring: 0 0 0 3px rgba(0, 113, 227, 0.32)
+    @each $name, $value in color.$light-mode-colors
+      --color-#{$name}: #{$value}
+  @else
+    --color-bg: #{color.$dark-mode-background-color}
+    --color-block: #{color.$dark-mode-block-color}
+    --color-sidebar: #{color.$dark-mode-sidebar-color}
+    --color-grouped: #{color.$dark-mode-grouped-color}
+    --color-text: #{color.$dark-mode-text-color}
+    --color-text-inverted: #{color.$dark-mode-text-inverted-color}
+    --color-text-secondary: #{color.$dark-mode-secondary-text-color}
+    --color-border: #{color.$dark-mode-border-color}
+    --color-separator: #{color.$dark-mode-separator-color}
+    --color-fill-hover: #{color.$dark-mode-fill-hover}
+    --color-fill-active: #{color.$dark-mode-fill-active}
+    --color-overlay: #{color.$dark-mode-overlay}
+    --shadow-overlay: #{color.$dark-mode-shadow}
+    --shadow-soft: #{color.$dark-mode-shadow-soft}
+    --focus-ring: 0 0 0 3px rgba(10, 132, 255, 0.4)
+    @each $name, $value in color.$dark-mode-colors
+      --color-#{$name}: #{$value}
+
+:root
+  --hairline: 1px
+  --radius-small: #{size.$radius-size-small}
+  --radius-std: #{size.$radius-size-std}
+  --radius-large: #{size.$radius-size-large}
+  --radius-card: #{size.$radius-size-very-large}
+  --radius-round: #{size.$radius-size-round}
+  --duration-fast: #{size.$duration-fast}
+  --duration-std: #{size.$duration-std}
+  --ease-std: #{size.$ease-std}
+  @include emit-theme(light)
+
+@media (prefers-color-scheme: dark)
+  :root
+    @include emit-theme(dark)
+
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 2dppx)
+  :root
+    --hairline: 0.5px

@@ -152,30 +152,29 @@ const inputClass = computed(() => [
 
 <style module lang="sass">
 @use "sass:math"
-@use "sass:color" as sass-color
 @use "@/styles/base/size"
-@use "@/styles/base/color"
 
 .input
     vertical-align: middle
     align-items: center
     display: inline-flex
     line-height: 1.2
-    padding: 0 calc(0.85em - 1px)
+    padding: 0 calc(0.8em - 1px)
     border-radius: size.$radius-size-std
-    border: 1px solid color.$light-mode-border-color
-    color: color.$light-mode-text-color
-    background-color: color.$light-mode-block-color
+    border: 1px solid var(--color-border)
+    color: var(--color-text)
+    background-color: var(--color-block)
+    transition: border-color size.$duration-fast size.$ease-std, box-shadow size.$duration-fast size.$ease-std
+    &::placeholder
+        color: var(--color-text-secondary)
+    &:hover:not([disabled]):not(:focus)
+        border-color: color-mix(in srgb, var(--color-text) 22%, transparent)
+    &:focus
+        border-color: var(--color-primary)
+        box-shadow: var(--focus-ring)
     &[disabled]
-        color: sass-color.mix(color.$light-mode-text-color, #ffffff, 20%)
-        background-color: sass-color.mix(color.$light-mode-block-color, #000000, 96%)
-    @media (prefers-color-scheme: dark)
-        border-color: color.$dark-mode-border-color
-        color: color.$dark-mode-text-color
-        background-color: color.$dark-mode-block-color
-        &[disabled]
-            color: sass-color.mix(color.$dark-mode-text-color, #000000, 20%)
-            background-color: sass-color.mix(color.$dark-mode-block-color, #FFFFFF, 96%)
+        color: var(--color-text-secondary)
+        background-color: var(--color-fill-hover)
 
 textarea.input
     $textarea-max-height: 40em !default

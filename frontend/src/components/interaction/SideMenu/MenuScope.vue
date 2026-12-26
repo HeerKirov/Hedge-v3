@@ -29,7 +29,6 @@ const isOpened = computed({
 
 <style module lang="sass">
 @use "@/styles/base/size"
-@use "@/styles/base/color"
 
 .scope
     display: flex
@@ -37,38 +36,25 @@ const isOpened = computed({
     border-radius: size.$radius-size-std
     margin-top: size.$spacing-1
     padding: 0 size.$spacing-1
-    @media (prefers-color-scheme: light)
-        &:hover
-            background-color: rgba(45, 50, 55, 0.09)
-        &:active
-            background-color: rgba(45, 50, 55, 0.13)
-    @media (prefers-color-scheme: dark)
-        &:hover
-            background-color: rgba(255, 255, 255, 0.09)
-        &:active
-            background-color: rgba(255, 255, 255, 0.13)
+    &:hover
+        background-color: var(--color-fill-hover)
+    &:active
+        background-color: var(--color-fill-active)
 
 .label
     font-size: size.$font-size-small
     flex: 1 0 auto
     margin: 0 size.$spacing-2
-    color: color.$light-mode-secondary-text-color
-    @media (prefers-color-scheme: dark)
-        color: color.$dark-mode-secondary-text-color
+    color: var(--color-text-secondary)
 
 .separator-header
     width: size.$spacing-3
     flex: 0 0 auto
     box-sizing: border-box
     display: inline-block
-    border-top: solid 1px color.$light-mode-border-color
-    @media (prefers-color-scheme: dark)
-        border-top-color: color.$dark-mode-border-color
 .separator
     width: 100%
+    height: size.$spacing-2
     box-sizing: border-box
     display: inline-block
-    border-top: solid 1px color.$light-mode-border-color
-    @media (prefers-color-scheme: dark)
-        border-top-color: color.$dark-mode-border-color
 </style>

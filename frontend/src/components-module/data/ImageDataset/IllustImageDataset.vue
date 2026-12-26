@@ -138,7 +138,7 @@ installDatasetContext({
 </script>
 
 <template>
-    <div class="w-100 h-100 relative" :style="style">
+    <div class="w-100 h-100 relative" :style="style" :data-fit-type="fitType ?? 'cover'">
         <DatasetGridFramework v-if="viewMode === 'grid'" :key-of="keyOf" :column-num="columnNum!" v-slot="{ item, thumbType, prevItem }">
             <img :class="$style['grid-img']" :src="assetsUrl(item.filePath[thumbType])" :alt="`illust-${item.id}`"/>
             <Icon v-if="item.favorite" :class="$style['grid-favorite']" icon="heart"/>
@@ -197,6 +197,7 @@ installDatasetContext({
     width: 100%
     object-position: center
     object-fit: var(--var-fit-type, cover)
+    border-radius: size.$radius-size-std
 
 .grid-favorite
     position: absolute
@@ -218,9 +219,7 @@ installDatasetContext({
     top: 0
     padding: 0 size.$spacing-1
     border-bottom-right-radius: size.$radius-size-std
-    background-color: color.$light-mode-background-color
-    @media (prefers-color-scheme: dark)
-        background-color: color.$dark-mode-background-color
+    background-color: var(--color-bg)
 
 .row-img
     margin-top: 1px
@@ -229,6 +228,7 @@ installDatasetContext({
     width: 30px
     object-position: center
     object-fit: cover
+    border-radius: size.$radius-size-small
 
 .children
     width: 3.5rem

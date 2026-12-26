@@ -36,7 +36,6 @@ const click = (c: UsefulColors) => {
 
 <style module lang="sass">
 @use "@/styles/base/size"
-@use "@/styles/base/color"
 
 .root
     display: inline-block
@@ -61,7 +60,6 @@ const click = (c: UsefulColors) => {
     height: size.$element-height-std
     width: size.$element-height-std
     border-radius: size.$radius-size-round
-    border: solid 1px color.$light-mode-border-color
-    @media (prefers-color-scheme: dark)
-        border-color: color.$dark-mode-border-color
+    border: solid 1px var(--color-border)
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2)
 </style>

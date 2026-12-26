@@ -38,7 +38,6 @@ const buttonClass = computed(() => [
 
 <style module lang="sass">
 @use "sass:math"
-@use "sass:color" as sass-color
 @use "@/styles/base/size"
 @use "@/styles/base/color"
 
@@ -47,11 +46,11 @@ const buttonClass = computed(() => [
     box-sizing: border-box
     vertical-align: middle
     border-radius: size.$radius-size-std
-    padding: 0 1em
+    padding: 0 0.9em
+    gap: size.$spacing-1
+    transition: background-color size.$duration-fast size.$ease-std, color size.$duration-fast size.$ease-std, box-shadow size.$duration-fast size.$ease-std
     &.square
         padding: 0 0
-    &:not(.square) > .icon
-        transform: translateX(#{- size.$spacing-1})
     &.round
         border-radius: size.$radius-size-round
     .end-icon
@@ -63,6 +62,7 @@ const buttonClass = computed(() => [
     font-size: size.$font-size-tiny
     height: size.$element-height-tiny
     line-height: size.$element-height-tiny
+    border-radius: size.$radius-size-small
     &.square
         width: size.$element-height-tiny
 .is-size-small
@@ -84,80 +84,50 @@ const buttonClass = computed(() => [
     &.square
         width: size.$element-height-large
 
-@media (prefers-color-scheme: light)
-    .color-mode-transparent
-        background-color: rgba(#ffffff, 0)
-        &:hover:not([disabled])
-            background-color: rgba(45, 50, 55, 0.09)
-        &:active:not([disabled])
-            background-color: rgba(45, 50, 55, 0.13)
-        &[disabled]
-            color: color.$light-mode-secondary-text-color
-        @each $name, $color in color.$light-mode-colors
-            &.is-color-#{$name}:not([disabled])
-                color: $color
-                &:hover:not([disabled])
-                    background-color: rgba($color, 0.2)
-                &:active:not([disabled])
-                    background-color: rgba($color, 0.28)
-    .color-mode-light
-        @each $name, $color in color.$light-mode-colors
-            &.is-color-#{$name}
-                color: $color
-                background-color: rgba($color, 0.15)
-                &:hover:not([disabled])
-                    background-color: rgba($color, 0.2)
-                &:active:not([disabled])
-                    background-color: rgba($color, 0.28)
-                &[disabled]
-                    color: color.$light-mode-secondary-text-color
-    .color-mode-filled
-        @each $name, $color in color.$light-mode-colors
-            &.is-color-#{$name}
-                color: color.$light-mode-text-inverted-color
-                background-color: $color
-                &:hover:not([disabled])
-                    background-color: rgba($color, 0.88)
-                &:active:not([disabled])
-                    background-color: rgba($color, 0.8)
-                &[disabled]
-                    background-color: sass-color.mix($color, #FFFFFF)
+.color-mode-transparent
+    background-color: transparent
+    &:hover:not([disabled])
+        background-color: var(--color-fill-hover)
+    &:active:not([disabled])
+        background-color: var(--color-fill-active)
+    &[disabled]
+        color: var(--color-text-secondary)
+    @each $name, $color in color.$light-mode-colors
+        &.is-color-#{$name}:not([disabled])
+            color: var(--color-#{$name})
+            &:hover:not([disabled])
+                background-color: color-mix(in srgb, var(--color-#{$name}) 16%, transparent)
+            &:active:not([disabled])
+                background-color: color-mix(in srgb, var(--color-#{$name}) 24%, transparent)
+
+.color-mode-light
+    @each $name, $color in color.$light-mode-colors
+        &.is-color-#{$name}
+            color: var(--color-#{$name})
+            background-color: color-mix(in srgb, var(--color-#{$name}) 14%, transparent)
+            &:hover:not([disabled])
+                background-color: color-mix(in srgb, var(--color-#{$name}) 20%, transparent)
+            &:active:not([disabled])
+                background-color: color-mix(in srgb, var(--color-#{$name}) 28%, transparent)
+            &[disabled]
+                color: var(--color-text-secondary)
+
+.color-mode-filled
+    @each $name, $color in color.$light-mode-colors
+        &.is-color-#{$name}
+            color: var(--color-text-inverted)
+            background-color: var(--color-#{$name})
+            &:hover:not([disabled])
+                filter: brightness(1.06)
+            &:active:not([disabled])
+                filter: brightness(0.96)
+            &[disabled]
+                opacity: 0.45
+                filter: none
+
 @media (prefers-color-scheme: dark)
-    .color-mode-transparent
-        background-color: rgba(#000000, 0)
-        &:hover:not([disabled])
-            background-color: rgba(255, 255, 255, 0.09)
-        &:active:not([disabled])
-            background-color: rgba(255, 255, 255, 0.13)
-        &[disabled]
-            color: color.$dark-mode-secondary-text-color
-        @each $name, $color in color.$dark-mode-colors
-            &.is-color-#{$name}:not([disabled])
-                color: $color
-                &:hover:not([disabled])
-                    background-color: rgba($color, 0.2)
-                &:active:not([disabled])
-                    background-color: rgba($color, 0.28)
-    .color-mode-light
-        @each $name, $color in color.$dark-mode-colors
-            &.is-color-#{$name}
-                color: $color
-                background-color: rgba($color, 0.15)
-                &:hover:not([disabled])
-                    background-color: rgba($color, 0.2)
-                &:active:not([disabled])
-                    background-color: rgba($color, 0.28)
-                &[disabled]
-                    color: color.$dark-mode-secondary-text-color
     .color-mode-filled
-        @each $name, $color in color.$dark-mode-colors
-            &.is-color-#{$name}
-                color: color.$dark-mode-text-inverted-color
-                background-color: $color
-                &:hover:not([disabled])
-                    background-color: rgba($color, 0.88)
-                &:active:not([disabled])
-                    background-color: rgba($color, 0.8)
-                &[disabled]
-                    background-color: sass-color.mix($color, #000000)
+        &.is-color-warning,
+        &.is-color-yellow
+            color: #1d1d1f
 </style>

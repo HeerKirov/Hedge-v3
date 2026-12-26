@@ -20,14 +20,10 @@ defineProps<{
 </template>
 
 <style module lang="sass">
-@use "@/styles/base/color"
 @use "@/styles/base/size"
 
 .filter-button
     flex: 0 0 auto
-    border-bottom: solid 1px color.$light-mode-border-color
-    @media (prefers-color-scheme: dark)
-        border-bottom-color: color.$dark-mode-border-color
 
 .button
     box-sizing: border-box
@@ -44,18 +40,11 @@ defineProps<{
     &.square
         width: size.$element-height-std
         padding: 0 0
-    @media (prefers-color-scheme: light)
-        background-color: rgba(#ffffff, 0)
-        color: color.$light-mode-text-color
-        &:hover
-            background-color: rgba(45, 50, 55, 0.09)
-        &:active
-            background-color: rgba(45, 50, 55, 0.13)
-    @media (prefers-color-scheme: dark)
-        background-color: rgba(#000000, 0)
-        color: color.$dark-mode-text-color
-        &:hover
-            background-color: rgba(255, 255, 255, 0.09)
-        &:active
-            background-color: rgba(255, 255, 255, 0.13)
+    background-color: transparent
+    color: var(--color-text)
+    transition: background-color size.$duration-fast size.$ease-std
+    &:hover
+        background-color: var(--color-fill-hover)
+    &:active
+        background-color: var(--color-fill-active)
 </style>

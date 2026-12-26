@@ -134,7 +134,7 @@ installDatasetContext({
 </script>
 
 <template>
-    <div class="w-100 h-100 relative" :style="style">
+    <div class="w-100 h-100 relative" :style="style" :data-fit-type="fitType ?? 'cover'">
         <DatasetGridFramework v-if="viewMode === 'grid'" :key-of="keyOf" :column-num="columnNum!" v-slot="{ item, thumbType }">
             <img :class="$style['grid-img']" :src="assetsUrl(item.filePath[thumbType])" :alt="`staging-post-${item.id}`"/>
             <Icon v-if="item.favorite" :class="$style['grid-favorite']" icon="heart"/>
@@ -186,6 +186,7 @@ installDatasetContext({
     width: 100%
     object-position: center
     object-fit: var(--var-fit-type, cover)
+    border-radius: size.$radius-size-std
 
 .grid-favorite
     position: absolute

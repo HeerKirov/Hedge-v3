@@ -88,12 +88,12 @@ export function createWindowManager(state: StateManager, theme: ThemeManager, st
             autoHideMenuBar: true,
             titleBarStyle: options.platform === "darwin" ? "hiddenInset" : "hidden",
             titleBarOverlay: options.platform !== "darwin" ? {
-                height: 41,
-                color: theme.getRuntimeTheme() === "dark" ? "#16181E" : "#FFFFFF",
-                symbolColor: theme.getRuntimeTheme() === "dark" ? "#F6F6F6" : "#4C4C52",
+                height: 44,
+                color: theme.getRuntimeTheme() === "dark" ? "#1C1C1E" : "#FFFFFF",
+                symbolColor: theme.getRuntimeTheme() === "dark" ? "#F5F5F7" : "#1D1D1F",
             } : undefined,
-            trafficLightPosition: options.platform === "darwin" ? {x: 12, y: 13} : undefined,
-            backgroundColor: theme.getRuntimeTheme() === "dark" ? "#16181E" : "#FFFFFF",
+            trafficLightPosition: options.platform === "darwin" ? {x: 12, y: 14} : undefined,
+            backgroundColor: theme.getRuntimeTheme() === "dark" ? "#1C1C1E" : "#FFFFFF",
             ...windowBound,
             ...config
         })

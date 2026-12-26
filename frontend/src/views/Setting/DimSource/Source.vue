@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { Icon, Button } from "@/components/universal"
+import { Icon } from "@/components/universal"
 import { useSettingSite } from "@/services/setting"
 import { computedMutable } from "@/utils/reactivity"
+import { SITE_ICONS } from "@/constants/site"
+import { SettingPage, SettingSection } from "../layout"
 import Editor from "./Editor.vue"
 import Creator from "./Creator.vue"
 
@@ -25,36 +27,35 @@ const created = async (name: string) => {
 </script>
 
 <template>
-    <div class="flex align-stretch gap-2">
-        <div :class="[$style['left-column'], 'flex-item', 'w-35']">
-            <div class="flex jc-between align-baseline">
-                <label class="label mt-2 mb-1">来源站点</label>
-                <a :class="{'is-font-size-small': true, 'has-text-secondary': selectedItem === '<new>'}" @click="selectedItem = '<new>'"><Icon icon="plus"/>添加站点</a>
+    <SettingPage>
+        <div class="setting-split setting-split-fill">
+            <div class="setting-split-list">
+                <div class="setting-nav-panel">
+                    <div class="setting-nav-header">
+                        <h2 class="setting-nav-title">来源站点</h2>
+                        <a :class="['setting-nav-action', selectedItem === '<new>' ? 'is-muted' : undefined]" @click="selectedItem = '<new>'"><Icon icon="plus"/>添加站点</a>
+                    </div>
+                    <div class="setting-nav-list">
+                        <button v-for="item in selectItems" :key="item.value"
+                                type="button"
+                                :class="['setting-nav-item', selectedItem === item.value ? 'is-selected' : undefined]"
+                                @click="selectedItem = item.value">
+                            <img v-if="SITE_ICONS[item.value]" :src="SITE_ICONS[item.value]" alt=""/>
+                            <Icon v-else icon="file-invoice"/>
+                            <span>{{item.label}}</span>
+                        </button>
+                    </div>
+                </div>
             </div>
-            <div class="flex column no-wrap align-stretch">
-                <Button v-for="item in selectItems" :key="item.value"
-                        :mode="selectedItem === item.value ? 'filled' : undefined"
-                        :type="selectedItem === item.value ? 'primary' : undefined"
-                        @click="selectedItem = item.value">
-                    {{item.label}}
-                </Button>
+            <div class="setting-split-detail">
+                <SettingSection v-if="selectedItem !== undefined && selectedItem !== '<new>'" padded>
+                    <Editor :name="selectedItem" :ordinal="selectedIndex!" @close="selectedItem = undefined"/>
+                </SettingSection>
+                <SettingSection v-else-if="selectedItem === '<new>'" padded>
+                    <Creator @created="created"/>
+                </SettingSection>
+                <div v-else class="setting-empty">选择一项以查看详情</div>
             </div>
         </div>
-        <div class="flex-item w-65 relative">
-            <Editor v-if="selectedItem !== undefined && selectedItem !== '<new>'" :name="selectedItem" :ordinal="selectedIndex!" @close="selectedItem = undefined"/>
-            <Creator v-else-if="selectedItem === '<new>'" @created="created"/>
-            <i v-else class="absolute center has-text-secondary">选择一项以查看详情</i>
-        </div>
-    </div>
+    </SettingPage>
 </template>
-
-<style module lang="sass">
-@use "@/styles/base/color"
-@use "@/styles/base/size"
-
-.left-column
-    border-right: solid 1px color.$light-mode-border-color
-    padding-right: size.$spacing-2
-    @media (prefers-color-scheme: dark)
-        border-right-color: color.$dark-mode-border-color
-</style>

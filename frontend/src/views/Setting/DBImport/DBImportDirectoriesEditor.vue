@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Icon, Block } from "@/components/universal"
+import { Icon } from "@/components/universal"
 import { dialogManager } from "@/modules/dialog"
 
 const props = defineProps<{
@@ -28,13 +28,14 @@ const selectLocation = async () => {
 </script>
 
 <template>
-    <Block class="py-1 px-2">
-        <p v-for="(v, idx) in value" class="pt-1">
-            <Icon class="mr-1" icon="folder"/>{{v}}
-            <a class="ml-2" @click="removeAt(idx)"><Icon icon="times"/></a>
-        </p>
-        <div class="mt-1">
+    <div class="setting-path-list">
+        <div v-for="(v, idx) in value" :key="v" class="setting-path-item">
+            <Icon icon="folder"/>
+            <code class="selectable">{{v}}</code>
+            <a @click="removeAt(idx)"><Icon icon="times"/></a>
+        </div>
+        <div class="setting-path-item">
             <a @click="selectLocation"><Icon class="mr-1" icon="folder-open"/>选择文件夹…</a>
         </div>
-    </Block>
+    </div>
 </template>

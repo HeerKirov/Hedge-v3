@@ -62,7 +62,7 @@ const { popup } = useDynamicPopupMenu<NoteRecord>(note => note.deleted ? [
 <template>
     <BottomLayout :class="embedded ? $style.embedded : 'fixed'">
         <template #top>
-            <MiddleLayout :class="['p-1', embedded ? null : 'app-region', !embedded && platform === 'darwin' ? $style['darwin-margin'] : null]">
+            <MiddleLayout :class="[$style.toolbar, embedded ? null : 'app-region', !embedded && platform === 'darwin' ? $style['darwin-margin'] : null]">
                 <template #left>
                     <ElementPopupMenu :items="filterMenuItems" position="bottom" v-slot="{ setEl, popup }">
                         <Button :ref="setEl" :icon="FILTER_BUTTON_ICONS[filter]" @click="popup">{{ FILTER_BUTTON_LABELS[filter] }}</Button>
@@ -74,7 +74,7 @@ const { popup } = useDynamicPopupMenu<NoteRecord>(note => note.deleted ? [
             </MiddleLayout>
         </template>
 
-        <Block v-for="item in data.result" v-memo="[item]" :key="item.id" :class="$style.item" @contextmenu="popup(item)">
+        <Block v-for="item in data.result" v-memo="[item]" :key="item.id" :class="[$style.item, embedded ? $style['item-embedded'] : null]" @contextmenu="popup(item)">
             <div :class="$style.header">
                 <div v-if="item.status === 'PINNED'" :class="$style.lock"><Icon icon="lock"/></div>
                 <Button v-else round square :mode="item.status === 'COMPLETED' ? 'light' : undefined" :type="item.status === 'COMPLETED' ? 'primary' : 'secondary'" icon="check" :disabled="item.deleted" @click="toggleCompleted(item)"/>
@@ -86,7 +86,7 @@ const { popup } = useDynamicPopupMenu<NoteRecord>(note => note.deleted ? [
             </template>
         </Block>
         <div v-if="data.total === 0" class="absolute center has-text-secondary">
-            <i>便签列表为空</i>
+            <span>便签列表为空</span>
         </div>
     </BottomLayout>
 </template>
@@ -100,12 +100,15 @@ const { popup } = useDynamicPopupMenu<NoteRecord>(note => note.deleted ? [
     width: 100%
     height: 100%
 
+.toolbar
+    padding: size.$spacing-1 0 size.$spacing-2
+
 .darwin-margin
     $content-margin-size: math.div(size.$title-bar-height - size.$element-height-std, 2)
     padding-left: #{$content-margin-size + size.$macos-buttons-width}
 
 .item
-    padding: size.$spacing-2
+    padding: size.$spacing-3
     margin: 0 size.$spacing-2
     &:not(:first-child)
         margin-top: size.$spacing-2
@@ -136,4 +139,8 @@ const { popup } = useDynamicPopupMenu<NoteRecord>(note => note.deleted ? [
         white-space: nowrap
         overflow: hidden
         text-overflow: ellipsis
+
+.item-embedded
+    margin-left: 0
+    margin-right: 0
 </style>

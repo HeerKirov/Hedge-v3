@@ -32,18 +32,11 @@
     min-width: 1em * $i
 
 //自由指定文本颜色和背景色
-@media (prefers-color-scheme: light)
-  @each $name, $color in color.$light-mode-colors
-    .has-text-#{$name}
-      color: $color !important
-    .has-bg-#{$name}
-      background-color: $color !important
-@media (prefers-color-scheme: dark)
-  @each $name, $color in color.$dark-mode-colors
-    .has-text-#{$name}
-      color: $color
-    .has-bg-#{$name}
-      background-color: $color !important
+@each $name, $color in color.$light-mode-colors
+  .has-text-#{$name}
+    color: var(--color-#{$name}) !important
+  .has-bg-#{$name}
+    background-color: var(--color-#{$name}) !important
 
 //文本字体
 .is-monospace
@@ -70,9 +63,9 @@
 //文本不换行功能
 .no-wrap
   white-space: nowrap
-  &.overflow-hidden //不换行且隐藏溢出
+  &.overflow-hidden
     overflow: hidden
-  &.overflow-ellipsis //不换行且用省略号显示溢出
+  &.overflow-ellipsis
     overflow: hidden
     text-overflow: ellipsis
 
@@ -82,19 +75,20 @@
 
 //加粗
 .bold
-  font-weight: 700
+  font-weight: 650
 
 //黑色加粗标签
 .label
-  font-weight: 700
+  font-weight: 650
   display: block
-  color: color.$light-mode-text-color
-  @media (prefers-color-scheme: dark)
-    color: color.$dark-mode-text-color
+  color: var(--color-text)
 
 //灰色提示文本
 .secondary-text
   font-size: size.$font-size-small
-  color: color.$light-mode-secondary-text-color
-  @media (prefers-color-scheme: dark)
-    color: color.$dark-mode-secondary-text-color
+  color: var(--color-text-secondary)
+
+//面板空列表占位
+.panel-empty
+  margin-top: size.$spacing-3
+  text-align: center

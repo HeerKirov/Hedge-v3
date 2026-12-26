@@ -104,7 +104,6 @@ const { hover, ...hoverEvents } = useMouseHover()
 
 <style module lang="sass">
 @use "@/styles/base/size"
-@use "@/styles/base/color"
 
 $example-count: 5
 $example-size: 80px
@@ -129,9 +128,6 @@ $example-size: 80px
     margin: size.$spacing-2 size.$spacing-2 0 size.$spacing-2
     padding-bottom: size.$spacing-1
     overflow: hidden
-    border-bottom: 1px dashed color.$light-mode-border-color
-    @media (prefers-color-scheme: dark)
-        border-bottom-color: color.$dark-mode-border-color
 
     .score-and-count
         padding-right: size.$spacing-1
@@ -159,7 +155,7 @@ $example-size: 80px
     > .example
         width: $example-size
         height: $example-size
-        border-radius: 2px
+        border-radius: size.$radius-size-small
         box-sizing: border-box
         object-fit: cover
         object-position: center
@@ -168,8 +164,8 @@ $example-size: 80px
     > .empty-example
         width: $example-size
         height: $example-size
-        border: dashed 1px darkgrey
-        border-radius: 2px
+        background: var(--color-fill-hover)
+        border-radius: size.$radius-size-small
         box-sizing: border-box
         flex: 0 0 auto
 </style>

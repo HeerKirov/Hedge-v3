@@ -22,8 +22,8 @@ const { listview: { listview, paginationData: { data, state, setState, navigateT
             <Separator direction="horizontal" :spacing="0"/>
         </template>
 
-        <div v-if="state && state.total <= 0" class="has-text-centered secondary-text">
-            <i>暂存区为空</i>
+        <div v-if="state && state.total <= 0" class="panel-empty secondary-text">
+            <span>暂存区为空</span>
         </div>
         <StagingPostDataset v-else view-mode="grid" fit-type="cover" :column-num="3" draggable
                             :data="data" :state="state" :query-instance="listview.proxy" @update:state="setState" @navigate="navigateTo"/>

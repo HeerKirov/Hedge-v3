@@ -180,7 +180,7 @@ onOutsideClick(divRef, () => emit("close"))
 
 <template>
     <div ref="divRef" :class="$style.root">
-        <Block :class="$style.popup" :style="style">
+        <Block mode="shadow" :class="$style.popup" :style="style">
             <slot/>
         </Block>
     </div>

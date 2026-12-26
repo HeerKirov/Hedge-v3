@@ -26,12 +26,11 @@ const divClass = computed(() => ([
 </template>
 
 <style module lang="sass">
-@use "sass:color" as sass-color
 @use "@/styles/base/color"
 @use "@/styles/base/size"
 
 .block
-    border-radius: size.$radius-size-std
+    border-radius: size.$radius-size-very-large
     position: relative
     box-sizing: border-box
 
@@ -39,63 +38,40 @@ const divClass = computed(() => ([
     overflow: hidden
 .is-overflow-auto
     overflow: auto
-    
-@media (prefers-color-scheme: light)
-    .color-mode-std
-        background-color: color.$light-mode-block-color
-    .color-mode-std,
-    .color-mode-transparent
-        border: solid 1px color.$light-mode-border-color
-        color: color.$light-mode-text-color
-        @each $name, $color in color.$light-mode-colors
-            &.is-color-#{$name}
-                border-color: $color
-    .color-mode-light
-        @each $name, $color in color.$light-mode-colors
-            &.is-color-#{$name}
-                border: solid 1px $color
-                color: $color
-                background-color: rgba($color, 0.15)
-    .color-mode-filled
-        @each $name, $color in color.$light-mode-colors
-            &.is-color-#{$name}
-                color: color.$light-mode-text-inverted-color
-                background-color: $color
-    .color-mode-shadow
-        color: color.$light-mode-text-color
-        background-color: color.$light-mode-block-color
-        box-shadow: 0 0.25rem 0.5rem 0 rgba(59,63,73,.15)
-        @each $name, $color in color.$light-mode-colors
-            &.is-color-#{$name}
-                color: color.$light-mode-text-inverted-color
-                background: linear-gradient(to right, sass-color.mix($color, #ffffff, 80%), $color)
-@media (prefers-color-scheme: dark)
-    .color-mode-std
-        background-color: color.$dark-mode-block-color
-    .color-mode-std,
-    .color-mode-transparent
-        border: solid 1px color.$dark-mode-border-color
-        color: color.$dark-mode-text-color
-        @each $name, $color in color.$dark-mode-colors
-            &.is-color-#{$name}
-                border-color: $color
-    .color-mode-light
-        @each $name, $color in color.$dark-mode-colors
-            &.is-color-#{$name}
-                border: solid 1px $color
-                color: $color
-                background-color: rgba($color, 0.15)
-    .color-mode-filled
-        @each $name, $color in color.$dark-mode-colors
-            &.is-color-#{$name}
-                color: color.$dark-mode-text-inverted-color
-                background-color: $color
-    .color-mode-shadow
-        color: color.$dark-mode-text-color
-        background-color: color.$dark-mode-block-color
-        box-shadow: 0 0.25rem 0.5rem 0 rgba(59,63,73,.45)
-        @each $name, $color in color.$dark-mode-colors
-            &.is-color-#{$name}
-                color: color.$dark-mode-text-inverted-color
-                background: linear-gradient(to right, $color, sass-color.mix($color, #000000, 75%))
+
+.color-mode-std
+    background-color: var(--color-grouped)
+    color: var(--color-text)
+    @each $name, $color in color.$light-mode-colors
+        &.is-color-#{$name}
+            background-color: color-mix(in srgb, var(--color-#{$name}) 14%, var(--color-grouped))
+
+.color-mode-transparent
+    color: var(--color-text)
+    border: solid 1px var(--color-border)
+    @each $name, $color in color.$light-mode-colors
+        &.is-color-#{$name}
+            border-color: var(--color-#{$name})
+
+.color-mode-light
+    @each $name, $color in color.$light-mode-colors
+        &.is-color-#{$name}
+            border: solid 1px color-mix(in srgb, var(--color-#{$name}) 35%, transparent)
+            color: var(--color-#{$name})
+            background-color: color-mix(in srgb, var(--color-#{$name}) 12%, transparent)
+
+.color-mode-filled
+    @each $name, $color in color.$light-mode-colors
+        &.is-color-#{$name}
+            color: var(--color-text-inverted)
+            background-color: var(--color-#{$name})
+
+.color-mode-shadow
+    color: var(--color-text)
+    background-color: var(--color-block)
+    box-shadow: var(--shadow-overlay)
+    @each $name, $color in color.$light-mode-colors
+        &.is-color-#{$name}
+            color: var(--color-text-inverted)
+            background: var(--color-#{$name})
 </style>
