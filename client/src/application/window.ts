@@ -26,6 +26,10 @@ export interface WindowManager {
      */
     openNoteWindow(): BrowserWindow | null
     /**
+     * 在主窗口中打开便签标签页。
+     */
+    openNoteTab(): BrowserWindow | null
+    /**
      * 打开guide窗口。
      */
     openGuideWindow(): BrowserWindow | null
@@ -59,8 +63,6 @@ export interface WindowEvent {
 export function createWindowManager(state: StateManager, theme: ThemeManager, storage: StorageManager, options: WindowManagerOptions): WindowManager {
     let ready = false
     let noteWindow: BrowserWindow | null = null
-    let guideWindow: BrowserWindow | null = null
-    let settingWindow: BrowserWindow | null = null
 
     const icon = createNativeIcon(options.platform, !!options.debug)
     const boundManager = createWindowBoundManager(storage)
@@ -132,7 +134,7 @@ export function createWindowManager(state: StateManager, theme: ThemeManager, st
         if(!ready || state.state() !== "READY") {
             //在未登录时，只允许开启一个主要窗口。开启第二窗口只会去唤醒已有窗口。
             for (const window of BrowserWindow.getAllWindows()) {
-                if(window != guideWindow && window != settingWindow) {
+                if(window != noteWindow) {
                     window.show()
                     return window
                 }
@@ -141,34 +143,46 @@ export function createWindowManager(state: StateManager, theme: ThemeManager, st
         return newBrowserWindow(url || "")
     }
 
+    function findMainWindow(): BrowserWindow | undefined {
+        return BrowserWindow.getAllWindows().find(win => {
+            if(win === noteWindow) return false
+            const hash = new URL(win.webContents.getURL()).hash
+            return hash === "" || hash === "#" || hash.startsWith("#/") && !hash.startsWith("#/note") && !hash.startsWith("#/preview") && !hash.startsWith("#/login") && !hash.startsWith("#/init")
+        })
+    }
+
+    function openMainTab(routeName: string): BrowserWindow | null {
+        if(!ready) return null
+        const existWin = findMainWindow()
+        if(existWin !== undefined) {
+            if(existWin.isMinimized()) existWin.restore()
+            existWin.show()
+            existWin.focus()
+            existWin.webContents.send("/remote/tabs/control", {type: "NEW_TAB", routeName})
+            return existWin
+        }
+        return createWindow(`/main?routeName=${routeName}`)
+    }
+
     function openSettingWindow(): BrowserWindow | null {
         if(!ready || state.state() !== "READY") {
             return null
         }
-        if(settingWindow == null) {
-            settingWindow = newBrowserWindow('/setting', {width: 1080, height: 720, fullscreenable: false, maximizable: false})
-            settingWindow.on("closed", () => {
-                settingWindow = null
-            })
-        }else{
-            settingWindow.show()
-        }
-        return settingWindow
+        return openMainTab("Setting")
     }
 
     function openGuideWindow(): BrowserWindow | null {
         if(!ready) {
             return null
         }
-        if(guideWindow == null) {
-            guideWindow = newBrowserWindow('/guide', {width: 1080, height: 640})
-            guideWindow.on("closed", () => {
-                guideWindow = null
-            })
-        }else{
-            guideWindow.show()
+        return openMainTab("Guide")
+    }
+
+    function openNoteTab(): BrowserWindow | null {
+        if(!ready || state.state() !== "READY") {
+            return null
         }
-        return guideWindow
+        return openMainTab("Note")
     }
 
     function openNoteWindow(): BrowserWindow | null {
@@ -190,6 +204,7 @@ export function createWindowManager(state: StateManager, theme: ThemeManager, st
         load,
         createWindow,
         openNoteWindow,
+        openNoteTab,
         openGuideWindow,
         openSettingWindow,
         getAllWindows: BrowserWindow.getAllWindows,
