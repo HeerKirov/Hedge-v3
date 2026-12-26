@@ -10,6 +10,10 @@ import { useAppEnv } from "@/functions/app"
 
 const { platform } = useAppEnv()
 
+defineProps<{
+    embedded?: boolean
+}>()
+
 const { paneState, list: { listview: { data, reset }, filter, toggleCompleted, togglePinned, resumeItem, deleteItem } } = useNoteContext()
 
 onMounted(reset)
@@ -56,9 +60,9 @@ const { popup } = useDynamicPopupMenu<NoteRecord>(note => note.deleted ? [
 </script>
 
 <template>
-    <BottomLayout class="fixed">
+    <BottomLayout :class="embedded ? $style.embedded : 'fixed'">
         <template #top>
-            <MiddleLayout :class="['p-1', 'app-region', platform === 'darwin' ? $style['darwin-margin'] : null]">
+            <MiddleLayout :class="['p-1', embedded ? null : 'app-region', !embedded && platform === 'darwin' ? $style['darwin-margin'] : null]">
                 <template #left>
                     <ElementPopupMenu :items="filterMenuItems" position="bottom" v-slot="{ setEl, popup }">
                         <Button :ref="setEl" :icon="FILTER_BUTTON_ICONS[filter]" @click="popup">{{ FILTER_BUTTON_LABELS[filter] }}</Button>
@@ -90,6 +94,11 @@ const { popup } = useDynamicPopupMenu<NoteRecord>(note => note.deleted ? [
 <style module lang="sass">
 @use "sass:math"
 @use "@/styles/base/size"
+
+.embedded
+    position: relative
+    width: 100%
+    height: 100%
 
 .darwin-margin
     $content-margin-size: math.div(size.$title-bar-height - size.$element-height-std, 2)

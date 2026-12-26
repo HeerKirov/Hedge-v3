@@ -175,7 +175,7 @@ interface BaseFolder {
      */
     imageCount: number | null
     /**
-     * 是否已固定到侧边栏。
+     * 是否已固定。
      */
     pinned: boolean
     /**

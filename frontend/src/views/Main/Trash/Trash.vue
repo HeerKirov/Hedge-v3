@@ -2,7 +2,7 @@
 import { Button } from "@/components/universal"
 import { ElementPopupMenu } from "@/components/interaction"
 import { BrowserTeleport } from "@/components/logical"
-import { PaneLayout } from "@/components/layout"
+import { PageBody } from "@/components/layout"
 import { DataRouter, FitTypeButton, ColumnNumButton } from "@/components-business/top-bar"
 import { TrashedImageDataset } from "@/components-module/data"
 import { TrashedDetailPane } from "@/components-module/common"
@@ -19,8 +19,6 @@ const {
 } = installTrashContext()
 
 const ellipsisMenuItems = () => <MenuItem<undefined>[]>[
-    {type: "checkbox", label: "在侧边栏预览", checked: paneState.visible.value, click: () => paneState.visible.value = !paneState.visible.value},
-    {type: "separator"},
     {type: "radio", checked: viewMode.value === "row", label: "列表模式", click: () => viewMode.value = "row"},
     {type: "radio", checked: viewMode.value === "grid", label: "网格模式", click: () => viewMode.value = "grid"}
 ]
@@ -43,7 +41,11 @@ const menu = usePopupMenu<TrashedImage>([
         </ElementPopupMenu>
     </BrowserTeleport>
 
-    <PaneLayout scope-name="trash" :show-pane="paneState.visible.value">
+    <BrowserTeleport to="panel">
+        <TrashedDetailPane/>
+    </BrowserTeleport>
+
+    <PageBody>
         <div v-if="state !== null && state.total <= 0" class="h-100 has-text-centered">
             <p class="secondary-text"><i>没有任何暂存的已删除项目</i></p>
         </div>
@@ -51,9 +53,5 @@ const menu = usePopupMenu<TrashedImage>([
                              :view-mode="viewMode" :fit-type="fitType" :column-num="columnNum"
                              :selected="selected" :selected-index="selectedIndex" :last-selected="lastSelected" :selected-count-badge="!paneState.visible.value"
                              @update:state="setState" @navigate="navigateTo" @select="updateSelect" @contextmenu="menu.popup($event)"/>
-
-        <template #pane>
-            <TrashedDetailPane @close="paneState.visible.value = false"/>
-        </template>
-    </PaneLayout>
+    </PageBody>
 </template>

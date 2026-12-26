@@ -13,7 +13,7 @@ const { data } = useBookDetailPane()
 </script>
 
 <template>
-    <BasePane @close="$emit('close')">
+    <BasePane :show-close-button="false">
         <template #top>
             <ThumbnailImage :aspect="1" :file="data?.filePath?.thumbnail" :draggable-file="data?.filePath?.original" :drag-icon-file="data?.filePath?.sample"/>
         </template>

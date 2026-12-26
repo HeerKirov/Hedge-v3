@@ -1,113 +1,9 @@
-import { ComponentPublicInstance, computed, onUnmounted, ref } from "vue"
-import { useLocalStorage } from "@/functions/app"
 import { usePostFetchHelper } from "@/functions/fetch"
 import { mapResponse } from "@/functions/http-client"
-import { useDroppable } from "@/modules/drag"
-import { useMessageBox } from "@/modules/message-box"
-import { isBrowserEnvironment, useActivateTabRoute, useBrowserTabs } from "@/modules/browser"
-import { useHomepageState } from "@/services/main/homepage"
+import { isBrowserEnvironment, useBrowserTabs } from "@/modules/browser"
 import { useListViewContext } from "@/services/base/list-view-context"
-import { toRef, toRefNullable } from "@/utils/reactivity"
-import { onOutsideClick } from "@/utils/sensors"
 
-export function useButtonContext() {
-    const route = isBrowserEnvironment() ? useActivateTabRoute() : undefined
-    const message = useMessageBox()
-    const { data: homepageState } = useHomepageState()
-
-    const stagingPostCount = toRefNullable(homepageState, "stagingPostCount")
-
-    const fetchUpdate = usePostFetchHelper({
-        request: client => client.stagingPost.update,
-        handleErrorInRequest(e) {
-            if(e.code === "NOT_EXIST") {
-                const [_, list] = e.info
-                message.showOkMessage("error", "选择的项目不存在。", `不存在的项目: ${list.join(", ")}`)
-            }else{
-                return e
-            }
-        }
-    })
-    
-    const { dragover: _, ...dropEvents } = useDroppable("illusts", illusts => fetchUpdate({action: "ADD", images: illusts.map(i => i.id)}))
-
-    const active = computed(() => route?.route.value.routeName === "StagingPost")
-
-    const visible = ref(false)
-
-    const divRef = ref<HTMLElement>()
-    const calloutRef = ref<ComponentPublicInstance>()
-
-    onOutsideClick([divRef, calloutRef], () => {
-        if(visible.value) {
-            visible.value = false
-        }
-    })
-
-    return {stagingPostCount, dropEvents, divRef, calloutRef, visible, active}
-}
-
-export function useCalloutContext() {
-    const maxWidth = 900
-    const minWidth = 250
-    const maxHeight = 600
-    const minHeight = 200
-    const defaultWidth = 400
-    const defaultHeight = 300
-    const attachRange = 10
-    const localStorage = useLocalStorage<{size: {width: number, height: number}}>("staging-post/callout", () => ({size: {width: defaultWidth, height: defaultHeight}}), true)
-
-    const calloutSize = toRef(localStorage, "size")
-
-    const areaRef = ref<ComponentPublicInstance>()
-
-    const resizing = ref<"top" | "right" | "top-right" | null>(null)
-
-    const resizeAreaMouseDown = (type: "top" | "right" | "top-right") => {
-        resizing.value = type
-        document.addEventListener('mousemove', mouseMove)
-        document.addEventListener('mouseup', mouseUp)
-    }
-
-    const mouseMove = (e: MouseEvent) => {
-        if(areaRef.value) {
-            const el: HTMLElement = areaRef.value.$el
-            if(resizing.value === "right" || resizing.value === "top-right") {
-                const newWidth = e.pageX - el.getBoundingClientRect().left
-                calloutSize.value.width
-                    = newWidth > maxWidth ? maxWidth
-                    : newWidth < minWidth ? minWidth
-                    : Math.abs(newWidth - defaultWidth) <= attachRange ? defaultWidth
-                    : newWidth
-            }
-
-            if(resizing.value === "top" || resizing.value === "top-right") {
-                const newHeight = el.getBoundingClientRect().top + el.clientHeight - e.pageY
-                calloutSize.value.height
-                    = newHeight > maxHeight ? maxHeight
-                    : newHeight < minHeight ? minHeight
-                    : Math.abs(newHeight - defaultHeight) <= attachRange ? defaultHeight
-                    : newHeight
-            }
-        }
-    }
-
-    const mouseUp = () => {
-        resizing.value = null
-        document.removeEventListener('mousemove', mouseMove)
-        document.removeEventListener('mouseup', mouseUp)
-    }
-
-    onUnmounted(() => {
-        resizing.value = null
-        document.removeEventListener('mousemove', mouseMove)
-        document.removeEventListener('mouseup', mouseUp)
-    })
-
-    return {calloutSize, areaRef, resizeAreaMouseDown, resizing}
-}
-
-export function useDataContext(close: () => void) {
+export function useDataContext() {
     const browserTabs = isBrowserEnvironment() ? useBrowserTabs() : undefined
     const fetchUpdate = usePostFetchHelper(client => client.stagingPost.update)
 
@@ -133,12 +29,10 @@ export function useDataContext(close: () => void) {
 
     const clear = () => {
         fetchUpdate({action: "CLEAR"}).finally()
-        close()
     }
 
     const openDetailView = () => {
         browserTabs?.newTab({routeName: "StagingPost"})
-        close()
     }
     
     return {listview, isBrowserEnv, clear, openDetailView}

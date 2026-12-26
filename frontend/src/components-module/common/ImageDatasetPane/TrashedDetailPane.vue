@@ -27,7 +27,7 @@ const remain = (remainingTime: number | null) => {
 </script>
 
 <template>
-    <BasePane @close="$emit('close')">
+    <BasePane :show-close-button="false">
         <template #title>
             <p class="mt-2 ml-2">
                 <i v-if="selected.length > 1">已选择{{selected.length}}项</i>

@@ -2,14 +2,17 @@
 import { Button, Separator } from "@/components/universal"
 import { ElementPopupMenu } from "@/components/interaction"
 import { BrowserTeleport } from "@/components/logical"
-import { BottomLayout, PaneLayout } from "@/components/layout"
+import { BottomLayout, PageBody } from "@/components/layout"
 import { EmbedPreview } from "@/components-module/preview"
 import { IllustImageDataset } from "@/components-module/data"
 import { BookTabDetailInfo, IllustDetailPane } from "@/components-module/common"
 import { LockOnButton, DataRouter, FitTypeButton, ColumnNumButton } from "@/components-business/top-bar"
 import { BookImage } from "@/functions/http-client/api/book"
 import { useBookDetailContext } from "@/services/main/book"
+import { useEntityPanelAutoSwitch } from "@/services/base/panel-state"
+import { useCurrentTab } from "@/modules/browser"
 import { MenuItem, useDynamicPopupMenu } from "@/modules/popup-menu"
+import { computed } from "vue"
 
 const {
     target: { path, data, deleteItem, toggleFavorite },
@@ -20,9 +23,10 @@ const {
     operators
 } = useBookDetailContext()
 
+const { active } = useCurrentTab()!
+useEntityPanelAutoSwitch(computed(() => selected.value.length > 0), active)
+
 const ellipsisMenuItems = () => <MenuItem<undefined>[]>[
-    {type: "checkbox", label: "在侧边栏预览", checked: paneState.visible.value, click: () => paneState.visible.value = !paneState.visible.value},
-    {type: "separator"},
     {type: "checkbox", label: "解除编辑锁定", checked: editableLockOn.value, click: () => editableLockOn.value = !editableLockOn.value},
     {type: "separator"},
     {type: "radio", checked: viewMode.value === "row", label: "列表模式", click: () => viewMode.value = "row"},
@@ -72,13 +76,17 @@ const menu = useDynamicPopupMenu<BookImage>((bookImage, { alt }) => [
         </ElementPopupMenu>
     </BrowserTeleport>
 
-    <BrowserTeleport to="side-bar">
+    <BrowserTeleport to="entity-panel">
         <BottomLayout container-class="p-2 pl-3">
             <BookTabDetailInfo :book="data"/>
         </BottomLayout>
     </BrowserTeleport>
 
-    <PaneLayout scope-name="illust" :show-pane="paneState.visible.value">
+    <BrowserTeleport to="panel">
+        <IllustDetailPane tab-scope="book-detail"/>
+    </BrowserTeleport>
+
+    <PageBody>
         <IllustImageDataset :data="paginationData" :state="state" :query-instance="listview.proxy"
                             :view-mode="viewMode" :fit-type="fitType" :column-num="columnNum" draggable :droppable="editableLockOn"
                             :selected="selected" :selected-index="selectedIndex" :last-selected="lastSelected" :selected-count-badge="!paneState.visible.value"
@@ -86,8 +94,5 @@ const menu = useDynamicPopupMenu<BookImage>((bookImage, { alt }) => [
                             @dblclick="operators.openDetailByClick" @enter="operators.openDetailByEnter" @space="operators.openPreviewBySpace"
                             @drop="operators.dataDrop"/>
         <EmbedPreview/>
-        <template #pane>
-            <IllustDetailPane tab-scope="book-detail" @close="paneState.visible.value = false"/>
-        </template>
-    </PaneLayout>
+    </PageBody>
 </template>

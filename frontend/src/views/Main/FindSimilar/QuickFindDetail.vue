@@ -2,7 +2,7 @@
 import { Button } from "@/components/universal"
 import { ElementPopupMenu } from "@/components/interaction"
 import { BrowserTeleport } from "@/components/logical"
-import { PaneLayout } from "@/components/layout"
+import { PageBody } from "@/components/layout"
 import { IllustImageDataset } from "@/components-module/data"
 import { IllustDetailPane } from "@/components-module/common"
 import { EmbedPreview } from "@/components-module/preview"
@@ -20,8 +20,6 @@ const {
 } = useQuickFindContext()
 
 const ellipsisMenuItems = () => <MenuItem<undefined>[]>[
-    {type: "checkbox", label: "在侧边栏预览", checked: paneState.visible.value, click: () => paneState.visible.value = !paneState.visible.value},
-    {type: "separator"},
     {type: "radio", checked: viewMode.value === "row", label: "列表模式", click: () => viewMode.value = "row"},
     {type: "radio", checked: viewMode.value === "grid", label: "网格模式", click: () => viewMode.value = "grid"},
     {type: "separator"},
@@ -78,7 +76,11 @@ const menu = useDynamicPopupMenu<CommonIllust>((illust, { alt }) => [
         </ElementPopupMenu>
     </BrowserTeleport>
 
-    <PaneLayout scope-name="illust" :show-pane="paneState.visible.value">
+    <BrowserTeleport to="panel">
+        <IllustDetailPane tab-scope="find-similar"/>
+    </BrowserTeleport>
+
+    <PageBody>
         <IllustImageDataset :data="data" :state="state" :query-instance="listview.proxy" partition-header
                             :view-mode="viewMode" :fit-type="fitType" :column-num="columnNum" draggable
                             :selected="selected" :selected-index="selectedIndex" :last-selected="lastSelected" :selected-count-badge="!paneState.visible.value"
@@ -87,8 +89,5 @@ const menu = useDynamicPopupMenu<CommonIllust>((illust, { alt }) => [
                             @enter="operators.openDetailByEnter" @space="operators.openPreviewBySpace"
                             @drop="operators.dataDrop"/>
         <EmbedPreview/>
-        <template #pane>
-            <IllustDetailPane tab-scope="find-similar" @close="paneState.visible.value = false"/>
-        </template>
-    </PaneLayout>
+    </PageBody>
 </template>

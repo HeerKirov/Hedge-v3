@@ -6,7 +6,10 @@ import { installStackedView, StackedView } from "@/components-module/stackedview
 import { ServerStatScreen } from "@/components-module/common"
 import { installBrowserView } from "@/modules/browser"
 import { installHomepageState } from "@/services/main/homepage"
+import { installImportService } from "@/services/main/import"
+import { installPanelState } from "@/services/base/panel-state"
 import { installGesture } from "@/modules/gesture"
+import ImportDialog from "./Import/ImportDialog.vue"
 import MainRootView from "./MainRootView.vue"
 import routes from "./routes"
 
@@ -17,6 +20,8 @@ installDialogService()
 installCalloutService()
 installPreviewService()
 installHomepageState()
+installImportService()
+installPanelState()
 
 </script>
 
@@ -27,4 +32,5 @@ installHomepageState()
     <GlobalCallout/>
     <GlobalPreview/>
     <ServerStatScreen/>
+    <ImportDialog/>
 </template>

@@ -2,7 +2,7 @@
 import { useCurrentTab } from "@/modules/browser"
 
 defineProps<{
-    to: "top-bar" | "side-bar"
+    to: "top-bar" | "panel" | "entity-panel"
 }>()
 
 const { activePage, activeTab } = useCurrentTab()!

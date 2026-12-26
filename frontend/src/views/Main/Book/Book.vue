@@ -3,7 +3,7 @@ import { computed } from "vue"
 import { Button, Separator } from "@/components/universal"
 import { ElementPopupMenu } from "@/components/interaction"
 import { VirtualGridView } from "@/components/data"
-import { PaneLayout } from "@/components/layout"
+import { PageBody } from "@/components/layout"
 import { BrowserTeleport } from "@/components/logical"
 import { BookCard } from "@/components-business/element"
 import { DataRouter, ColumnNumButton, SearchBox } from "@/components-business/top-bar"
@@ -18,15 +18,12 @@ const {
     listviewController: { columnNum },
     querySchema,
     operators,
-    selector,
-    paneState
+    selector
 } = installBookContext()
 
 const { creatingBook } = useDialogService()
 
 const ellipsisMenuItems = () => <MenuItem<undefined>[]>[
-    {type: "checkbox", label: "在侧边栏预览", checked: paneState.visible.value, click: () => paneState.visible.value = !paneState.visible.value},
-    {type: "separator"},
     {type: "normal", label: "新建画集", click: creatingBook.createBook}
 ]
 
@@ -55,7 +52,11 @@ const menu = useDynamicPopupMenu<Book>(book => [
         </ElementPopupMenu>
     </BrowserTeleport>
 
-    <PaneLayout scope-name="book" :show-pane="paneState.visible.value">
+    <BrowserTeleport to="panel">
+        <BookDetailPane/>
+    </BrowserTeleport>
+
+    <PageBody>
         <VirtualGridView :column-count="columnNum" :padding="{top: 1, bottom: 4, left: 4, right: 4}" :aspect-ratio="5 / 7"
                          @update:state="setState" :metrics="data.metrics" :state="state">
             <div v-for="item in data.items" :key="item.id" :class="$style.item">
@@ -67,11 +68,7 @@ const menu = useDynamicPopupMenu<Book>(book => [
             </div>
         </VirtualGridView>
         <LoadingScreen/>
-
-        <template #pane>
-            <BookDetailPane @close="paneState.visible.value = false"/>
-        </template>
-    </PaneLayout>
+    </PageBody>
 </template>
 
 <style module lang="sass">

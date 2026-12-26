@@ -7,14 +7,18 @@ import { useAppEnv } from "@/functions/app"
 
 const { platform } = useAppEnv()
 
+defineProps<{
+    embedded?: boolean
+}>()
+
 const { paneState, form, setTitle, setContent, submit, toggleCompleted, togglePinned, deleteItem } = useNoteDetailContext()
 
 </script>
 
 <template>
-    <BottomLayout class="fixed">
+    <BottomLayout :class="embedded ? $style.embedded : 'fixed'">
         <template #top>
-            <MiddleLayout :class="['p-1', 'app-region', platform === 'darwin' ? $style['darwin-margin'] : null]">
+            <MiddleLayout :class="['p-1', embedded ? null : 'app-region', !embedded && platform === 'darwin' ? $style['darwin-margin'] : null]">
                 <template #left>
                     <Button square icon="arrow-left" @click="paneState.closeView"/>
                 </template>
@@ -25,14 +29,16 @@ const { paneState, form, setTitle, setContent, submit, toggleCompleted, togglePi
         </template>
 
         <template #gap>
-            <Block :class="$style.block">
-                <div :class="$style.title">
-                    <Button v-if="!form.pinned" round square :mode="form.completed ? 'light' : undefined" :type="form.completed ? 'primary' : 'secondary'" icon="check" @click="toggleCompleted"/>
-                    <Input tabindex="1" size="large" auto-focus :value="form.title" update-on-input @update:value="setTitle" @enter="submit" @change="submit"/>
-                    <Button square :type="form.pinned ? 'primary' : 'secondary'" icon="lock" @click="togglePinned"/>
-                </div>
-                <Input :class="$style.content" tabindex="2" type="textarea" :value="form.content" update-on-input @update:value="setContent" @change="submit"/>
-            </Block>
+            <div :class="$style.gap">
+                <Block :class="$style.block">
+                    <div :class="$style.title">
+                        <Button v-if="!form.pinned" round square :mode="form.completed ? 'light' : undefined" :type="form.completed ? 'primary' : 'secondary'" icon="check" @click="toggleCompleted"/>
+                        <Input tabindex="1" size="large" auto-focus :value="form.title" update-on-input @update:value="setTitle" @enter="submit" @change="submit"/>
+                        <Button square :type="form.pinned ? 'primary' : 'secondary'" icon="lock" @click="togglePinned"/>
+                    </div>
+                    <Input :class="$style.content" tabindex="2" type="textarea" :value="form.content" update-on-input @update:value="setContent" @change="submit"/>
+                </Block>
+            </div>
         </template>
     </BottomLayout>
 </template>
@@ -42,14 +48,27 @@ const { paneState, form, setTitle, setContent, submit, toggleCompleted, togglePi
 @use "@/styles/base/size"
 @use "@/styles/base/color"
 
+.embedded
+    position: relative
+    width: 100%
+    height: 100%
+
 .darwin-margin
     $content-margin-size: math.div(size.$title-bar-height - size.$element-height-std, 2)
     padding-left: #{$content-margin-size + size.$macos-buttons-width}
 
+.gap
+    flex: 1 1 auto
+    min-height: 0
+    display: flex
+    flex-direction: column
+
 .block
     padding: size.$spacing-1
     margin: 0 size.$spacing-2 size.$spacing-2 size.$spacing-2
-    height: 100%
+    flex: 1 1 auto
+    min-height: 0
+    height: auto
     display: flex
     flex-direction: column
 

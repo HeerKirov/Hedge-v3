@@ -2,14 +2,12 @@
 import { computed } from "vue"
 import { DialogBox } from "@/components/interaction"
 import { numbers } from "@/utils/primitives"
+import { useImportService } from "@/services/main/import"
 
-const props = defineProps<{
-    progress: {value: number, max: number}
-    progressing: boolean
-}>()
+const { progress, progressing } = useImportService()
 
 const progressingStyle = computed(() => ({
-    'width': props.progress.max > 0 ? `${numbers.round2decimal(props.progress.value * 100 / props.progress.max)}%` : `50%`
+    'width': progress.value.max > 0 ? `${numbers.round2decimal(progress.value.value * 100 / progress.value.max)}%` : `50%`
 }))
 
 </script>

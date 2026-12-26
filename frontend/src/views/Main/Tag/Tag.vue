@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Button, Block, Separator } from "@/components/universal"
-import { PaneLayout, BasePane } from "@/components/layout"
+import { BasePane, PageBody } from "@/components/layout"
+import { usePanelState } from "@/services/base/panel-state"
+import { watch } from "vue"
 import { BrowserTeleport } from "@/components/logical"
 import { SearchBox, SearchResultInfo, LockOnButton } from "@/components-business/top-bar"
 import { TagTree } from "@/components-module/data"
@@ -25,6 +27,11 @@ const onCreate = (parent: number | null, ordinal: number) => operators.createByO
 
 const onDelete = (tag: TagTreeNode) => operators.deleteItem(tag.id)
 
+const panel = usePanelState()
+watch(() => paneState.opened.value, opened => {
+    if(opened) panel.openPanel("detail")
+})
+
 </script>
 
 <template>
@@ -36,21 +43,22 @@ const onDelete = (tag: TagTreeNode) => operators.deleteItem(tag.id)
         <Button class="flex-item no-grow-shrink" icon="plus" square @click="paneState.openCreateView()"/>
     </BrowserTeleport>
 
-    <PaneLayout scope-name="tag" :show-pane="paneState.opened.value">
-        <template #pane>
-            <BasePane @close="paneState.closeView()">
-                <TagCreatePane v-if="paneState.mode.value === 'create'"/>
-                <TagDetailPane v-else-if="paneState.mode.value === 'detail'"/>
-            </BasePane>
-        </template>
+    <BrowserTeleport to="panel">
+        <BasePane :show-close-button="false">
+            <TagCreatePane v-if="paneState.mode.value === 'create'"/>
+            <TagDetailPane v-else-if="paneState.mode.value === 'detail'"/>
+            <p v-else class="has-text-centered secondary-text mt-4"><i>选择一个标签以查看详情</i></p>
+        </BasePane>
+    </BrowserTeleport>
 
+    <PageBody>
         <div :class="$style.content">
             <TagTree v-if="data?.length || loading" ref="tagTreeRef" :tags="data" editable draggable :droppable="editableLockOn" @click="onClick" @move="onMove" @create="onCreate" @delete="onDelete"/>
             <Block v-else class="mt-2 p-2 has-text-centered">
                 <Button type="success" size="small" icon="plus" @click="paneState.openCreateView()">创建第一个标签</Button>
             </Block>
         </div>
-    </PaneLayout>
+    </PageBody>
 </template>
 
 <style module lang="sass">

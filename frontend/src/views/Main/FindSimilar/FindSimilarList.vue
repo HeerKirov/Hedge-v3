@@ -3,6 +3,7 @@ import { Button, Icon } from "@/components/universal"
 import { ElementPopupMenu } from "@/components/interaction"
 import { VirtualRowView } from "@/components/data"
 import { BrowserTeleport } from "@/components/logical"
+import { PageBody } from "@/components/layout"
 import { DataRouter } from "@/components-business/top-bar"
 import { useDialogService } from "@/components-module/dialog"
 import { MenuItem } from "@/modules/popup-menu"
@@ -31,15 +32,17 @@ const ellipsisMenu = () => <MenuItem<undefined>[]>[
         </ElementPopupMenu>
     </BrowserTeleport>
 
-    <div v-if="state !== null && state.total <= 0" class="h-100 has-text-centered">
-        <p class="secondary-text"><i>未发现任何查找结果</i></p>
-        <p class="mt-2 secondary-text">
-            <a @click="findSimilarTaskExplorer.create()"><Icon icon="plus"/>手动新建查找任务</a>
-            或
-            <a @click="findSimilarTaskExplorer.list()"><Icon icon="list"/>查看查找任务队列</a>
-        </p>
-    </div>
-    <VirtualRowView v-else :row-height="90" :padding="6" :buffer-size="8" :metrics="data.metrics" :state="state" @update:state="setState">
-        <FindSimilarListItem v-for="item in data.items" :key="item.id" :item="item" @click="openDetailView(item.id)"/>
-    </VirtualRowView>
+    <PageBody>
+        <div v-if="state !== null && state.total <= 0" class="h-100 has-text-centered">
+            <p class="secondary-text"><i>未发现任何查找结果</i></p>
+            <p class="mt-2 secondary-text">
+                <a @click="findSimilarTaskExplorer.create()"><Icon icon="plus"/>手动新建查找任务</a>
+                或
+                <a @click="findSimilarTaskExplorer.list()"><Icon icon="list"/>查看查找任务队列</a>
+            </p>
+        </div>
+        <VirtualRowView v-else :row-height="90" :padding="6" :buffer-size="8" :metrics="data.metrics" :state="state" @update:state="setState">
+            <FindSimilarListItem v-for="item in data.items" :key="item.id" :item="item" @click="openDetailView(item.id)"/>
+        </VirtualRowView>
+    </PageBody>
 </template>

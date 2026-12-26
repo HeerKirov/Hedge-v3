@@ -463,7 +463,7 @@ function useMenu(options: FolderTreeContextOptions, indexedData: Ref<{[key: numb
             {type: "normal", label: "在新标签页查看目录内容", click: openDetailInNewTab},
             {type: "normal", label: "在新窗口查看目录内容", click: openDetailInNewWindow},
             {type: "separator"},
-            {type: "normal", label: folder.pinned ? "取消固定到侧边栏" : "固定到侧边栏", click: togglePinned}
+            {type: "normal", label: folder.pinned ? "取消固定" : "固定", click: togglePinned}
         ] as const : [
             {type: "normal", label: "折叠全部节点", click: () => expandedState.setAllForChildren(folder.id, false)},
             {type: "normal", label: "展开全部节点", click: () => expandedState.setAllForChildren(folder.id, true)}

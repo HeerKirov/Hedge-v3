@@ -1,0 +1,106 @@
+<script setup lang="ts">
+import { computed, CSSProperties, onUnmounted, ref } from "vue"
+import { usePanelState } from "@/services/base/panel-state"
+import { PANEL_RAIL_WIDTH } from "./context"
+
+const panel = usePanelState()
+
+const areaRef = ref<HTMLElement>()
+
+const resizeAreaMouseDown = () => {
+    document.addEventListener("mousemove", mouseMove)
+    document.addEventListener("mouseup", mouseUp)
+}
+
+const mouseMove = (e: MouseEvent) => {
+    if(areaRef.value) {
+        const rect = areaRef.value.getBoundingClientRect()
+        const newWidth = rect.left + rect.width - PANEL_RAIL_WIDTH - e.pageX
+        panel.setWidth(newWidth)
+    }
+}
+
+const mouseUp = () => {
+    document.removeEventListener("mousemove", mouseMove)
+    document.removeEventListener("mouseup", mouseUp)
+}
+
+onUnmounted(() => {
+    document.removeEventListener("mousemove", mouseMove)
+    document.removeEventListener("mouseup", mouseUp)
+})
+
+const contentStyle = computed<CSSProperties>(() => ({
+    right: `${PANEL_RAIL_WIDTH + (panel.open.value ? panel.width.value : 0)}px`,
+}))
+
+const paneStyle = computed<CSSProperties>(() => ({
+    width: `${panel.width.value}px`,
+    right: `${PANEL_RAIL_WIDTH}px`,
+}))
+
+const resizeStyle = computed<CSSProperties>(() => ({
+    right: `${PANEL_RAIL_WIDTH + panel.width.value}px`,
+}))
+</script>
+
+<template>
+    <div ref="areaRef" :class="$style['panel-layout']">
+        <div :class="$style.content" :style="contentStyle">
+            <slot/>
+        </div>
+        <div v-show="panel.open.value" id="panel-pane" :class="$style.pane" :style="paneStyle">
+            <slot name="pane"/>
+        </div>
+        <div v-show="panel.open.value" :class="$style['resize-area']" :style="resizeStyle" @mousedown="resizeAreaMouseDown"/>
+        <div :class="$style.rail">
+            <slot name="rail"/>
+        </div>
+    </div>
+</template>
+
+<style module lang="sass">
+@use "@/styles/base/color"
+
+.panel-layout
+    position: relative
+    width: 100%
+    height: 100%
+
+    > .content
+        position: absolute
+        top: 0
+        bottom: 0
+        left: 0
+
+    > .pane
+        position: absolute
+        top: 0
+        bottom: 0
+        overflow: hidden
+        background-color: color.$light-mode-block-color
+        border-left: solid 1px color.$light-mode-border-color
+        @media (prefers-color-scheme: dark)
+            background-color: color.$dark-mode-block-color
+            border-left-color: color.$dark-mode-border-color
+
+    > .rail
+        position: absolute
+        top: 0
+        bottom: 0
+        right: 0
+        width: 40px
+        background-color: color.$light-mode-block-color
+        border-left: solid 1px color.$light-mode-border-color
+        @media (prefers-color-scheme: dark)
+            background-color: color.$dark-mode-block-color
+            border-left-color: color.$dark-mode-border-color
+
+    > .resize-area
+        position: absolute
+        top: 0
+        bottom: 0
+        width: 5px
+        transform: translateX(3px)
+        cursor: ew-resize
+</style>

@@ -32,11 +32,33 @@ interface DocumentPrimaryItem {
     component(): Promise<ComponentOptions>
 }
 
-export function useMarkdownDocument(options: MarkdownDocumentOptions): MarkdownDocument {
+export function useMarkdownDocument(options: MarkdownDocumentOptions & {local?: boolean}): MarkdownDocument {
+    const innerMenuSelected = ref<string>(options.default)
+    const title = ref<string | null>(null)
+    const component = shallowRef<ComponentOptions | null>(null)
+    const docMappingCache = arrays.toTupleMap(options.documents.flatMap(it => it.documents), doc => [doc.id, doc])
+
+    const loadDocument = async (location: string) => {
+        const doc = docMappingCache[location] ?? docMappingCache[options.default]
+        if(doc === undefined) return
+        component.value = (await doc.component()).default
+        title.value = doc.title
+        innerMenuSelected.value = doc.id
+    }
+
+    if(options.local) {
+        const menuSelected = computed({
+            get: () => innerMenuSelected.value,
+            set(selected) {
+                if(selected !== undefined) loadDocument(selected).finally()
+            }
+        })
+        loadDocument(options.default).finally()
+        return {menuSelected, component, title, menuItems: options.documents}
+    }
+
     const route = useRoute()
     const router = useRouter()
-
-    const innerMenuSelected = ref<string>()
 
     const menuSelected = computed({
         get: () => innerMenuSelected.value,
@@ -47,12 +69,6 @@ export function useMarkdownDocument(options: MarkdownDocumentOptions): MarkdownD
         }
     })
 
-    const title = ref<string | null>(null)
-
-    const component = shallowRef<ComponentOptions | null>(null)
-
-    const docMappingCache = arrays.toTupleMap(options.documents.flatMap(it => it.documents), doc => [doc.id, doc])
-
     watch(() => route.query["md"], async query => {
         if(query === null || query === undefined) {
             router.replace({name: options.routeName, query: {md: options.default}}).finally()
@@ -60,10 +76,7 @@ export function useMarkdownDocument(options: MarkdownDocumentOptions): MarkdownD
         }
 
         const location = typeof query === "string" ? query : query[0]!
-        const doc = docMappingCache[location]
-        component.value = (await doc.component()).default
-        title.value = doc.title
-        innerMenuSelected.value = location
+        await loadDocument(location)
     }, {immediate: true})
 
     return {menuSelected, component, title, menuItems: options.documents}

@@ -2,7 +2,7 @@
 import { Button, Separator } from "@/components/universal"
 import { ElementPopupMenu } from "@/components/interaction"
 import { BrowserTeleport } from "@/components/logical"
-import { PaneLayout } from "@/components/layout"
+import { PageBody } from "@/components/layout"
 import { DataRouter, FitTypeButton, ColumnNumButton, LockOnButton } from "@/components-business/top-bar"
 import { IllustImageDataset } from "@/components-module/data"
 import { IllustDetailPane } from "@/components-module/common"
@@ -21,8 +21,6 @@ const {
 } = useFolderDetailPanel()
 
 const ellipsisMenuItems = () => <MenuItem<undefined>[]>[
-    {type: "checkbox", label: "在侧边栏预览", checked: paneState.visible.value, click: () => paneState.visible.value = !paneState.visible.value},
-    {type: "separator"},
     {type: "checkbox", label: "解除编辑锁定", checked: editableLockOn.value, click: () => editableLockOn.value = !editableLockOn.value},
     {type: "separator"},
     {type: "radio", checked: viewMode.value === "row", label: "列表模式", click: () => viewMode.value = "row"},
@@ -71,7 +69,11 @@ const menu = useDynamicPopupMenu<FolderImage>((folderImage, { alt }) => [
         </ElementPopupMenu>
     </BrowserTeleport>
 
-    <PaneLayout scope-name="illust" :show-pane="paneState.visible.value">
+    <BrowserTeleport to="panel">
+        <IllustDetailPane tab-scope="folder-detail"/>
+    </BrowserTeleport>
+
+    <PageBody>
         <IllustImageDataset :data="paginationData" :state="state" :query-instance="listview.proxy"
                             :view-mode="viewMode" :fit-type="fitType" :column-num="columnNum" draggable :droppable="editableLockOn"
                             :selected="selected" :selected-index="selectedIndex" :last-selected="lastSelected" :selected-count-badge="!paneState.visible.value"
@@ -79,8 +81,5 @@ const menu = useDynamicPopupMenu<FolderImage>((folderImage, { alt }) => [
                             @dblclick="operators.openDetailByClick" @enter="operators.openDetailByEnter" @space="operators.openPreviewBySpace"
                             @drop="operators.dataDrop"/>
         <EmbedPreview/>
-        <template #pane>
-            <IllustDetailPane tab-scope="folder-detail" @close="paneState.visible.value = false"/>
-        </template>
-    </PaneLayout>
+    </PageBody>
 </template>

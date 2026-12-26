@@ -16,7 +16,7 @@ defineProps<{
         <div :class="{[$style['main-content']]: true, [$style.collapsed]: collapsed}">
             <slot/>
         </div>
-        <TopBar :class="{[$style['top-bar']]: true, [$style.collapsed]: collapsed}" :show-side-collapse-button="false" :is-side-open="false" :isEmbed>
+        <TopBar :class="{[$style['top-bar']]: true, [$style.collapsed]: collapsed}" :isEmbed>
             <slot name="top-bar"/>
         </TopBar>
     </div>

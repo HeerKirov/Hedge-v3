@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { Menu, MenuItem, MenuScope } from "@/components/interaction"
-import { SideLayout, TopBarLayout, Container, SideBar, MiddleLayout } from "@/components/layout"
+import { Container } from "@/components/layout"
 import { useMarkdownDocument } from "@/services/base/side-nav-md"
+import { isBrowserEnvironment } from "@/modules/browser"
 
-const { menuSelected, component, title, menuItems } = useMarkdownDocument({
+const inBrowser = isBrowserEnvironment()
+
+const { menuSelected, component, menuItems } = useMarkdownDocument({
     routeName: "Guide",
     documentDir: "./markdown",
     default: "quickstart",
+    local: inBrowser,
     documents: [
         {scopeName: "introduction", label: "简介", documents: [
             {id: "quickstart", title: "入门", icon: "flag", component: () => import("./markdown/quickstart.md")},
@@ -29,38 +33,57 @@ const { menuSelected, component, title, menuItems } = useMarkdownDocument({
     ]
 })
 
+const onMarkdownClick = (e: MouseEvent) => {
+    const anchor = (e.target as HTMLElement | null)?.closest("a")
+    const href = anchor?.getAttribute("href")
+    if(href?.startsWith("#/guide?md=")) {
+        e.preventDefault()
+        menuSelected.value = href.substring("#/guide?md=".length)
+    }
+}
 </script>
 
 <template>
-    <SideLayout class="is-full-view">
-        <template #default>
-            <TopBarLayout>
-                <template #top-bar>
-                    <MiddleLayout class="is-font-size-large">
-                        {{ title }}
-                    </MiddleLayout>
-                </template>
-                <Container v-if="component !== null" :key="component.__name" class="pt-4">
-                    <component :is="component" :class="$style.markdown"/>
-                </Container>
-            </TopBarLayout>
-        </template>
-        <template #side>
-            <SideBar>
-                <Menu v-model:selected="menuSelected">
-                    <MenuScope v-for="scope in menuItems" :key="scope.scopeName" :id="scope.scopeName" :label="scope.label">
-                        <MenuItem v-for="document in scope.documents" :key="document.id" :id="document.id" :label="document.title" :icon="document.icon"/>
-                    </MenuScope>
-                </Menu>
-            </SideBar>
-        </template>
-    </SideLayout>
+    <div :class="$style.root">
+        <div :class="$style.nav">
+            <Menu v-model:selected="menuSelected">
+                <MenuScope v-for="scope in menuItems" :key="scope.scopeName" :id="scope.scopeName" :label="scope.label">
+                    <MenuItem v-for="document in scope.documents" :key="document.id" :id="document.id" :label="document.title" :icon="document.icon"/>
+                </MenuScope>
+            </Menu>
+        </div>
+        <Container v-if="component !== null" :key="component.__name" :class="$style.content" @click="onMarkdownClick">
+            <component :is="component" :class="$style.markdown"/>
+        </Container>
+    </div>
 </template>
 
 <style module lang="sass">
 @use "sass:color" as sass-color
 @use "@/styles/base/size"
 @use "@/styles/base/color"
+
+.root
+    display: flex
+    width: 100%
+    height: 100%
+
+.nav
+    width: 200px
+    flex: 0 0 auto
+    overflow-y: auto
+    padding: size.$spacing-2
+    border-right: solid 1px color.$light-mode-border-color
+    background-color: color.$light-mode-block-color
+    @media (prefers-color-scheme: dark)
+        border-right-color: color.$dark-mode-border-color
+        background-color: color.$dark-mode-block-color
+
+.content
+    flex: 1 1 auto
+    min-width: 0
+    overflow: auto
+    padding-top: size.$spacing-4
 
 .markdown
     -webkit-user-select: text

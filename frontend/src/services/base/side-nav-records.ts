@@ -1,23 +1,53 @@
 import { reactive, Ref, toRaw, watch } from "vue"
 import { MenuBadge } from "@/components/interaction"
+import { AUTHOR_TYPE_ICONS, TOPIC_TYPE_ICONS } from "@/constants/entity"
+import { AuthorType } from "@/functions/http-client/api/author"
+import { TopicType } from "@/functions/http-client/api/topic"
 import { useTabRoute } from "@/modules/browser"
 import { installation } from "@/utils/reactivity"
 import { mapAnyPathToString } from "@/utils/router"
 
+const ROUTE_HISTORY_ICONS: {[routeName: string]: string} = {
+    PartitionDetail: "calendar-alt",
+    BookDetail: "clone",
+    FolderDetail: "folder",
+}
+
+function iconFromRecord(routeName: string, rc: unknown): string | undefined {
+    if(rc !== null && typeof rc === "object" && "type" in rc) {
+        const type = (rc as {type: unknown}).type
+        if(routeName === "AuthorDetail" && typeof type === "string" && type in AUTHOR_TYPE_ICONS) {
+            return AUTHOR_TYPE_ICONS[type as AuthorType]
+        }
+        if(routeName === "TopicDetail" && typeof type === "string" && type in TOPIC_TYPE_ICONS) {
+            return TOPIC_TYPE_ICONS[type as TopicType]
+        }
+    }
+    return ROUTE_HISTORY_ICONS[routeName]
+}
+
+export interface NavigationRecord {
+    id: string
+    path: unknown
+    label: string
+    badge: MenuBadge
+    icon?: string
+}
+
 export interface NavigationRecords {
-    records: Readonly<{[routeName: string]: {id: string, path: unknown, label: string, badge: MenuBadge}[]}>
+    records: Readonly<{[routeName: string]: NavigationRecord[]}>
     excludes: {[routeName: string]: string[]}
-    setRecord(options: {routeName: string, id: string, path: unknown, label: string, badge?: MenuBadge}): void
+    setRecord(options: {routeName: string, id: string, path: unknown, label: string, badge?: MenuBadge, icon?: string}): void
     clearRecord(routeName: string): void
 }
 
-export const [installNavigationRecords, useNavigationRecords] = installation(function (maxHistory: number = 5): NavigationRecords {
-    const histories = reactive<{[routeName: string]: {id: string, path: unknown, label: string, badge: MenuBadge}[]}>({})
-    const historiesBySort = <{[routeName: string]: {id: string, path: unknown, label: string, badge: MenuBadge}[]}>{}
+export const [installNavigationRecords, useNavigationRecords] = installation(function (maxHistory: number = 12): NavigationRecords {
+    const histories = reactive<{[routeName: string]: NavigationRecord[]}>({})
+    const historiesBySort = <{[routeName: string]: NavigationRecord[]}>{}
     const excludes = reactive<{[routeName: string]: string[]}>({})
 
-    const setRecord = (options: {routeName: string, id: string, path: unknown, label: string, badge?: MenuBadge}) => {
-        const { routeName, id, path, label, badge } = options
+    const setRecord = (options: {routeName: string, id: string, path: unknown, label: string, badge?: MenuBadge, icon?: string}) => {
+        const { routeName, id, path, label, badge, icon } = options
 
         if(excludes[routeName]?.includes(id)) return
 
@@ -28,6 +58,8 @@ export const [installNavigationRecords, useNavigationRecords] = installation(fun
         for(const item of history) {
             if(item.id === id) {
                 item.label = label
+                item.badge = badge
+                item.icon = icon
                 const idx = historyBySort.indexOf(toRaw(item)) //查询时注意脱壳，history里的是代理对象
                 if(idx >= 1) {
                     historyBySort.splice(idx, 1)
@@ -45,7 +77,7 @@ export const [installNavigationRecords, useNavigationRecords] = installation(fun
             history.splice(idx, 1)
         }
 
-        const newItem = {id, path, label, badge}
+        const newItem = {id, path, label, badge, icon}
         history.splice(0, 0, newItem)
         historyBySort.splice(0, 0, newItem)
     }
@@ -75,13 +107,14 @@ export function useNavigationItem(recordChanged: Ref<string | {label: string, ba
     const router = useTabRoute()
     const { setRecord } = useNavigationRecords()
 
-    function getRecordFromChanged(rc: string | {label: string, badge?: MenuBadge} | {name: string, badge?: MenuBadge} | {title: string, badge?: MenuBadge} | {id: number, badge?: MenuBadge} | null | undefined): {label: string, badge: MenuBadge} | undefined {
+    function getRecordFromChanged(rc: string | {label: string, badge?: MenuBadge} | {name: string, badge?: MenuBadge} | {title: string, badge?: MenuBadge} | {id: number, badge?: MenuBadge} | null | undefined): {label: string, badge: MenuBadge, icon?: string} | undefined {
         if(rc !== null && rc !== undefined) {
+            const icon = iconFromRecord(router.route.value.routeName, rc)
             if(typeof rc === "string") {
-                return {label: rc, badge: undefined}
+                return {label: rc, badge: undefined, icon}
             }else if(typeof rc === "object") {
                 const label = (rc as {name: string}).name || (rc as {title: string}).title || (rc as {label: string}).label || (rc as {id: number}).id.toString()
-                return {label, badge: rc.badge}
+                return {label, badge: rc.badge, icon}
             }
         }
         return undefined

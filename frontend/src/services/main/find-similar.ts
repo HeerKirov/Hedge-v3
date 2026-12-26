@@ -18,7 +18,7 @@ import { useMessageBox } from "@/modules/message-box"
 import { useListViewContext } from "@/services/base/list-view-context"
 import { IllustViewController, useIllustViewController } from "@/services/base/view-controller"
 import { SelectedState, useSelectedState } from "@/services/base/selected-state"
-import { useSelectedPaneState } from "@/services/base/selected-pane-state"
+import { useWindowDetailPaneState } from "@/services/base/panel-state"
 import { installIllustListviewContext, useImageDatasetOperators } from "@/services/common/illust"
 import { useSettingSite } from "@/services/setting"
 import { installation, toRef } from "@/utils/reactivity"
@@ -99,7 +99,7 @@ export function useQuickFindContext() {
     const path = usePath<number>()
     const listview = useQuickFindListView(path)
     const selector = useSelectedState({queryListview: listview.listview, keyOf: item => item.id})
-    const paneState = useSelectedPaneState("illust")
+    const paneState = useWindowDetailPaneState()
     const listviewController = useIllustViewController()
     const operators = useImageDatasetOperators({listview: listview.listview, paginationData: listview.paginationData, listviewController, selector, embedPreview: "auto"})
     const selfOperators = useQuickFindOperators()

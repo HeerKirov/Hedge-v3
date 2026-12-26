@@ -11,7 +11,7 @@ import { QuerySchemaContext, useQuerySchema } from "@/services/base/query-schema
 import { IllustViewController, useIllustViewController } from "@/services/base/view-controller"
 import { useListViewContext } from "@/services/base/list-view-context"
 import { useSelectedState } from "@/services/base/selected-state"
-import { useSelectedPaneState } from "@/services/base/selected-pane-state"
+import { useWindowDetailPaneState } from "@/services/base/panel-state"
 import { installIllustListviewContext, useImageDatasetOperators, useLocateId } from "@/services/common/illust"
 import { useSettingSite } from "@/services/setting"
 import { useHomepageState } from "@/services/main/homepage"
@@ -291,7 +291,7 @@ export function useDetailIllustContext() {
 
     const listview = useListView(querySchema)
     const selector = useSelectedState({queryListview: listview.listview, keyOf: item => item.id})
-    const paneState = useSelectedPaneState("illust")
+    const paneState = useWindowDetailPaneState()
     const operators = useImageDatasetOperators({
         listview: listview.listview, paginationData: listview.paginationData,
         listviewController, selector, embedPreview: "auto",

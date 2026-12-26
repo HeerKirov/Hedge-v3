@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Button, Block, Separator } from "@/components/universal"
-import { PaneLayout, BasePane } from "@/components/layout"
+import { BasePane, PageBody } from "@/components/layout"
 import { BrowserTeleport } from "@/components/logical"
 import { ElementPopupMenu } from "@/components/interaction"
 import { SearchBox, SearchResultInfo, LockOnButton } from "@/components-business/top-bar"
@@ -10,7 +10,6 @@ import { installFolderContext } from "@/services/main/folder"
 import FolderListPane from "./FolderListPane.vue"
 
 const {
-    paneState,
     listview: { loading, data },
     selector: { selected, selectedIndex, lastSelected, update: updateSelect },
     editableLockOn,
@@ -19,8 +18,6 @@ const {
 } = installFolderContext()
 
 const ellipsisMenuItems = () => <MenuItem<undefined>[]>[
-    {type: "checkbox", label: "在侧边栏预览", checked: paneState.visible.value, click: () => paneState.visible.value = !paneState.visible.value},
-    {type: "separator"},
     {type: "checkbox", label: "解除编辑锁定", checked: editableLockOn.value, click: () => editableLockOn.value = !editableLockOn.value},
 ]
 
@@ -41,13 +38,13 @@ const onSearchBoxEnter = (nv: boolean) => {
         </ElementPopupMenu>
     </BrowserTeleport>
 
-    <PaneLayout scope-name="folder" :show-pane="paneState.visible.value">
-        <template #pane>
-            <BasePane @close="paneState.visible.value = false">
-                <FolderListPane/>
-            </BasePane>
-        </template>
+    <BrowserTeleport to="panel">
+        <BasePane :show-close-button="false">
+            <FolderListPane/>
+        </BasePane>
+    </BrowserTeleport>
 
+    <PageBody>
         <div :class="$style.root">
             <Block :class="$style['table-block']">
                 <FolderTable v-if="!loading && (data?.length || editPosition)" ref="folderTableRef" :folders="data" editable :droppable="editableLockOn" v-model:edit-position="editPosition"
@@ -57,7 +54,7 @@ const onSearchBoxEnter = (nv: boolean) => {
                 <Button v-else-if="!loading" size="small" type="success" icon="plus" @click="openCreatePosition">创建第一个节点或目录</Button>
             </Block>
         </div>
-    </PaneLayout>
+    </PageBody>
 </template>
 
 <style module lang="sass">

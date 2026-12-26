@@ -2,13 +2,9 @@
 import { BottomLayout, MiddleLayout } from "@/components/layout"
 import { Separator } from "@/components/universal"
 import { BackgroundTaskType } from "@/functions/http-client/api/homepage"
-import { useDataContext } from "./context"
+import { useHomepageState } from "@/services/main/homepage"
 
-const emit = defineEmits<{
-    (e: "close"): void
-}>()
-
-const { backgroundTasks } = useDataContext()
+const { backgroundTasks } = useHomepageState()
 
 const TASK_NAMES: Record<BackgroundTaskType, string> = {
     "FILE_ARCHIVE": "文件归档",
@@ -19,7 +15,6 @@ const TASK_NAMES: Record<BackgroundTaskType, string> = {
     "EXPORT_ILLUST_BOOK_RELATION": "集合的画集关系推导",
     "EXPORT_ILLUST_FOLDER_RELATION": "集合的目录关系推导",
 }
-
 </script>
 
 <template>
@@ -33,7 +28,7 @@ const TASK_NAMES: Record<BackgroundTaskType, string> = {
             <Separator direction="horizontal" :spacing="0"/>
         </template>
 
-        <div v-if="!backgroundTasks?.length" class="has-text-centered secondary-text">
+        <div v-if="!backgroundTasks?.length" class="has-text-centered secondary-text mt-4">
             <i>没有正在进行中的任务</i>
         </div>
         <template v-for="(task, i) in backgroundTasks" :key="task.type">
@@ -50,24 +45,12 @@ const TASK_NAMES: Record<BackgroundTaskType, string> = {
 </template>
 
 <style module lang="sass">
-@use "sass:color" as sass-color
 @use "@/styles/base/size"
 @use "@/styles/base/color"
 
 .task
     margin: size.$spacing-half size.$spacing-1
     padding: size.$spacing-1 size.$spacing-1 size.$spacing-half size.$spacing-1
-    border-radius: size.$radius-size-large
-
-    &:first-child
-        margin-top: size.$spacing-1
-    &:last-child
-        margin-bottom: size.$spacing-1
-
-    &:hover
-        background-color: rgba(45, 50, 55, 0.09)
-        @media (prefers-color-scheme: dark)
-            background-color: rgba(255, 255, 255, 0.09)
 
 .title
     padding: 0 size.$spacing-1
@@ -78,22 +61,6 @@ const TASK_NAMES: Record<BackgroundTaskType, string> = {
     border: 1px solid color.$light-mode-border-color
     border-radius: size.$radius-size-round
     vertical-align: 0
-
-    &::-webkit-progress-bar
-        background-color: color.$light-mode-background-color
-        border-radius: size.$radius-size-round
-
-    &::-webkit-progress-value
-        background-color: color.$light-mode-primary
-        border-radius: 5px
-
     @media (prefers-color-scheme: dark)
         border-color: color.$dark-mode-border-color
-
-        &::-webkit-progress-bar
-            background-color: color.$dark-mode-background-color
-
-        &::-webkit-progress-value
-            background-color: color.$dark-mode-primary
-
 </style>

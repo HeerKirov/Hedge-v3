@@ -10,7 +10,7 @@ import { useListViewContext } from "@/services/base/list-view-context"
 import { QuerySchemaContext, useQuerySchema } from "@/services/base/query-schema"
 import { useBookViewController, useIllustViewController } from "@/services/base/view-controller"
 import { useNavigationItem } from "@/services/base/side-nav-records"
-import { useSelectedPaneState } from "@/services/base/selected-pane-state"
+import { useWindowDetailPaneState } from "@/services/base/panel-state"
 import { useSelectedState, useSingleSelectedState } from "@/services/base/selected-state"
 import { installIllustListviewContext, useImageDatasetOperators } from "@/services/common/illust"
 import { translateQuerySchemaToString } from "@/utils/translation"
@@ -20,12 +20,11 @@ export const [installBookContext, useBookContext] = installation(function () {
     const listview = useListView(querySchema)
     const listviewController = useBookViewController()
     const selector = useSingleSelectedState({queryListview: listview.listview, keyOf: i => i.id})
-    const paneState = useSelectedPaneState("book")
     const operators = useOperators()
 
     useDocumentTitle(() => translateQuerySchemaToString(querySchema.schema.value), {asSuffix: true})
 
-    return {listview, querySchema, listviewController, selector, paneState, operators}
+    return {listview, querySchema, listviewController, selector, operators}
 })
 
 function useListView(querySchema: QuerySchemaContext) {
@@ -103,7 +102,7 @@ export function useBookDetailContext() {
     const target = useBookDetailTarget(path)
     const listview = useBookDetailListView(path)
     const selector = useSelectedState({queryListview: listview.listview, keyOf: item => item.id})
-    const paneState = useSelectedPaneState("illust")
+    const paneState = useWindowDetailPaneState()
     const listviewController = useIllustViewController()
     const operators = useImageDatasetOperators({
         listview: listview.listview, paginationData: listview.paginationData,

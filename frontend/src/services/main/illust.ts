@@ -14,7 +14,7 @@ import { MessageBoxManager, useMessageBox } from "@/modules/message-box"
 import { isBrowserEnvironment, useBrowserTabs, useDocumentTitle, useInitializer, usePath, useTabRoute } from "@/modules/browser"
 import { useListViewContext } from "@/services/base/list-view-context"
 import { useSelectedState } from "@/services/base/selected-state"
-import { useSelectedPaneState } from "@/services/base/selected-pane-state"
+import { useWindowDetailPaneState } from "@/services/base/panel-state"
 import { useIllustViewController } from "@/services/base/view-controller"
 import { QuerySchemaContext, useQuerySchema } from "@/services/base/query-schema"
 import { useSettingSite } from "@/services/setting"
@@ -29,7 +29,7 @@ export function useIllustContext() {
     const querySchema = useQuerySchema("ILLUST")
     const listview = useIllustListView(querySchema)
     const selector = useSelectedState({queryListview: listview.listview, keyOf: item => item.id})
-    const paneState = useSelectedPaneState("illust")
+    const paneState = useWindowDetailPaneState()
     const listviewController = useIllustViewController(toRef(listview.queryFilter, "type"))
     const operators = useImageDatasetOperators({
         listview: listview.listview, paginationData: listview.paginationData,
@@ -99,7 +99,7 @@ export function useCollectionContext() {
     const target = useCollectionTarget(path)
     const listview = useCollectionListView(path)
     const selector = useSelectedState({queryListview: listview.listview, keyOf: item => item.id})
-    const paneState = useSelectedPaneState("illust")
+    const paneState = useWindowDetailPaneState()
     const listviewController = useIllustViewController()
     const operators = useImageDatasetOperators({
         listview: listview.listview, paginationData: listview.paginationData,

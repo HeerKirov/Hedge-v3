@@ -4,7 +4,7 @@ import { TrashQueryFilter } from "@/functions/http-client/api/trash"
 import { useFetchEndpoint, usePostFetchHelper } from "@/functions/fetch"
 import { useListViewContext } from "@/services/base/list-view-context"
 import { SelectedState, useSelectedState } from "@/services/base/selected-state"
-import { useSelectedPaneState } from "@/services/base/selected-pane-state"
+import { useWindowDetailPaneState } from "@/services/base/panel-state"
 import { useTrashedImageViewController } from "@/services/base/view-controller"
 import { useMessageBox } from "@/modules/message-box"
 import { useToast } from "@/modules/toast"
@@ -13,7 +13,7 @@ import { installation } from "@/utils/reactivity"
 export const [installTrashContext, useTrashContext] = installation(function() {
     const listview = useListView()
     const selector = useSelectedState({queryListview: listview.listview, keyOf: item => item.id})
-    const paneState = useSelectedPaneState("trashed-image")
+    const paneState = useWindowDetailPaneState()
     const listviewController = useTrashedImageViewController()
     const operators = useOperators(selector)
 

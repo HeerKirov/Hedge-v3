@@ -24,7 +24,7 @@ const gotoIllustMenu = <MenuItem<undefined>[]>[
 </script>
 
 <template>
-    <BasePane @close="$emit('close')">
+    <BasePane :show-close-button="false">
         <template #top>
             <ThumbnailImage :file="relatedImages?.length ? relatedImages[0].filePath.thumbnail : null" :aspect="1"/>
             <p class="w-100 has-text-right">

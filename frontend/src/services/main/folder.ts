@@ -11,7 +11,7 @@ import { useMessageBox } from "@/modules/message-box"
 import { useBrowserTabs, useDocumentTitle, usePath, useTabRoute } from "@/modules/browser"
 import { useListViewContext } from "@/services/base/list-view-context"
 import { SelectedState, useSelectedState } from "@/services/base/selected-state"
-import { useSelectedPaneState } from "@/services/base/selected-pane-state"
+import { useWindowDetailPaneState } from "@/services/base/panel-state"
 import { useIllustViewController } from "@/services/base/view-controller"
 import { useNavigationItem } from "@/services/base/side-nav-records"
 import { installIllustListviewContext, useImageDatasetOperators } from "@/services/common/illust"
@@ -23,15 +23,13 @@ export const [installFolderContext, useFolderContext] = installation(function ()
 
     const selector = useFolderSelectedState(listview.data)
 
-    const paneState = useSelectedPaneState("folder")
-
     const operators = useOperators(listview.data, selector)
 
     const search = useFolderTableSearch(listview.data)
 
     const editableLockOn = useLocalStorage("folder/list/editable", false)
 
-    return {paneState, listview, selector, operators, search, editableLockOn}
+    return {listview, selector, operators, search, editableLockOn}
 })
 
 function useFolderListview() {
@@ -307,7 +305,7 @@ export function useFolderDetailPanel() {
 
     const listview = useListView(path)
     const selector = useSelectedState({queryListview: listview.listview, keyOf: item => item.id})
-    const paneState = useSelectedPaneState("illust")
+    const paneState = useWindowDetailPaneState()
     const listviewController = useIllustViewController()
     const operators = useImageDatasetOperators({
         listview: listview.listview, paginationData: listview.paginationData,

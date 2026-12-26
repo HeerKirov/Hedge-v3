@@ -2,7 +2,7 @@ import { mapResponse } from "@/functions/http-client"
 import { usePostFetchHelper } from "@/functions/fetch"
 import { useListViewContext } from "@/services/base/list-view-context"
 import { SelectedState, useSelectedState } from "@/services/base/selected-state"
-import { useSelectedPaneState } from "@/services/base/selected-pane-state"
+import { useWindowDetailPaneState } from "@/services/base/panel-state"
 import { useIllustViewController } from "@/services/base/view-controller"
 import { installIllustListviewContext, useImageDatasetOperators } from "@/services/common/illust"
 import { useSettingSite } from "@/services/setting"
@@ -12,7 +12,7 @@ import { TypeDefinition } from "@/modules/drag"
 export function useStagingPostContext() {
     const listview = useListView()
     const selector = useSelectedState({queryListview: listview.listview, keyOf: item => item.id})
-    const paneState = useSelectedPaneState("staging-post")
+    const paneState = useWindowDetailPaneState()
     const listviewController = useIllustViewController()
     const selfOperators = useOperators(selector)
     const operators = useImageDatasetOperators({

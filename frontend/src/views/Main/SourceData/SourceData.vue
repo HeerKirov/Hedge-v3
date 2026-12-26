@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from "vue"
+import { computed, watch } from "vue"
 import { Button, Separator } from "@/components/universal"
-import { PaneLayout } from "@/components/layout"
+import { PageBody } from "@/components/layout"
+import { usePanelState } from "@/services/base/panel-state"
 import { VirtualRowView } from "@/components/data"
 import { BrowserTeleport } from "@/components/logical"
 import { SearchBox, DataRouter } from "@/components-business/top-bar"
@@ -17,6 +18,11 @@ const { paneState, listview: { paginationData: { data, state, setState, navigate
 const resultWithKey = computed(() => data.value.items.map(item => ({item, key: `${item.sourceSite}-${item.sourceId}`, identity: {sourceSite: item.sourceSite, sourceId: item.sourceId}})))
 
 const { sourceDataEditor } = useDialogService()
+
+const panel = usePanelState()
+watch(() => paneState.opened.value, opened => {
+    if(opened) panel.openPanel("detail")
+})
 
 const popupMenu = usePopupMenu([
     {type: "normal", label: "查看详情", click: paneState.openDetailView},
@@ -36,11 +42,12 @@ const popupMenu = usePopupMenu([
         <Button class="flex-item no-grow-shrink" icon="plus" square @click="sourceDataEditor.create()"/>
     </BrowserTeleport>
 
-    <PaneLayout scope-name="source-data" :show-pane="paneState.opened.value">
-        <template #pane>
-            <SourceDataDetailPane v-if="paneState.mode.value === 'detail'" @close="paneState.closeView()"/>
-        </template>
+    <BrowserTeleport to="panel">
+        <SourceDataDetailPane v-if="paneState.mode.value === 'detail'"/>
+        <p v-else class="has-text-centered secondary-text mt-4"><i>选择一项来源数据以查看详情</i></p>
+    </BrowserTeleport>
 
+    <PageBody>
         <VirtualRowView :row-height="40" :padding="6" :metrics="data.metrics" :state="state" @update:state="setState">
             <SourceDataListItem v-for="i in resultWithKey" :key="i.key" :item="i.item"
                                 :selected="paneState.detailPath.value?.sourceId === i.identity.sourceId && paneState.detailPath.value?.sourceSite === i.identity.sourceSite"
@@ -49,5 +56,5 @@ const popupMenu = usePopupMenu([
         </VirtualRowView>
 
         <LoadingScreen/>
-    </PaneLayout>
+    </PageBody>
 </template>

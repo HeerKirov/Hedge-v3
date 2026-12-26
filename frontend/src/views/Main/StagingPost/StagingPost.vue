@@ -2,7 +2,7 @@
 import { Button } from "@/components/universal"
 import { ElementPopupMenu } from "@/components/interaction"
 import { BrowserTeleport } from "@/components/logical"
-import { PaneLayout } from "@/components/layout"
+import { PageBody } from "@/components/layout"
 import { DataRouter, FitTypeButton, ColumnNumButton } from "@/components-business/top-bar"
 import { StagingPostDataset } from "@/components-module/data"
 import { IllustDetailPane } from "@/components-module/common"
@@ -20,8 +20,6 @@ const {
 } = useStagingPostContext()
 
 const ellipsisMenuItems = () => <MenuItem<undefined>[]>[
-    {type: "checkbox", label: "在侧边栏预览", checked: paneState.visible.value, click: () => paneState.visible.value = !paneState.visible.value},
-    {type: "separator"},
     {type: "radio", checked: viewMode.value === "row", label: "列表模式", click: () => viewMode.value = "row"},
     {type: "radio", checked: viewMode.value === "grid", label: "网格模式", click: () => viewMode.value = "grid"},
     {type: "separator"},
@@ -60,7 +58,11 @@ const menu = useDynamicPopupMenu<StagingPostImage>((illust, { alt }) => [
         </ElementPopupMenu>
     </BrowserTeleport>
 
-    <PaneLayout scope-name="illust" :show-pane="paneState.visible.value">
+    <BrowserTeleport to="panel">
+        <IllustDetailPane tab-scope="illust"/>
+    </BrowserTeleport>
+
+    <PageBody>
         <div v-if="state !== null && state.total <= 0" class="h-100 has-text-centered">
             <p class="secondary-text"><i>暂存区为空</i></p>
         </div>
@@ -71,8 +73,5 @@ const menu = useDynamicPopupMenu<StagingPostImage>((illust, { alt }) => [
                             @dblclick="operators.openDetailByClick" @enter="operators.openDetailByEnter" @space="operators.openPreviewBySpace"
                             @drop="operators.dropToAdd"/>
         <EmbedPreview/>
-        <template #pane>
-            <IllustDetailPane tab-scope="illust" @close="paneState.visible.value = false"/>
-        </template>
-    </PaneLayout>
+    </PageBody>
 </template>

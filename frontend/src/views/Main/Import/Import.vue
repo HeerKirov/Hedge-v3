@@ -2,7 +2,7 @@
 import { Button, Separator } from "@/components/universal"
 import { ElementPopupMenu } from "@/components/interaction"
 import { BrowserTeleport } from "@/components/logical"
-import { PaneLayout } from "@/components/layout"
+import { PageBody } from "@/components/layout"
 import { DataRouter, FitTypeButton, ColumnNumButton, FileWatcher } from "@/components-business/top-bar"
 import { ImportDetailPane, LoadingScreen } from "@/components-module/common"
 import { ImportImageDataset } from "@/components-module/data"
@@ -10,12 +10,10 @@ import { EmbedPreview } from "@/components-module/preview"
 import { ImportRecord } from "@/functions/http-client/api/import"
 import { MenuItem, useDynamicPopupMenu } from "@/modules/popup-menu"
 import { installImportContext } from "@/services/main/import"
-import ImportDialog from "./ImportDialog.vue"
 import ImportEmpty from "./ImportEmpty.vue"
 
 const {
     paneState,
-    importService: { progress, progressing },
     watcher: { state, setState, paths },
     listview: { listview, paginationData },
     listviewController: { viewMode, fitType, columnNum },
@@ -24,8 +22,6 @@ const {
 } = installImportContext()
 
 const ellipsisMenuItems = () => <MenuItem<undefined>[]>[
-    {type: "checkbox", label: "在侧边栏预览", checked: paneState.visible.value, click: () => paneState.visible.value = !paneState.visible.value},
-    {type: "separator"},
     {type: "radio", checked: viewMode.value === "row", label: "列表模式", click: () => viewMode.value = "row"},
     {type: "radio", checked: viewMode.value === "grid", label: "网格模式", click: () => viewMode.value = "grid"},
     {type: "separator"},
@@ -71,19 +67,19 @@ const menu = useDynamicPopupMenu<ImportRecord>(importRecord => [
         </ElementPopupMenu>
     </BrowserTeleport>
 
-    <PaneLayout scope-name="import" :show-pane="paneState.visible.value">
+    <BrowserTeleport to="panel">
+        <ImportDetailPane/>
+    </BrowserTeleport>
+
+    <PageBody>
         <ImportEmpty v-if="!paginationData.status.value.loading && paginationData.data.value.metrics && paginationData.state.value?.total === 0" :class="$style.empty"/>
         <ImportImageDataset v-else :data="paginationData.data.value" :state="paginationData.state.value" :query-instance="listview.proxy" :view-mode="viewMode" :fit-type="fitType" :column-num="columnNum"
                             :selected="selected" :selected-index="selectedIndex" :last-selected="lastSelected" :selected-count-badge="!paneState.visible.value"
                             @update:state="paginationData.setState" @navigate="paginationData.navigateTo" @select="updateSelect" @contextmenu="menu.popup" @space="openImagePreview"/>
         <EmbedPreview/>
         <LoadingScreen :loading="paginationData.status.value.loading"/>
-        <template #pane>
-            <ImportDetailPane @close="paneState.visible.value = false"/>
-        </template>
-    </PaneLayout>
+    </PageBody>
 
-    <ImportDialog :progress="progress" :progressing="progressing"/>
 </template>
 
 <style module lang="sass">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Button, Separator } from "@/components/universal"
 import { BrowserTeleport } from "@/components/logical"
-import { PaneLayout } from "@/components/layout"
+import { PageBody } from "@/components/layout"
 import { EmbedPreview } from "@/components-module/preview"
 import { ColumnNumButton, FitTypeButton, LockOnButton } from "@/components-business/top-bar"
 import { installFindSimilarDetailPanel } from "@/services/main/find-similar"
@@ -29,20 +29,19 @@ const { data, viewMode, listviewController, operators: { complete } } = installF
         <Button class="flex-item no-grow-shrink" :type="data?.resolved ? 'success' : undefined" :mode="data?.resolved ? 'filled' : undefined" icon="check" @click="complete">完成</Button>
     </BrowserTeleport>
 
-    <template v-if="data !== null">
-        <PaneLayout scope-name="illust" :show-pane="viewMode === 'graph' || viewMode === 'grid'">
-            <div v-if="viewMode === 'graph' || viewMode === 'compare'" :class="viewMode === 'graph' ? $style['grid-mode'] : $style['compare-mode']">
-                <CompareTable v-if="viewMode === 'compare'"/>
-                <Separator :class="$style.separator" direction="horizontal" :spacing="0"/>
-                <GraphView/>
-            </div>
-            <GridList v-else/>
-            <EmbedPreview/>
-            <template #pane>
-                <DetailPane/>
-            </template>
-        </PaneLayout>
-    </template>
+    <BrowserTeleport to="panel">
+        <DetailPane/>
+    </BrowserTeleport>
+
+    <PageBody v-if="data !== null">
+        <div v-if="viewMode === 'graph' || viewMode === 'compare'" :class="viewMode === 'graph' ? $style['grid-mode'] : $style['compare-mode']">
+            <CompareTable v-if="viewMode === 'compare'"/>
+            <Separator :class="$style.separator" direction="horizontal" :spacing="0"/>
+            <GraphView/>
+        </div>
+        <GridList v-else/>
+        <EmbedPreview/>
+    </PageBody>
 </template>
 
 <style module lang="sass">

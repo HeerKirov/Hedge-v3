@@ -117,6 +117,21 @@ export default {
             routeName: "FolderDetail",
             defaultTitle: "目录详情",
             component: () => import("./Folder/FolderDetail.vue")
+        },
+        {
+            routeName: "Setting",
+            defaultTitle: "偏好设置",
+            component: () => import("@/views/Setting/Setting.vue")
+        },
+        {
+            routeName: "Guide",
+            defaultTitle: "向导",
+            component: () => import("@/views/Guide/Guide.vue")
+        },
+        {
+            routeName: "Note",
+            defaultTitle: "便签",
+            component: () => import("@/views/Note/Note.vue")
         }
     ],
     stackDefinitions: [

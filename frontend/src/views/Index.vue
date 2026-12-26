@@ -17,7 +17,7 @@ watch(state, async () => {
         //如果处于未登录的状态，跳转到login
         await router.push({name: "Login"})
     }else if(state.value === "READY") {
-        await router.push({name: "Main"})
+        await router.push({name: "Main", query: router.currentRoute.value.query})
     }
 }, {immediate: true})
 

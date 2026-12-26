@@ -13,7 +13,7 @@ import {
 } from "@/functions/fetch"
 import { useListViewContext } from "@/services/base/list-view-context"
 import { SelectedState, useSelectedState } from "@/services/base/selected-state"
-import { useSelectedPaneState } from "@/services/base/selected-pane-state"
+import { useWindowDetailPaneState } from "@/services/base/panel-state"
 import { ImportImageViewController, useImportImageViewController } from "@/services/base/view-controller"
 import { useSettingSite } from "@/services/setting"
 import { installEmbedPreviewService, usePreviewService } from "@/components-module/preview"
@@ -24,23 +24,7 @@ import { useDroppingFileListener } from "@/modules/drag"
 import { dialogManager } from "@/modules/dialog"
 import { installation } from "@/utils/reactivity"
 
-export const [installImportContext, useImportContext] = installation(function () {
-    const importService = useImportService()
-    const watcher = useImportFileWatcher()
-    const listview = useListView()
-    const selector = useSelectedState({queryListview: listview.listview, keyOf: item => item.id})
-    const paneState = useSelectedPaneState("import-image")
-    const listviewController = useImportImageViewController()
-    const operators = useOperators(listview.listview, listview.paginationData, listview.queryFilter, selector, listviewController, importService.addFiles)
-
-    useDroppingFileListener(importService.addFiles)
-    useSettingSite()
-    useDocumentTitle(() => operators.historyMode.value ? "导入历史" : "导入")
-
-    return {paneState, watcher, importService, listview, selector, listviewController, operators}
-})
-
-function useImportService() {
+export const [installImportService, useImportService] = installation(function () {
     const toast = useToast()
 
     const progress = ref({value: 0, max: 0})
@@ -71,10 +55,43 @@ function useImportService() {
         }
     }
 
-    return {progress, progressing, addFiles}
-}
+    const openDialog = async () => {
+        const files = await dialogManager.openDialog({
+            title: "选择文件",
+            filters: [
+                {
+                    name: "支持的文件格式(*.jpeg, *.jpg, *.png, *.gif, *.webp, *.mp4, *.webm, *.ogv)",
+                    extensions: ["jpeg", "jpe", "jpg", "png", "gif", "webp", "mp4", "webm", "ogv"]
+                }
+            ],
+            properties: ["openFile", "multiSelections", "createDirectory"]
+        })
 
-function useImportFileWatcher() {
+        if(files) {
+            addFiles(files)
+        }
+    }
+
+    return {progress, progressing, addFiles, openDialog}
+})
+
+export const [installImportContext, useImportContext] = installation(function () {
+    const importService = useImportService()
+    const watcher = useImportFileWatcher()
+    const listview = useListView()
+    const selector = useSelectedState({queryListview: listview.listview, keyOf: item => item.id})
+    const paneState = useWindowDetailPaneState()
+    const listviewController = useImportImageViewController()
+    const operators = useOperators(listview.listview, listview.paginationData, listview.queryFilter, selector, listviewController, importService.openDialog)
+
+    useDroppingFileListener(importService.addFiles)
+    useSettingSite()
+    useDocumentTitle(() => operators.historyMode.value ? "导入历史" : "导入")
+
+    return {paneState, watcher, importService, listview, selector, listviewController, operators}
+})
+
+export function useImportFileWatcher() {
     const state = ref<FileWatcherStatus>()
     const paths = ref<string[]>([])
 
@@ -121,7 +138,7 @@ function useListView() {
     })
 }
 
-function useOperators(listview: QueryListview<ImportRecord, number>, paginationData: PaginationDataView<ImportRecord>, queryFilter: Ref<ImportQueryFilter>, selector: SelectedState<number>, listviewController: ImportImageViewController, addFiles: (f: string[]) => void) {
+function useOperators(listview: QueryListview<ImportRecord, number>, paginationData: PaginationDataView<ImportRecord>, queryFilter: Ref<ImportQueryFilter>, selector: SelectedState<number>, listviewController: ImportImageViewController, openDialog: () => Promise<void>) {
     const toast = useToast()
     const message = useMessageBox()
     const router = useTabRoute()
@@ -156,23 +173,6 @@ function useOperators(listview: QueryListview<ImportRecord, number>, paginationD
             if(await message.showYesNoMessage("warn", `确定要删除${items.length}个记录吗？`, historyMode.value ? "历史记录将被彻底删除。" : "已被删除的记录短期内可在历史记录中查看。相关的图库项目不会被删除。")) {
                 await batchFetch({target: items, delete: !historyMode.value, deleteDeleted: historyMode.value})
             }
-        }
-    }
-
-    const openDialog = async () => {
-        const files = await dialogManager.openDialog({
-            title: "选择文件",
-            filters: [
-                {
-                    name: "支持的文件格式(*.jpeg, *.jpg, *.png, *.gif, *.webp, *.mp4, *.webm, *.ogv)",
-                    extensions: ["jpeg", "jpe", "jpg", "png", "gif", "webp", "mp4", "webm", "ogv"]
-                }
-            ],
-            properties: ["openFile", "multiSelections", "createDirectory"]
-        })
-
-        if(files) {
-            addFiles(files)
         }
     }
 

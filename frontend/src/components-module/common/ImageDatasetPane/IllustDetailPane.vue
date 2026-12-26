@@ -25,7 +25,7 @@ const { detail, selector: { selected, selectedIndex }, parent, openImagePreview 
 </script>
 
 <template>
-    <BasePane @close="$emit('close')">
+    <BasePane :show-close-button="false">
         <template #title>
             <p class="mt-2 ml-2">
                 <span v-if="selected.length > 1">已选择<b>{{selected.length}}</b>项</span>
