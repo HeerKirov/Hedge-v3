@@ -20,7 +20,7 @@ const emit = defineEmits<{
 const detailId = toRef(props, "detailId")
 const illustType = toRef(props, "type")
 
-const { data, openCollection, openAssociate, openAssociateInViewStack, openBook, openFolder } = useSideBarRelatedItems(detailId, illustType, props.scene, () => emit("backTab"))
+const { data, openCollection, openAssociate, openAssociateItem, openBook, openFolder } = useSideBarRelatedItems(detailId, illustType, props.scene, () => emit("backTab"))
 
 const { assetsUrl } = useAssets()
 
@@ -78,10 +78,10 @@ const folderPopupMenu = usePopupMenu<SimpleFolder>([
         <section v-if="data?.associates?.length" :class="$style.section">
             <div :class="$style['label-row']">
                 <h3 :class="$style.label">关联组</h3>
-                <a @click="openAssociate"><Icon icon="eye"/>查看全部项目</a>
+                <a v-if="openAssociate" @click="openAssociate"><Icon icon="eye"/>查看全部项目</a>
             </div>
             <div :class="$style.card">
-                <GridImages :images="data.associates.map(i => i.filePath.sample)" :column-num="3" clickable @click="(_, i) => openAssociateInViewStack(data!.associates, i)"/>
+                <GridImages :images="data.associates.map(i => i.filePath.sample)" :column-num="3" :clickable="!!openAssociateItem" @click="(_, i) => openAssociateItem?.(data!.associates, i)"/>
             </div>
         </section>
         <section v-if="data?.folders?.length" :class="$style.section">

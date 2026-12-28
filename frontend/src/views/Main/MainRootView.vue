@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed, watch } from "vue"
+import { watch } from "vue"
 import { TopBarLayout, PanelLayout } from "@/components/layout"
-import { useStackedView } from "@/components-module/stackedview"
 import { useActivateTabRoute, useBrowserTabStacks } from "@/modules/browser"
 import { installNavigationRecords } from "@/services/base/side-nav-records"
 import { getPagePanelSupport, usePanelState } from "@/services/base/panel-state"
@@ -12,10 +11,6 @@ import MainPanel from "./MainPanel.vue"
 import MainPanelRail from "./MainPanelRail.vue"
 
 const { tabStacks, activeIndex } = useBrowserTabStacks()
-
-const stackedView = useStackedView()
-
-const stackExists = computed(() => stackedView.current.value !== null)
 
 const navigationRecords = installNavigationRecords()
 const { data: pins } = useFetchReactive({
@@ -33,7 +28,7 @@ watch(() => route.route.value, current => {
 </script>
 
 <template>
-    <div :class="{'is-full-view': true, [$style.hidden]: stackExists}">
+    <div class="is-full-view">
         <TopBarLayout>
             <template #top-bar>
                 <MainTopBar/>
@@ -52,9 +47,3 @@ watch(() => route.route.value, current => {
         </TopBarLayout>
     </div>
 </template>
-
-<style module lang="sass">
-.hidden
-    visibility: hidden
-    transition: visibility 0.15s
-</style>

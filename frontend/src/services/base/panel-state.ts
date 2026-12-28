@@ -26,6 +26,7 @@ const DETAIL_ROUTES = new Set([
     "SourceData",
     "FindSimilarDetail",
     "QuickFindDetail",
+    "AssociateDetail",
 ])
 
 const ENTITY_ROUTES: Record<string, EntityPanelKind> = {

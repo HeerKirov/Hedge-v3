@@ -6,7 +6,6 @@ import { FilePath, PatchUnit, SourceDataPath } from "@/functions/http-client/api
 import { SimpleBook } from "@/functions/http-client/api/book"
 import { SimpleFolder } from "@/functions/http-client/api/folder"
 import { SourceEditStatus } from "@/functions/http-client/api/source-data"
-import { useStackedView } from "@/components-module/stackedview"
 import { installPreviewService, usePreviewService } from "@/components-module/preview"
 import { installInspectContext, useInspectContextNullable } from "@/components-module/inspect"
 import { useDialogService } from "@/components-module/dialog"
@@ -119,6 +118,86 @@ export function useCollectionContext() {
     useDocumentTitle(() => `集合${path.value}`)
 
     return {target, listview, selector, paneState, listviewController, operators, inspect}
+}
+
+export function useAssociateContext() {
+    const path = usePath<number>()
+    const listview = useAssociateListView(path)
+    const selector = useSelectedState({queryListview: listview.listview, keyOf: item => item.id})
+    const paneState = useWindowDetailPaneState()
+    const listviewController = useIllustViewController()
+    const preview = installPreviewService()
+    const inspect = installInspectContext({listview: listview.listview, paginationData: listview.paginationData, selector, preview})
+    const operators = useImageDatasetOperators({
+        listview: listview.listview, paginationData: listview.paginationData,
+        listviewController, selector, inspect, preview
+    })
+    const selfOperators = useAssociateOperators()
+
+    installIllustListviewContext({listview, selector, listviewController})
+
+    useSettingSite()
+
+    useDocumentTitle(() => "关联组")
+
+    const locateId = ref<number | null>(null)
+    useInitializer(params => {
+        if(params.locateId) locateId.value = params.locateId
+    })
+    watch(() => listview.paginationData.state.value?.total, async total => {
+        if(total && locateId.value !== null) {
+            const id = locateId.value
+            locateId.value = null
+            const index = await listview.listview.proxy.findByKey(id)
+            if(index !== undefined) {
+                selector.update([id], id)
+                listview.paginationData.navigateTo(index)
+            }
+        }
+    })
+
+    return {paneState, listview, selector, listviewController, operators: {...operators, ...selfOperators}, inspect}
+}
+
+function useAssociateListView(path: Ref<number>) {
+    const { data } = useFetchEndpoint({
+        path,
+        get: client => client.illust.associate.get,
+        eventFilter: c => event => {
+            if(event.eventType === "entity/illust/related-items/updated" && event.illustId === c.path) {
+                return true
+            }else if((event.eventType === "entity/illust/updated" || event.eventType === "entity/illust/deleted") && c.data?.some(i => i.id === event.illustId)) {
+                return true
+            }
+            return false
+        }
+    })
+
+    const listview = useListViewContext<Illust, number, Illust[] | null>({
+        request: () => async (offset, limit) => data.value !== null ? ({ok: true, status: 200, data: {total: data.value.length, result: data.value.slice(offset, offset + limit)}}) : ({ok: true, status: 200, data: {total: 0, result: []}}),
+        keyOf: item => item.id
+    })
+
+    watch(data, listview.listview.refresh)
+
+    return {...listview, data}
+}
+
+function useAssociateOperators() {
+    const router = useTabRoute()
+    const browserTabs = useBrowserTabs()
+    const fetch = useFetchHelper(client => client.illust.getSimple)
+
+    const openImageInPartition = async (currentImageId: number, at?: "NEW_TAB" | "NEW_WINDOW") => {
+        const res = await fetch(currentImageId)
+        if(res !== undefined) {
+            if(at === "NEW_TAB") browserTabs.newTab({routeName: "PartitionDetail", path: res.partitionTime, initializer: {locateId: currentImageId}})
+            else if(at === "NEW_WINDOW") browserTabs.newWindow({routeName: "PartitionDetail", path: res.partitionTime, initializer: {locateId: currentImageId}})
+            else router.routePush({routeName: "PartitionDetail", path: res.partitionTime, initializer: {locateId: currentImageId}})
+        }
+    }
+
+    return {openImageInPartition}
 }
 
 function useCollectionTarget(path: Ref<number>) {
@@ -584,10 +663,7 @@ export function useSideBarSourceData(path: Ref<number | null>, backTab: () => vo
 }
 
 function useRelatedOperators(path: Ref<number | null>) {
-    const dialog = useDialogService()
-    const viewStack = useStackedView()
-
-    const { openCollection, openBook, openFolder } = isBrowserEnvironment() ? (() => {
+    const { openCollection, openBook, openFolder, openAssociate, openAssociateItem } = isBrowserEnvironment() ? (() => {
         const browserTabs = useBrowserTabs()
         const router = useTabRoute()
         return {
@@ -617,23 +693,21 @@ function useRelatedOperators(path: Ref<number | null>) {
                 }else{
                     router.routePush({routeName: "FolderDetail", path: folder.id})
                 }
+            },
+            openAssociate: () => {
+                if(path.value !== null) {
+                    router.routePush({routeName: "AssociateDetail", path: path.value})
+                }
+            },
+            openAssociateItem: (associates: Illust[], index: number) => {
+                if(path.value !== null && associates[index] !== undefined) {
+                    router.routePush({routeName: "AssociateDetail", path: path.value, initializer: {locateId: associates[index].id}})
+                }
             }
         }
-    })() : {openCollection: undefined, openBook: undefined, openFolder: undefined}
+    })() : {openCollection: undefined, openBook: undefined, openFolder: undefined, openAssociate: undefined, openAssociateItem: undefined}
 
-    const openAssociate = () => {
-        if(path.value !== null) {
-            dialog.associateExplorer.openAssociateView(path.value)
-        }
-    }
-
-    const openAssociateInViewStack = (associates: Illust[], index?: number) => {
-        if(associates.length) {
-            viewStack.openImageView({imageIds: associates.map(i => i.id), focusIndex: index})
-        }
-    }
-
-    return {openCollection, openAssociate, openAssociateInViewStack, openBook, openFolder}
+    return {openCollection, openAssociate, openAssociateItem, openBook, openFolder}
 }
 
 function handleSourceUpdateError(e: IllustExceptions["image.sourceData.update"], source: SourceDataPath | null, message: MessageBoxManager): IllustExceptions["image.sourceData.update"] | void {

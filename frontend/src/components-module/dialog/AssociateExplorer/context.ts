@@ -1,5 +1,4 @@
-import { ref, Ref, watchEffect } from "vue"
-import { useStackedView } from "@/components-module/stackedview"
+import { ref, watchEffect } from "vue"
 import { useFetchEndpoint, useFetchHelper, usePostPathFetchHelper } from "@/functions/fetch"
 import { Illust, SimpleIllust } from "@/functions/http-client/api/illust"
 import { useDroppable } from "@/modules/drag"
@@ -15,17 +14,9 @@ export interface AssociateExplorer {
      * @param onSucceed
      */
     editAssociate(illustId: number, addIds?: number[], mode?: "append" | "override", onSucceed?: () => void): void
-    /**
-     * 打开关联组详情查看面板。
-     */
-    openAssociateView(illustId: number): void
 }
 
 export type AssociateExplorerProps = {
-    mode: "view"
-    illustId: number
-} | {
-    mode: "edit"
     illustId: number
     addIds: number[]
     addMode: "append" | "override"
@@ -37,35 +28,10 @@ export function useAssociateExplorer(push: Push): AssociateExplorer {
         editAssociate(illustId, addIds, addMode, onSucceed) {
             push({
                 type: "associateExplorer",
-                props: {mode: "edit", illustId, addIds: addIds ?? [], addMode: addMode ?? "append", onSucceed}
-            })
-        },
-        openAssociateView(illustId) {
-            push({
-                type: "associateExplorer",
-                props: {mode: "view", illustId}
+                props: {illustId, addIds: addIds ?? [], addMode: addMode ?? "append", onSucceed}
             })
         },
     }
-}
-
-export function useAssociateViewData(path: Ref<number>, close: () => void) {
-    const viewStack = useStackedView()
-    
-    const { data } = useFetchEndpoint({
-        path,
-        get: client => client.illust.associate.get,
-        eventFilter: c => event => event.eventType === "entity/illust/related-items/updated" && event.illustId === c.path
-    })
-
-    const openAssociateInNewView = (index?: number) => {
-        if(data.value?.length) {
-            close()
-            viewStack.openImageView({imageIds: data.value.map(i => i.id), focusIndex: index})
-        }
-    }
-    
-    return {data, openAssociateInNewView}
 }
 
 export function useAssociateEditorData(props: {id: number, addIds: number[], mode: "append" | "override" | "manualEdit"}, close: () => void) {

@@ -214,7 +214,7 @@ function useOperators(data: Ref<FindSimilarDetailResult | null>,
     const gridMode = shallowRef<"grid">("grid")
 
     const preview = installPreviewService()
-    const { dataDrop, modifyFavorite, addToStagingPost, openPreviewBySpace, openDetailByClick, openDetailByEnter } = useImageDatasetOperators({
+    const { dataDrop, modifyFavorite, addToStagingPost, openPreviewBySpace } = useImageDatasetOperators({
         listview, listviewController: {...listviewController, viewMode: gridMode}, selector, paginationData, preview,
         dataDrop: {dropInType: "illust", querySchema: ref(null), queryFilter: ref({type: "IMAGE", order: ["orderTime"]})}
     })
@@ -296,7 +296,7 @@ function useOperators(data: Ref<FindSimilarDetailResult | null>,
         else router.routePush({routeName: "PartitionDetail", path: partitionTime, initializer: {locateId: currentImageId}})
     }
 
-    return {allBooks, modifyFavorite, addToStagingPost, addToCollection, addToBook, markIgnored, cloneImage, deleteItem, complete, openPreviewBySpace, openDetailByEnter, openDetailByClick, openImageInPartition, dataDrop}
+    return {allBooks, modifyFavorite, addToStagingPost, addToCollection, addToBook, markIgnored, cloneImage, deleteItem, complete, openPreviewBySpace, openImageInPartition, dataDrop}
 }
 
 export function useGraphView({ menu }: {menu: (i: FindSimilarResultDetailImage) => void}) {

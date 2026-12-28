@@ -3,11 +3,10 @@ import { FindSimilarResultDetailImage } from "@/functions/http-client/api/find-s
 import { useFindSimilarDetailPanel, useGraphView } from "@/services/main/find-similar"
 import { useDynamicPopupMenu } from "@/modules/popup-menu"
 
-const { operators: { allBooks, modifyFavorite, addToStagingPost, addToCollection, addToBook, markIgnored, cloneImage, deleteItem, openImageInPartition, openDetailByClick, openPreviewBySpace } } = useFindSimilarDetailPanel()
+const { operators: { allBooks, modifyFavorite, addToStagingPost, addToCollection, addToBook, markIgnored, cloneImage, deleteItem, openImageInPartition, openPreviewBySpace } } = useFindSimilarDetailPanel()
 
 const { chartDom } = useGraphView({
     menu: useDynamicPopupMenu<FindSimilarResultDetailImage>(illust => [
-        {type: "normal", label: "打开", click: i => openDetailByClick(i.id)},
         {type: "normal", label: "预览", click: i => openPreviewBySpace(i)},
         {type: "separator"},
         {type: "normal", label: "暂存", click: i => addToStagingPost(i)},

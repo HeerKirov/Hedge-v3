@@ -29,6 +29,7 @@ export interface IpcClient {
     }
     window: {
         newWindow(url?: string): void
+        close(): void
         openSetting(): void
         openGuide(): void
         openNote(): void

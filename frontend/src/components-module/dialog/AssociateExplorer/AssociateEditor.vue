@@ -12,11 +12,12 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     (e: "close"): void
+    (e: "saved"): void
 }>()
 
 const { assetsUrl } = useAssets()
 
-const { images, dropEvents, remove, save } = useAssociateEditorData(props, () => emit("close"))
+const { images, dropEvents, remove, save } = useAssociateEditorData(props, () => emit("saved"))
 
 </script>
 

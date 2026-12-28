@@ -39,7 +39,7 @@ const ellipsisMenuItems = () => <MenuItem<undefined>[]>[
 
 const menu = useDynamicPopupMenu<BookImage>((bookImage, { alt }) => [
     {type: "normal", label: "打开", click: i => operators.openDetailByClick(i.id)},
-    {type: "normal", label: "在新窗口中打开", click: operators.openInNewWindow},
+    {type: "normal", label: "在单独窗口查看", click: operators.openInNewWindow},
     {type: "separator"},
     {type: "normal", label: "预览", click: operators.openPreviewBySpace},
     {type: "separator"},

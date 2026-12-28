@@ -19,6 +19,11 @@ export default {
             component: () => import("./Illust/CollectionDetail.vue")
         },
         {
+            routeName: "AssociateDetail",
+            defaultTitle: "关联组",
+            component: () => import("./Illust/AssociateDetail.vue")
+        },
+        {
             routeName: "Partition",
             defaultTitle: "时间分区",
             component: () => import("./Partition/Partition.vue")

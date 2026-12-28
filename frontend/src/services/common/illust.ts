@@ -1,9 +1,9 @@
 import { Ref, computed, ref, shallowRef, unref, watch } from "vue"
 import {
-    PaginationDataView, QueryListview, AllSlice, ListIndexSlice,
-    usePostFetchHelper, usePostPathFetchHelper, useFetchHelper, QueryInstance, createMappedQueryInstance
+    PaginationDataView, QueryListview,
+    usePostFetchHelper, usePostPathFetchHelper, useFetchHelper
 } from "@/functions/fetch"
-import { DraggingIllust, CommonIllust, Illust, IllustQueryFilter, BatchUpdateAction } from "@/functions/http-client/api/illust"
+import { DraggingIllust, CommonIllust, IllustQueryFilter, BatchUpdateAction } from "@/functions/http-client/api/illust"
 import { QueryRes } from "@/functions/http-client/api/util-query"
 import { Folder } from "@/functions/http-client/api/folder"
 import { Book } from "@/functions/http-client/api/book"
@@ -15,8 +15,8 @@ import { useToast } from "@/modules/toast"
 import { useMessageBox } from "@/modules/message-box"
 import { useBrowserTabs, useTabRoute } from "@/modules/browser"
 import { useDialogService } from "@/components-module/dialog"
-import { useStackedView } from "@/components-module/stackedview"
 import { PreviewService, usePreviewService } from "@/components-module/preview"
+import { openImagesInPreviewWindow } from "@/views/preview/open"
 import { InspectContext, useInspectContextNullable } from "@/components-module/inspect"
 import { ORGANIZE_MODE_TEXT } from "@/constants/enum"
 import { installation } from "@/utils/reactivity"
@@ -39,11 +39,6 @@ export interface ImageDatasetOperatorsOptions<T extends CommonIllust> {
      * 滚动视图导航器。
      */
     paginationData: PaginationDataView<T>
-    /**
-     * 创建切片视图时，使用此方法执行类型映射。当T的类型不满足覆盖Illust类型时，需要使用此方法，将数据映射到Illust类型上。
-     * @param instance
-     */
-    mapSlice?: (item: T) => Illust
     /**
      * 激活dataDrop操作，并提供更多参数。
      */
@@ -113,7 +108,7 @@ export interface ImageDatasetOperators<T extends CommonIllust> {
      */
     openCollectionDetail(illustId: number, at?: "newTab"): void
     /**
-     * 在新窗口打开此项目。
+     * 在单独窗口查看此项目。集合仍打开集合详情窗口。
      */
     openInNewWindow(illust: T): void
     /**
@@ -237,7 +232,6 @@ export function useImageDatasetOperators<T extends CommonIllust>(options: ImageD
     const browserTabs = useBrowserTabs()
     const router = useTabRoute()
     const dialog = useDialogService()
-    const stackedView = useStackedView()
     const inspect = options.inspect ?? useInspectContextNullable()
     const preview = options.preview ?? usePreviewService()
     const { listview, listviewController, paginationData, selector, dataDrop: dataDropOptions } = options
@@ -258,42 +252,6 @@ export function useImageDatasetOperators<T extends CommonIllust>(options: ImageD
         return selector.selected.value.includes(illust.id) ? selector.selected.value : [illust.id]
     }
 
-    const getSliceInstance = (): QueryInstance<Illust, number> => {
-        if(options.mapSlice) {
-            return createMappedQueryInstance(listview.instance.value, options.mapSlice)
-        }else{
-            return listview.instance.value as unknown as QueryInstance<Illust, number>
-        }
-    }
-
-    const openAll = (illustId: number) => {
-        listview.proxy.findByKey(illustId).then(currentIndex => {
-            if(currentIndex !== undefined) {
-                const slice: AllSlice<Illust, number> = {type: "ALL", focusIndex: currentIndex, instance: getSliceInstance()}
-                stackedView.openImageView(slice, illustId => {
-                    //回调：给出了目标id，回查data的此项，并找到此项现在的位置，导航到此位置
-                    listview.proxy.findByKey(illustId).then(index => {
-                        if(index !== undefined) {
-                            selector.update([illustId], illustId)
-                            paginationData.navigateTo(index)
-                        }
-                    })
-                })
-            }
-        })
-    }
-
-    const openList = async (selected: number[], currentIndex: number) => {
-        const indexList = (await Promise.all(selected.map(selectedId => listview.proxy.findByKey(selectedId)))).filter(index => index !== undefined) as number[]
-        const slice: ListIndexSlice<Illust, number> = {type: "LIST", indexes: indexList, focusIndex: currentIndex, instance: getSliceInstance()}
-        stackedView.openImageView(slice, illustId => {
-            //回调：给出了目标id，回查data的此项，并找到此项现在的位置，导航到此位置
-            listview.proxy.findByKey(illustId).then(index => {
-                if(index !== undefined) paginationData.navigateTo(index)
-            })
-        })
-    }
-
     const openDetailByClick = async (illustId: number, openCollection?: boolean) => {
         if(inspect?.active.value) {
             inspect.exit()
@@ -312,20 +270,6 @@ export function useImageDatasetOperators<T extends CommonIllust>(options: ImageD
         }
         if(inspect !== undefined) {
             await inspect.enter(illustId)
-            return
-        }
-        if(selector.selected.value.length > 1) {
-            //选择项数量大于1时，只显示选择项列表
-            const currentIndex = selector.selected.value.indexOf(illustId)
-            if(currentIndex <= -1) {
-                //特殊情况：在选择项之外的项上右键选择了预览。此时仍按全局显示
-                openAll(illustId)
-            }else{
-                await openList(selector.selected.value, currentIndex)
-            }
-        }else{
-            //否则显示全局
-            openAll(illustId)
         }
     }
 
@@ -336,14 +280,6 @@ export function useImageDatasetOperators<T extends CommonIllust>(options: ImageD
         }
         if(inspect !== undefined) {
             inspect.enter(selector.selected.value.length > 1 ? undefined : illustId).finally()
-            return
-        }
-        if(selector.selected.value.length > 1) {
-            //选择项数量大于1时，只显示选择项列表，且进入模式是enter进入，默认不指定选择项，从头开始浏览
-            openList(selector.selected.value, 0).finally()
-        }else{
-            //否则显示全局
-            openAll(illustId)
         }
     }
 
@@ -370,7 +306,7 @@ export function useImageDatasetOperators<T extends CommonIllust>(options: ImageD
         }else{
             const imageIds = getEffectedItems(illust)
             const currentIndex = imageIds.indexOf(illust.id)
-            stackedView.openImageViewInNewWindow({imageIds, focusIndex: currentIndex})
+            openImagesInPreviewWindow(imageIds, currentIndex)
         }
     }
 

@@ -9,11 +9,10 @@ const {
     paginationData: { data, state, setState, navigateTo },
     selector: { selected, selectedIndex, lastSelected, update: updateSelect },
     listviewController: { fitType, columnNum, editableLockOn },
-    operators: { allBooks, modifyFavorite, addToStagingPost, addToCollection, addToBook, markIgnored, deleteItem, cloneImage, openPreviewBySpace, openDetailByEnter, openDetailByClick, openImageInPartition, dataDrop }
+    operators: { allBooks, modifyFavorite, addToStagingPost, addToCollection, addToBook, markIgnored, deleteItem, cloneImage, openPreviewBySpace, openImageInPartition, dataDrop }
 } = useFindSimilarDetailPanel()
 
 const menu = useDynamicPopupMenu<FindSimilarResultDetailImage>(illust => [
-    {type: "normal", label: "打开", click: i => openDetailByClick(i.id)},
     {type: "normal", label: "预览", click: i => openPreviewBySpace(i)},
     {type: "separator"},
     {type: "normal", label: "暂存", click: i => addToStagingPost(i)},
@@ -38,6 +37,6 @@ const menu = useDynamicPopupMenu<FindSimilarResultDetailImage>(illust => [
                         view-mode="grid" :fit-type="fitType" :column-num="columnNum" draggable :droppable="editableLockOn" @drop="dataDrop"
                         :selected="selected" :selected-index="selectedIndex" :last-selected="lastSelected" @select="updateSelect"
                         @update:state="setState" @navigate="navigateTo"
-                        @dblclick="openDetailByClick" @enter="openDetailByEnter"
+                        @dblclick="openPreviewBySpace" @enter="openPreviewBySpace"
                         @space="openPreviewBySpace" @contextmenu="menu.popup"/>
 </template>

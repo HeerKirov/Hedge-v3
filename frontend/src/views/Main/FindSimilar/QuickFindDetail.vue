@@ -32,7 +32,7 @@ const ellipsisMenuItems = () => <MenuItem<undefined>[]>[
 
 const menu = useDynamicPopupMenu<CommonIllust>((illust, { alt }) => [
     {type: "normal", label: "打开", click: i => operators.openDetailByClick(i.id)},
-    {type: "normal", label: "在新窗口中打开", click: operators.openInNewWindow},
+    {type: "normal", label: "在单独窗口查看", click: operators.openInNewWindow},
     {type: "separator"},
     {type: "normal", label: "在时间分区显示", click: i => operators.openImageInPartition(i.id)},
     {type: "normal", label: "在新标签页的时间分区显示", click: i => operators.openImageInPartition(i.id, "NEW_TAB")},
