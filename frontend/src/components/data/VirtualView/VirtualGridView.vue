@@ -64,14 +64,19 @@ watch(() => [scrollState.value.top, scrollState.value.height], ([top, height]) =
     }
 })
 
-//上层的metrics属性，计算为本层的数据区域填充值
-watch(metrics, metrics => {
-    if(metrics) {
-        const offset = Math.floor(metrics.offset / props.columnCount), limit = Math.ceil((metrics.offset + metrics.limit) / props.columnCount) - offset
+const syncGridMetrics = () => {
+    if(metrics.value) {
+        const offset = Math.floor(metrics.value.offset / props.columnCount), limit = Math.ceil((metrics.value.offset + metrics.value.limit) / props.columnCount) - offset
         scrollState.value.actualTop = offset * unitHeight.value
         scrollState.value.actualHeight = limit * unitHeight.value
     }
-}, {deep: true})
+    if(state.value) {
+        scrollState.value.totalHeight = Math.ceil(state.value.total / props.columnCount) * unitHeight.value
+    }
+}
+
+//上层的metrics属性，计算为本层的数据区域填充值
+watch(metrics, () => syncGridMetrics(), {deep: true})
 
 //上层的state属性，计算为本层的scroll滚动位置，并对照实际视口大小修正state
 watch(state, state => {
@@ -91,7 +96,8 @@ watch(state, state => {
 useListeningEvent(navigateEvent, offset => {
     const row = Math.floor(offset / props.columnCount)
     if(state.value && scrollState.value.top !== null && scrollState.value.height !== null) {
-        const totalHeight = scrollState.value.totalHeight ?? Math.ceil(state.value.total / props.columnCount) * unitHeight.value
+        const totalHeight = Math.ceil(state.value.total / props.columnCount) * unitHeight.value
+        scrollState.value.totalHeight = totalHeight
         const nextTop = resolveNavigateScrollTop(row, unitHeight.value, scrollState.value.top, scrollState.value.height, totalHeight)
         if(nextTop !== null) scrollState.value.top = nextTop
     }
@@ -99,6 +105,7 @@ useListeningEvent(navigateEvent, offset => {
 
 //本层的额外事件：列数或行高发生变化，此时将重新计算视口位置，保持之前在视口中心的一行的单元格继续位于视口中心
 watch(() => [props.columnCount, unitHeight.value], ([columnCount, unitHeight]) => {
+    syncGridMetrics()
     if(state.value && scrollState.value.top !== null && scrollState.value.height !== null) {
         //根据state计算之前的视口中心的一格的索引值
         const centerIndex = Math.round(state.value.offset)

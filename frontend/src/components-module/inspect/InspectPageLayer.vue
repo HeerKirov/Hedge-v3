@@ -25,6 +25,12 @@ const dockGrid = () => {
     inspect?.revealCurrent().finally()
 }
 
+const finishExit = async () => {
+    if(inspect?.active.value) return
+    await inspect?.revealCurrent()
+    if(!inspect?.active.value) overlayVisible.value = false
+}
+
 watch(() => inspect?.active.value ?? false, active => {
     clearDockTimer()
     if(active) {
@@ -37,7 +43,12 @@ watch(() => inspect?.active.value ?? false, active => {
         }
     }else{
         inspect?.setGridDocked(false)
-        overlayVisible.value = false
+        if(!overlayVisible.value) return
+        if(prefersReducedMotion()) {
+            finishExit().finally()
+        }else{
+            dockTimer = window.setTimeout(() => finishExit().finally(), INSPECT_TRANSITION_MS)
+        }
     }
 }, {immediate: true})
 

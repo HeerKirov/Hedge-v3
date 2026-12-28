@@ -323,8 +323,8 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
         }
     })
 
-    watch([active, () => paneState.visible.value], ([isActive], [wasActive]) => {
-        if(isActive || wasActive) revealCurrent().finally()
+    watch([active, () => paneState.visible.value], ([isActive]) => {
+        if(isActive) revealCurrent().finally()
     })
 
     watch(() => paginationData.state.value?.total, total => {
