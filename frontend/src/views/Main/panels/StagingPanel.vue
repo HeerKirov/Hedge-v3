@@ -1,11 +1,20 @@
 <script setup lang="ts">
+import { nextTick } from "vue"
 import { BottomLayout } from "@/components/layout"
 import { Separator, Button } from "@/components/universal"
 import { StagingPostDataset } from "@/components-module/data"
 import { DataRouter } from "@/components-business/top-bar"
 import { useDataContext } from "@/components-module/common/StagingPostComponent/context"
+import { usePanelState } from "@/services/base/panel-state"
 
 const { listview: { listview, paginationData: { data, state, setState, navigateTo } }, isBrowserEnv, clear, openDetailView } = useDataContext()
+const panel = usePanelState()
+
+const openStaging = async () => {
+    openDetailView()
+    await nextTick()
+    panel.restorePagePanel()
+}
 </script>
 
 <template>
@@ -16,7 +25,7 @@ const { listview: { listview, paginationData: { data, state, setState, navigateT
                 <div :class="$style.actions">
                     <DataRouter v-if="state && state.total > 0" :state="state" @navigate="navigateTo"/>
                     <Button square icon="trash" type="danger" title="清空" :disabled="!state?.total" @click="clear"/>
-                    <Button v-if="isBrowserEnv" icon="maximize" :disabled="!state" @click="openDetailView">详细</Button>
+                    <Button v-if="isBrowserEnv" icon="maximize" :disabled="!state" @click="openStaging">详细</Button>
                 </div>
             </div>
             <Separator direction="horizontal" :spacing="0"/>

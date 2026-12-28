@@ -1,10 +1,29 @@
 <script setup lang="ts">
+import { onBeforeUnmount, watch } from "vue"
 import { BottomLayout, MiddleLayout } from "@/components/layout"
 import { Separator } from "@/components/universal"
+import { usePostFetchHelper } from "@/functions/fetch"
 import { BackgroundTaskType } from "@/functions/http-client/api/homepage"
 import { useHomepageState } from "@/services/main/homepage"
+import { usePanelState } from "@/services/base/panel-state"
 
 const { backgroundTasks } = useHomepageState()
+const panel = usePanelState()
+const fetchCleanCompleted = usePostFetchHelper(client => client.homepage.cleanCompletedBackgroundTasks)
+
+const cleanCompleted = () => {
+    //离开任务面板时，清理已完成的项
+    if(backgroundTasks.value?.length) {
+        backgroundTasks.value = backgroundTasks.value.filter(t => t.currentValue < t.maxValue)
+        fetchCleanCompleted(undefined).finally()
+    }
+}
+
+watch(() => panel.open.value, open => {
+    if(!open) cleanCompleted()
+})
+
+onBeforeUnmount(cleanCompleted)
 
 const TASK_NAMES: Record<BackgroundTaskType, string> = {
     "FILE_ARCHIVE": "文件归档",

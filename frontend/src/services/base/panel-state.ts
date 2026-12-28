@@ -1,4 +1,4 @@
-import { computed, Ref, ref, watch } from "vue"
+import { computed, nextTick, Ref, ref, watch } from "vue"
 import { useLocalStorage } from "@/functions/app"
 import { installation } from "@/utils/reactivity"
 
@@ -89,6 +89,18 @@ export const [installPanelState, usePanelState] = installation(function () {
     const displayWidth = computed(() => inspectActive.value ? inspectWidth.value : width.value)
 
     const pageSupport = ref<PagePanelSupport>({detail: false, entity: null})
+    const instantLayout = ref(false)
+    let instantLayoutToken = 0
+
+    const markInstantLayout = () => {
+        instantLayout.value = true
+        const token = ++instantLayoutToken
+        nextTick(() => {
+            requestAnimationFrame(() => {
+                if(token === instantLayoutToken) instantLayout.value = false
+            })
+        })
+    }
 
     const isAvailable = (panel: PanelId) => {
         if(panel === "detail") return pageSupport.value.detail
@@ -101,6 +113,8 @@ export const [installPanelState, usePanelState] = installation(function () {
     const setPageSupport = (support: PagePanelSupport) => {
         pageSupport.value = support
         reconcile()
+        //切换标签或页面时，面板显隐和宽度变化都属于页面状态切换，不应走开关动画。
+        markInstantLayout()
     }
 
     const reconcile = () => {
@@ -167,6 +181,7 @@ export const [installPanelState, usePanelState] = installation(function () {
         preferredOpen,
         active,
         width: displayWidth,
+        instantLayout,
         browseWidth: width,
         inspectActive,
         pageSupport,

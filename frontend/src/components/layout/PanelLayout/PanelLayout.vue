@@ -48,7 +48,7 @@ const resizeStyle = computed<CSSProperties>(() => ({
 </script>
 
 <template>
-    <div ref="areaRef" :class="{[$style['panel-layout']]: true, [$style.resizing]: resizing}">
+    <div ref="areaRef" :class="{[$style['panel-layout']]: true, [$style.resizing]: resizing, [$style.instant]: panel.instantLayout.value}">
         <div :class="$style.content" :style="contentStyle">
             <slot/>
         </div>
@@ -122,7 +122,8 @@ const resizeStyle = computed<CSSProperties>(() => ({
         cursor: ew-resize
         transition: right 200ms ease
 
-    &.resizing
+    &.resizing,
+    &.instant
         > .content,
         > .pane,
         > .resize-area

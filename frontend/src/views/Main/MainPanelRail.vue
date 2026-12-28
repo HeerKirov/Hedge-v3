@@ -37,7 +37,7 @@ const importBadge = computed(() => {
 
 const similarBadge = computed(() => homepageState.value?.findSimilarCount || null)
 const stagingBadge = computed(() => homepageState.value?.stagingPostCount || null)
-const tasksActive = computed(() => (backgroundTasks.value?.length ?? 0) > 0)
+const tasksActive = computed(() => backgroundTasks.value?.some(task => task.currentValue < task.maxValue) ?? false)
 
 const entityLabel = computed(() => panel.pageSupport.value.entity === "book" ? "画集" : "集合")
 const entityIcon = computed(() => panel.pageSupport.value.entity === "book" ? "clone" : "images")
