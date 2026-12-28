@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useInterceptedKey } from "@/modules/keyboard"
-import { useInternalService } from "./context"
+import { usePreviewService } from "./context"
 import ImagePreview from "./ImagePreview/ImagePreview.vue"
 
-const { context, close } = useInternalService()
+const { context, close } = usePreviewService()
 
 useInterceptedKey("Escape", close)
 

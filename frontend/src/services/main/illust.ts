@@ -7,7 +7,8 @@ import { SimpleBook } from "@/functions/http-client/api/book"
 import { SimpleFolder } from "@/functions/http-client/api/folder"
 import { SourceEditStatus } from "@/functions/http-client/api/source-data"
 import { useStackedView } from "@/components-module/stackedview"
-import { usePreviewService } from "@/components-module/preview"
+import { installPreviewService, usePreviewService } from "@/components-module/preview"
+import { installInspectContext, useInspectContextNullable } from "@/components-module/inspect"
 import { useDialogService } from "@/components-module/dialog"
 import { useToast } from "@/modules/toast"
 import { MessageBoxManager, useMessageBox } from "@/modules/message-box"
@@ -31,9 +32,11 @@ export function useIllustContext() {
     const selector = useSelectedState({queryListview: listview.listview, keyOf: item => item.id})
     const paneState = useWindowDetailPaneState()
     const listviewController = useIllustViewController(toRef(listview.queryFilter, "type"))
+    const preview = installPreviewService()
+    const inspect = installInspectContext({listview: listview.listview, paginationData: listview.paginationData, selector, preview})
     const operators = useImageDatasetOperators({
         listview: listview.listview, paginationData: listview.paginationData,
-        listviewController, selector, embedPreview: "auto",
+        listviewController, selector, inspect, preview,
         dataDrop: {dropInType: "illust", querySchema: querySchema.schema, queryFilter: listview.queryFilter}
     })
     const locateId = useLocateId({queryFilter: listview.queryFilter, paginationData: listview.paginationData, selector})
@@ -51,7 +54,7 @@ export function useIllustContext() {
 
     useDocumentTitle(() => translateQuerySchemaToString(querySchema.schema.value), {asSuffix: true})
 
-    return {paneState, listview, selector, listviewController, querySchema, operators}
+    return {paneState, listview, selector, listviewController, querySchema, operators, inspect}
 }
 
 function useIllustListView(querySchema: QuerySchemaContext) {
@@ -101,9 +104,11 @@ export function useCollectionContext() {
     const selector = useSelectedState({queryListview: listview.listview, keyOf: item => item.id})
     const paneState = useWindowDetailPaneState()
     const listviewController = useIllustViewController()
+    const preview = installPreviewService()
+    const inspect = installInspectContext({listview: listview.listview, paginationData: listview.paginationData, selector, preview})
     const operators = useImageDatasetOperators({
         listview: listview.listview, paginationData: listview.paginationData,
-        listviewController, selector, embedPreview: "auto",
+        listviewController, selector, inspect, preview,
         dataDrop: {dropInType: "collection", path}
     })
 
@@ -113,7 +118,7 @@ export function useCollectionContext() {
 
     useDocumentTitle(() => `集合${path.value}`)
 
-    return {target, listview, selector, paneState, listviewController, operators}
+    return {target, listview, selector, paneState, listviewController, operators, inspect}
 }
 
 function useCollectionTarget(path: Ref<number>) {
@@ -175,7 +180,11 @@ export function useIllustDetailPane() {
     const preview = usePreviewService()
     const { listview, selector, listviewController, book, folder } = useIllustListviewContext()
 
-    const path = computed(() => selector.lastSelected.value ?? selector.selected.value[selector.selected.value.length - 1] ?? null)
+    const inspect = useInspectContextNullable()
+    const path = computed(() => {
+        if(inspect?.active.value) return inspect.displayId.value
+        return selector.lastSelected.value ?? selector.selected.value[selector.selected.value.length - 1] ?? null
+    })
 
     const detail = useIllustDetailPaneId(path, listview.listview)
 

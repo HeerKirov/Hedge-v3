@@ -3,6 +3,7 @@ import { computed, toRef, watch } from "vue"
 import { computedEffect } from "@/utils/reactivity"
 import { useListeningEvent } from "@/utils/emitter"
 import { useVirtualViewContext } from "./context"
+import { resolveNavigateScrollTop } from "./navigate"
 
 // == Virtual Grid View 虚拟滚动网格组件 ==
 // 虚拟滚动组件，且按照Grid网格的排布模式计算滚动。虚拟滚动要求每个网格单元的长宽比固定、网格列数确定，剩下的会自动计算。
@@ -90,13 +91,9 @@ watch(state, state => {
 useListeningEvent(navigateEvent, offset => {
     const row = Math.floor(offset / props.columnCount)
     if(state.value && scrollState.value.top !== null && scrollState.value.height !== null) {
-        //计算出此时完全在视口范围内的行的上下限
-        const innerFirst = Math.ceil(scrollState.value.top / unitHeight.value), innerLast = Math.floor((scrollState.value.top + scrollState.value.height) / unitHeight.value)
-        if(row < innerFirst) {
-            scrollState.value.top = row * unitHeight.value
-        }else if(row >= innerLast) {
-            scrollState.value.top = (row + 1) * unitHeight.value - scrollState.value.height
-        }
+        const totalHeight = scrollState.value.totalHeight ?? Math.ceil(state.value.total / props.columnCount) * unitHeight.value
+        const nextTop = resolveNavigateScrollTop(row, unitHeight.value, scrollState.value.top, scrollState.value.height, totalHeight)
+        if(nextTop !== null) scrollState.value.top = nextTop
     }
 })
 

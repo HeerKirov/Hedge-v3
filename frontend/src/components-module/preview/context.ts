@@ -10,7 +10,7 @@ export interface PreviewService {
     close(): void
 }
 
-export const [installInternalService, useInternalService] = installation(function() {
+export const [installPreviewService, usePreviewService] = installation(function() {
     const context = shallowRef<ServiceContext | null>(null)
 
     let awaitOpen = false
@@ -36,10 +36,6 @@ export const [installInternalService, useInternalService] = installation(functio
 
     return {show, close, context}
 })
-
-export const installEmbedPreviewService: () => PreviewService = installInternalService
-export const installPreviewService: () => PreviewService = installInternalService
-export const usePreviewService: () => PreviewService = useInternalService
 
 export interface ServiceBaseType<TYPE extends string> {
     preview: TYPE

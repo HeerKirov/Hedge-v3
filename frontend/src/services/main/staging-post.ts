@@ -5,6 +5,8 @@ import { SelectedState, useSelectedState } from "@/services/base/selected-state"
 import { useWindowDetailPaneState } from "@/services/base/panel-state"
 import { useIllustViewController } from "@/services/base/view-controller"
 import { installIllustListviewContext, useImageDatasetOperators } from "@/services/common/illust"
+import { installPreviewService } from "@/components-module/preview"
+import { installInspectContext } from "@/components-module/inspect"
 import { useSettingSite } from "@/services/setting"
 import { StagingPostImage } from "@/functions/http-client/api/staging-post"
 import { TypeDefinition } from "@/modules/drag"
@@ -15,16 +17,18 @@ export function useStagingPostContext() {
     const paneState = useWindowDetailPaneState()
     const listviewController = useIllustViewController()
     const selfOperators = useOperators(selector)
+    const preview = installPreviewService()
+    const inspect = installInspectContext({listview: listview.listview, paginationData: listview.paginationData, selector, preview})
     const operators = useImageDatasetOperators({
-        listview: listview.listview, paginationData: listview.paginationData, embedPreview: "auto",
-        listviewController, selector
+        listview: listview.listview, paginationData: listview.paginationData,
+        listviewController, selector, inspect, preview
     })
 
     installIllustListviewContext({listview, selector, listviewController})
 
     useSettingSite()
 
-    return {paneState, listview, listviewController, selector, operators: {...operators, ...selfOperators}}
+    return {paneState, listview, listviewController, selector, operators: {...operators, ...selfOperators}, inspect}
 }
 
 function useListView() {

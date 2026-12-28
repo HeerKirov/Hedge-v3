@@ -1,0 +1,313 @@
+import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from "vue"
+import { flatResponse, mapResponse } from "@/functions/http-client"
+import { PaginationDataView, QueryListview, useFetchSinglePathEndpoint } from "@/functions/fetch"
+import { CommonIllust, Illust } from "@/functions/http-client/api/illust"
+import { SelectedState } from "@/services/base/selected-state"
+import { usePanelState, useWindowDetailPaneState } from "@/services/base/panel-state"
+import { PreviewService, usePreviewService } from "@/components-module/preview"
+import { useCurrentTab } from "@/modules/browser"
+import { installationNullable } from "@/utils/reactivity"
+import { useListeningEvent } from "@/utils/emitter"
+
+export interface InspectContextOptions<T extends CommonIllust> {
+    listview: QueryListview<T, number>
+    paginationData: PaginationDataView<T>
+    selector: SelectedState<number>
+    preview?: PreviewService
+}
+
+function createInspectContext<T extends CommonIllust>(options: InspectContextOptions<T>) {
+    const { listview, paginationData, selector } = options
+    const panel = usePanelState()
+    const paneState = useWindowDetailPaneState()
+    const preview = options.preview ?? usePreviewService()
+    const tab = useCurrentTab()
+
+    const active = ref(false)
+    const currentIndex = ref<number | null>(null)
+    const currentItem = shallowRef<T | null>(null)
+    const collectionIndex = ref(0)
+    const collectionDirection = ref<"first" | "last">("first")
+    const zoomEnabled = ref(true)
+    const zoomValue = ref(100)
+
+    const collectionId = computed(() => currentItem.value?.type === "COLLECTION" ? currentItem.value.id : null)
+
+    const { data: collectionItems, loading: collectionLoading } = useFetchSinglePathEndpoint({
+        path: collectionId,
+        list: client => async (path: number) => mapResponse(await client.illust.collection.images.get(path, {}), r => r.result),
+        eventFilter: {
+            filter: ["entity/illust/updated", "entity/illust/deleted"],
+            operation({ remove, update, event }) {
+                if(event.eventType === "entity/illust/updated" && event.illustType === "IMAGE") {
+                    update(i => i.id === event.illustId)
+                }else if(event.eventType === "entity/illust/deleted" && event.illustType === "IMAGE") {
+                    remove(i => i.id === event.illustId)
+                }
+            },
+            request: client => async items => flatResponse(await Promise.all(items.map(i => client.illust.getSimple(i.id))))
+        }
+    })
+
+    const collectionChildren = computed(() => (collectionItems.value ?? []).filter((item): item is Illust => item !== null))
+
+    const displayItem = computed<CommonIllust | Illust | null>(() => {
+        if(currentItem.value === null) return null
+        if(currentItem.value.type === "COLLECTION") {
+            return collectionChildren.value[collectionIndex.value] ?? currentItem.value
+        }
+        return currentItem.value
+    })
+
+    const displayId = computed(() => displayItem.value?.id ?? null)
+    const displayFile = computed(() => displayItem.value?.filePath.original ?? null)
+
+    const metrics = computed(() => ({
+        current: currentIndex.value !== null ? currentIndex.value + 1 : 0,
+        total: paginationData.state.value?.total ?? listview.proxy.sync.count() ?? 0
+    }))
+
+    const subMetrics = computed(() => {
+        if(currentItem.value?.type !== "COLLECTION" || collectionChildren.value.length <= 0) return null
+        return {current: collectionIndex.value + 1, total: collectionChildren.value.length}
+    })
+
+    const gridNavActive = computed(() => active.value && paneState.visible.value)
+
+    const columnNum = computed(() => inspectColumnNum(panel.width.value))
+
+    const syncPanelFlag = () => {
+        const tabActive = tab?.active.value ?? true
+        panel.setInspectActive(tabActive && active.value)
+    }
+
+    const resolveItem = async (id: number): Promise<{item: T, index: number} | null> => {
+        let index = listview.proxy.sync.findByKey(id)
+        if(index === undefined) index = await listview.proxy.findByKey(id)
+        if(index === undefined) return null
+        const item = listview.proxy.sync.retrieve(index) ?? await listview.proxy.queryOne(index)
+        return item !== null && item !== undefined ? {item, index} : null
+    }
+
+    const resolveIndex = async (index: number): Promise<T | null> => {
+        return listview.proxy.sync.retrieve(index) ?? await listview.proxy.queryOne(index)
+    }
+
+    const refreshCurrent = async () => {
+        const id = selector.lastSelected.value ?? selector.selected.value[selector.selected.value.length - 1] ?? null
+        if(id === null) {
+            currentIndex.value = null
+            currentItem.value = null
+            return
+        }
+        const resolved = await resolveItem(id)
+        if((selector.lastSelected.value ?? selector.selected.value[selector.selected.value.length - 1] ?? null) !== id) return
+        if(resolved === null) {
+            currentIndex.value = null
+            currentItem.value = null
+            return
+        }
+        currentIndex.value = resolved.index
+        currentItem.value = resolved.item
+    }
+
+    const selectIndex = async (index: number, direction: "first" | "last" = "first") => {
+        const count = listview.proxy.sync.count() ?? await listview.proxy.count()
+        if(count <= 0) return
+        const nextIndex = ((index % count) + count) % count
+        const item = await resolveIndex(nextIndex)
+        if(item === null) return
+        collectionDirection.value = direction
+        selector.update([item.id], item.id)
+        paginationData.navigateTo(nextIndex)
+        currentIndex.value = nextIndex
+        currentItem.value = item
+        collectionIndex.value = direction === "last" ? Number.MAX_SAFE_INTEGER : 0
+    }
+
+    const ensureSelection = async () => {
+        if(selector.lastSelected.value !== null || selector.selected.value.length > 0) {
+            await refreshCurrent()
+            return currentItem.value !== null
+        }
+        const count = listview.proxy.sync.count() ?? await listview.proxy.count()
+        if(count <= 0) return false
+        const offset = paginationData.state.value?.offset ?? 0
+        await selectIndex(Math.min(offset, count - 1))
+        return currentItem.value !== null
+    }
+
+    const enter = async (illustId?: number) => {
+        preview.close()
+        if(illustId !== undefined && selector.lastSelected.value !== illustId) {
+            if(selector.selected.value.includes(illustId)) {
+                selector.update(selector.selected.value, illustId)
+            }else{
+                selector.update([illustId], illustId)
+            }
+        }
+        if(!await ensureSelection()) return
+        if(panel.open.value && panel.active.value !== "detail" && panel.isAvailable("detail")) {
+            panel.openPanel("detail")
+        }
+        zoomValue.value = 100
+        collectionDirection.value = "first"
+        collectionIndex.value = 0
+        active.value = true
+        syncPanelFlag()
+    }
+
+    const exit = () => {
+        if(!active.value) return
+        active.value = false
+        syncPanelFlag()
+    }
+
+    const revealCurrent = async () => {
+        const index = currentIndex.value
+        if(index === null) return
+        await nextTick()
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+        if(currentIndex.value !== null) paginationData.navigateTo(currentIndex.value)
+    }
+
+    const toggle = () => {
+        if(active.value) exit()
+        else enter().finally()
+    }
+
+    const setCollectionIndex = (index: number) => {
+        if(index >= 0 && index < collectionChildren.value.length) {
+            collectionIndex.value = index
+        }
+    }
+
+    const prevCollectionOrItem = (skipCollection: boolean = false) => {
+        if(!skipCollection && currentItem.value?.type === "COLLECTION" && collectionIndex.value > 0) {
+            collectionIndex.value -= 1
+            return
+        }
+        if(currentIndex.value === null) return
+        collectionDirection.value = "last"
+        selectIndex(currentIndex.value - 1, "last").finally()
+    }
+
+    const nextCollectionOrItem = (skipCollection: boolean = false) => {
+        if(!skipCollection && currentItem.value?.type === "COLLECTION" && collectionChildren.value.length > 0 && collectionIndex.value < collectionChildren.value.length - 1) {
+            collectionIndex.value += 1
+            return
+        }
+        if(currentIndex.value === null) return
+        collectionDirection.value = "first"
+        selectIndex(currentIndex.value + 1, "first").finally()
+    }
+
+    const jumpItems = (delta: number) => {
+        if(currentIndex.value === null) return
+        selectIndex(currentIndex.value + delta, delta < 0 ? "last" : "first").finally()
+    }
+
+    watch(() => [selector.lastSelected.value, selector.selected.value] as const, () => {
+        if(active.value) refreshCurrent().finally()
+    })
+
+    watch(currentIndex, (index, oldIndex) => {
+        if(index === null || oldIndex === null || index === oldIndex) return
+        const count = listview.proxy.sync.count() ?? 0
+        if(count > 0 && index === 0 && oldIndex >= count - 1) {
+            collectionDirection.value = "first"
+        }else if(count > 0 && index === count - 1 && oldIndex <= 0) {
+            collectionDirection.value = "last"
+        }else if(index > oldIndex) {
+            collectionDirection.value = "first"
+        }else{
+            collectionDirection.value = "last"
+        }
+    })
+
+    watch(currentItem, (item, oldItem) => {
+        if(item?.id !== oldItem?.id) {
+            collectionIndex.value = collectionDirection.value === "last" ? Math.max(0, collectionChildren.value.length - 1) : 0
+        }
+    })
+
+    watch(collectionChildren, children => {
+        if(children.length <= 0) {
+            collectionIndex.value = 0
+        }else if(collectionDirection.value === "last") {
+            collectionIndex.value = children.length - 1
+        }else if(collectionIndex.value >= children.length) {
+            collectionIndex.value = children.length - 1
+        }
+    })
+
+    watch([active, () => paneState.visible.value], ([isActive], [wasActive]) => {
+        if(isActive || wasActive) revealCurrent().finally()
+    })
+
+    watch(() => paginationData.state.value?.total, total => {
+        if(active.value && total !== undefined && total <= 0) exit()
+    })
+
+    watch(() => tab?.active.value, syncPanelFlag, {immediate: true})
+    watch(active, syncPanelFlag)
+
+    useListeningEvent(listview.modifiedEvent, () => {
+        if(active.value) refreshCurrent().finally()
+    })
+
+    onUnmounted(() => {
+        if(active.value) {
+            active.value = false
+            syncPanelFlag()
+        }
+    })
+
+    return {
+        active,
+        currentIndex,
+        currentItem,
+        collectionId,
+        collectionChildren,
+        collectionIndex,
+        collectionLoading,
+        displayItem,
+        displayId,
+        displayFile,
+        metrics,
+        subMetrics,
+        gridNavActive,
+        columnNum,
+        zoomEnabled,
+        zoomValue,
+        enter,
+        exit,
+        toggle,
+        setCollectionIndex,
+        prevCollectionOrItem,
+        nextCollectionOrItem,
+        jumpItems,
+        refreshCurrent
+    }
+}
+
+export type InspectContext = ReturnType<typeof createInspectContext>
+
+export const [installInspectContext, useInspectContextNullable] = installationNullable(createInspectContext)
+
+export function useInspectContext(): InspectContext {
+    const context = useInspectContextNullable()
+    if(context === undefined) {
+        throw new Error("Inspect context is not installed.")
+    }
+    return context
+}
+
+export function inspectColumnNum(width: number) {
+    if(width < 300) return 2
+    if(width < 420) return 3
+    if(width < 540) return 4
+    if(width < 680) return 5
+    if(width < 820) return 6
+    return 7
+}

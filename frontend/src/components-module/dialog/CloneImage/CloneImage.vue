@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Block, Button, Icon } from "@/components/universal"
 import { CheckBox } from "@/components/form"
+import { EmbedPreview } from "@/components-module/preview"
 import { ImagePropsCloneForm } from "@/functions/http-client/api/illust"
 import { CloneImageProps, useCloneImageContext } from "./context"
 import ReplaceListItem from "./ReplaceListItem.vue"
@@ -28,7 +29,7 @@ const { replaceList, unmatched, exchange, openImagePreview, drop, options, execu
 </script>
 
 <template>
-    <div class="flex h-100 gap-2">
+    <div :class="$style.root" class="flex h-100 gap-2">
         <div :class="$style['info-content']">
             <div class="flex gap-1">
                 <Block class="flex-item w-50 flex jc-between p-1" mode="transparent" color="blue">
@@ -54,10 +55,14 @@ const { replaceList, unmatched, exchange, openImagePreview, drop, options, execu
             </div>
             <Button class="absolute bottom mt-4 w-100" mode="filled" type="primary" icon="check" @click="execute">执行替换</Button>
         </div>
+        <EmbedPreview/>
     </div>
 </template>
 
 <style module lang="sass">
+.root
+    position: relative
+
 .info-content
     width: 100%
     overflow-y: auto

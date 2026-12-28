@@ -8,10 +8,13 @@ const props = defineProps<{
     zoomEnabled?: boolean
     zoomValue?: number
     immersive?: boolean
+    clickToPause?: boolean
+    dblclickToPlay?: boolean
 }>()
 
 const emit = defineEmits<{
     (e: "update:zoom-enabled", v: boolean): void
+    (e: "dblclick", event: MouseEvent): void
 }>()
 
 const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp"]
@@ -37,6 +40,6 @@ watch(type, type => emit("update:zoom-enabled", type === "Image"), {immediate: t
 </script>
 
 <template>
-    <ImageBoard v-if="type === 'Image'" :src="src" :zoom-value="zoomValue ?? 100"/>
-    <VideoBoard v-else-if="type === 'Video'" :src="src" :immersive="immersive ?? false"/>
+    <ImageBoard v-if="type === 'Image'" :src="src" :zoom-value="zoomValue ?? 100" @dblclick="emit('dblclick', $event)"/>
+    <VideoBoard v-else-if="type === 'Video'" :src="src" :immersive="immersive ?? false" :click-to-pause="clickToPause" :dblclick-to-play="dblclickToPlay" @dblclick="emit('dblclick', $event)"/>
 </template>

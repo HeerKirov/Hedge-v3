@@ -2,6 +2,8 @@
 import { BasePane } from "@/components/layout"
 import { ThumbnailImage } from "@/components/universal"
 import { useIllustDetailPane } from "@/services/main/illust"
+import { useInspectContextNullable } from "@/components-module/inspect"
+import { CollectionStrip } from "@/components-module/inspect"
 import IllustDetailTab from "./IllustDetailTab.vue"
 import IllustTabAction from "./IllustTabAction.vue"
 
@@ -21,28 +23,49 @@ defineEmits<{
 }>()
 
 const { detail, selector: { selected, selectedIndex }, parent, openImagePreview } = useIllustDetailPane()
+const inspect = useInspectContextNullable()
 
 </script>
 
 <template>
-    <BasePane :show-close-button="false">
-        <template #title>
-            <p :class="$style.title">
-                <span v-if="selected.length > 1">已选择<b>{{selected.length}}</b>项</span>
-                <i v-else-if="selected.length <= 0">未选择任何项</i>
-            </p>
-        </template>
+    <div :class="$style['pane-root']">
+        <template v-if="inspect?.active.value">
+            <div :class="$style['inspect-detail']">
+                <BasePane :show-close-button="false">
+                    <template #title>
+                        <p :class="$style.title">
+                            <span v-if="selected.length > 1">已选择<b>{{selected.length}}</b>项</span>
+                            <i v-else-if="selected.length <= 0">未选择任何项</i>
+                        </p>
+                    </template>
 
-        <template #top>
-            <ThumbnailImage class="is-cursor-zoom-in" :aspect="1"
-                            :file="detail?.filePath.thumbnail" :draggable-file="detail?.filePath.original"
-                            :drag-icon-file="detail?.filePath.sample" @click="openImagePreview"/>
+                    <IllustTabAction v-if="selected.length > 1" :selected :selectedIndex :parent/>
+                    <IllustDetailTab v-else-if="detail" :detail-id="detail.id" :type="detail.type" :scene :tabScope/>
+                    <p v-else :class="$style.empty">选择一项以查看详情</p>
+                </BasePane>
+            </div>
+            <CollectionStrip/>
         </template>
+        <BasePane v-else :class="$style['browse-pane']" :show-close-button="false">
+            <template #title>
+                <p :class="$style.title">
+                    <span v-if="selected.length > 1">已选择<b>{{selected.length}}</b>项</span>
+                    <i v-else-if="selected.length <= 0">未选择任何项</i>
+                </p>
+            </template>
 
-        <IllustTabAction v-if="selected.length > 1" :selected :selectedIndex :parent/>
-        <IllustDetailTab v-else-if="detail" :detail-id="detail.id" :type="detail.type" :scene :tabScope/>
-        <p v-else :class="$style.empty">选择一项以查看详情</p>
-    </BasePane>
+            <template #top>
+                <ThumbnailImage class="is-cursor-zoom-in" :aspect="1"
+                                :file="detail?.filePath.thumbnail" :draggable-file="detail?.filePath.original"
+                                :drag-icon-file="detail?.filePath.sample" @click="openImagePreview"/>
+            </template>
+
+            <IllustTabAction v-if="selected.length > 1" :selected :selectedIndex :parent/>
+            <IllustDetailTab v-else-if="detail" :detail-id="detail.id" :type="detail.type" :scene :tabScope/>
+            <p v-else :class="$style.empty">选择一项以查看详情</p>
+        </BasePane>
+        <div v-if="inspect" v-show="inspect.active.value" id="inspect-grid" :class="$style['inspect-grid']"/>
+    </div>
 </template>
 
 <style module lang="sass">
@@ -74,4 +97,30 @@ const { detail, selector: { selected, selectedIndex }, parent, openImagePreview 
     color: var(--color-text-secondary)
     font-size: size.$font-size-small
     text-align: center
+
+.pane-root
+    display: flex
+    flex-direction: column
+    height: 100%
+    background-color: var(--color-sidebar)
+
+.browse-pane
+    flex: 1 1 auto
+    min-height: 0
+    height: 100%
+
+.inspect-detail
+    flex: 1 1 auto
+    min-height: 0
+    overflow: hidden
+
+    > *
+        height: 100%
+
+.inspect-grid
+    position: relative
+    flex: 0 0 42%
+    min-height: 160px
+    overflow: hidden
+    border-top: solid var(--hairline) var(--color-separator)
 </style>

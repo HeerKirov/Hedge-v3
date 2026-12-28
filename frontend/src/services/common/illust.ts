@@ -16,7 +16,8 @@ import { useMessageBox } from "@/modules/message-box"
 import { useBrowserTabs, useTabRoute } from "@/modules/browser"
 import { useDialogService } from "@/components-module/dialog"
 import { useStackedView } from "@/components-module/stackedview"
-import { installEmbedPreviewService, PreviewService, usePreviewService } from "@/components-module/preview"
+import { PreviewService, usePreviewService } from "@/components-module/preview"
+import { InspectContext, useInspectContextNullable } from "@/components-module/inspect"
 import { ORGANIZE_MODE_TEXT } from "@/constants/enum"
 import { installation } from "@/utils/reactivity"
 import { LocalDate } from "@/utils/datetime"
@@ -87,9 +88,13 @@ export interface ImageDatasetOperatorsOptions<T extends CommonIllust> {
         path: number | Ref<number | null>
     }
     /**
-     * 注入嵌入式的PreviewService。此服务会在SPACE激活预览的功能中用到。若传入auto，则自动注入一个PreviewService。
+     * 页面setup中安装的PreviewService。同组件内inject拿不到刚provide的值，因此需要直接传入。
      */
-    embedPreview?: PreviewService | "auto"
+    preview?: PreviewService
+    /**
+     * 检视模式上下文。页面setup中install后应直接传入，因为同组件内inject拿不到刚provide的值。
+     */
+    inspect?: InspectContext
 }
 
 export interface ImageDatasetOperators<T extends CommonIllust> {
@@ -233,7 +238,8 @@ export function useImageDatasetOperators<T extends CommonIllust>(options: ImageD
     const router = useTabRoute()
     const dialog = useDialogService()
     const stackedView = useStackedView()
-    const preview = options.embedPreview === "auto" ? installEmbedPreviewService() : options.embedPreview ?? usePreviewService()
+    const inspect = options.inspect ?? useInspectContextNullable()
+    const preview = options.preview ?? usePreviewService()
     const { listview, listviewController, paginationData, selector, dataDrop: dataDropOptions } = options
 
     const fetchIllustBatchUpdate = usePostFetchHelper(client => client.illust.batchUpdate)
@@ -289,6 +295,10 @@ export function useImageDatasetOperators<T extends CommonIllust>(options: ImageD
     }
 
     const openDetailByClick = async (illustId: number, openCollection?: boolean) => {
+        if(inspect?.active.value) {
+            inspect.exit()
+            return
+        }
         if(openCollection) {
             //在按下option/alt键时，打开集合
             const index = await listview.proxy.findByKey(illustId)
@@ -299,6 +309,10 @@ export function useImageDatasetOperators<T extends CommonIllust>(options: ImageD
                     return
                 }
             }
+        }
+        if(inspect !== undefined) {
+            await inspect.enter(illustId)
+            return
         }
         if(selector.selected.value.length > 1) {
             //选择项数量大于1时，只显示选择项列表
@@ -316,6 +330,14 @@ export function useImageDatasetOperators<T extends CommonIllust>(options: ImageD
     }
 
     const openDetailByEnter = (illustId: number) => {
+        if(inspect?.active.value) {
+            inspect.exit()
+            return
+        }
+        if(inspect !== undefined) {
+            inspect.enter(selector.selected.value.length > 1 ? undefined : illustId).finally()
+            return
+        }
         if(selector.selected.value.length > 1) {
             //选择项数量大于1时，只显示选择项列表，且进入模式是enter进入，默认不指定选择项，从头开始浏览
             openList(selector.selected.value, 0).finally()
@@ -353,6 +375,7 @@ export function useImageDatasetOperators<T extends CommonIllust>(options: ImageD
     }
 
     const openPreviewBySpace = (illust?: T | number) => {
+        if(inspect?.active.value) return
         if(illust !== undefined) {
             const illustId = typeof illust === "object" ? illust.id : illust
             //如果指定项已选中，那么将最后选中项重新指定为指定项；如果未选中，那么将单独选中此项

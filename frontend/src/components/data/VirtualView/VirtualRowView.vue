@@ -3,6 +3,7 @@ import { computed, toRef, watch } from "vue"
 import { useListeningEvent } from "@/utils/emitter"
 import { computedEffect } from "@/utils/reactivity"
 import { Padding, useVirtualViewContext } from "./context"
+import { resolveNavigateScrollTop } from "./navigate"
 
 // == Virtual Row View 虚拟滚动网格组件 ==
 // 虚拟滚动组件，且按照Row行的排布模式计算滚动。虚拟滚动要求每个行的高度固定，剩下的会自动计算。
@@ -88,13 +89,9 @@ watch(state, state => {
 useListeningEvent(navigateEvent, offset => {
     const row = Math.floor(offset / props.columnCount)
     if(state.value && scrollState.value.top !== null && scrollState.value.height !== null) {
-        //计算出此时完全在视口范围内的行的上下限
-        const innerFirst = Math.ceil(scrollState.value.top / props.rowHeight), innerLast = Math.floor((scrollState.value.top + scrollState.value.height) / props.rowHeight)
-        if(row < innerFirst) {
-            scrollState.value.top = row * props.rowHeight
-        }else if(row >= innerLast) {
-            scrollState.value.top = (row + 1) * props.rowHeight - scrollState.value.height
-        }
+        const totalHeight = scrollState.value.totalHeight ?? Math.ceil(state.value.total / props.columnCount) * props.rowHeight
+        const nextTop = resolveNavigateScrollTop(row, props.rowHeight, scrollState.value.top, scrollState.value.height, totalHeight)
+        if(nextTop !== null) scrollState.value.top = nextTop
     }
 })
 

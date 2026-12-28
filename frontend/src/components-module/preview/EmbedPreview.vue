@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { useInternalService } from "./context"
+import { usePreviewService } from "./context"
 import EmbedPreviewInternal from "./EmbedPreviewInternal.vue"
 
-const { context } = useInternalService()
+const { context } = usePreviewService()
 
 </script>
 

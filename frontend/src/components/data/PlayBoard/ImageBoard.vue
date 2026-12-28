@@ -9,10 +9,14 @@ const props = defineProps<{
 
 const { viewRef, containerRef, containerStyle, imageLoadedEvent } = useImagePosition(toRef(props, "zoomValue"))
 
+defineEmits<{
+    (e: "dblclick", event: MouseEvent): void
+}>()
+
 </script>
 
 <template>
-    <div ref="viewRef" :class="$style.view">
+    <div ref="viewRef" :class="$style.view" @dblclick="$emit('dblclick', $event)">
         <div ref="containerRef" :style="containerStyle">
             <img :class="$style.img" :src="src" alt="detail image" @load="imageLoadedEvent"/>
         </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, toRef, watch } from "vue"
+import { onBeforeUnmount, reactive, ref, toRef, watch } from "vue"
 import { remoteIpcClient } from "@/functions/ipc-client"
 import { useHttpClient } from "@/functions/app"
 import { useInterceptedKey } from "@/modules/keyboard"
@@ -7,9 +7,18 @@ import { computedAsync } from "@/utils/reactivity"
 import { usePlayControl, useVideoPositionMemory, useVolumeControl } from "./video"
 import VideoControls from "./VideoControls.vue"
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
     src: string
     immersive: boolean
+    clickToPause?: boolean
+    dblclickToPlay?: boolean
+}>(), {
+    clickToPause: true,
+    dblclickToPlay: true
+})
+
+const emit = defineEmits<{
+    (e: "dblclick", event: MouseEvent): void
 }>()
 
 const videoRef = ref<HTMLMediaElement>()
@@ -66,12 +75,38 @@ useInterceptedKey(props.immersive ? ["Space", "ArrowLeft", "ArrowRight"] : ["Met
     }
 })
 
+let clickTimer: number | undefined
+
+const clearClickTimer = () => {
+    if(clickTimer !== undefined) {
+        window.clearTimeout(clickTimer)
+        clickTimer = undefined
+    }
+}
+
+const onClick = () => {
+    if(!props.clickToPause) return
+    clearClickTimer()
+    clickTimer = window.setTimeout(() => {
+        clickTimer = undefined
+        playOrPause()
+    }, 280)
+}
+
+const onDblclick = (event: MouseEvent) => {
+    clearClickTimer()
+    if(props.dblclickToPlay) playOrPause()
+    emit("dblclick", event)
+}
+
+onBeforeUnmount(clearClickTimer)
+
 </script>
 
 <template>
     <div :class="$style.view">
         <video ref="videoRef" key="video" loop autoplay :src="src"
-               @dblclick="playOrPause" @pause="pausedEvent" @playing="playingEvent"
+               @click="onClick" @dblclick="onDblclick" @pause="pausedEvent" @playing="playingEvent"
                @durationchange="durationChangeEvent" @timeupdate="timeUpdateEvent"/>
         <VideoControls :volume="state.volume" :muted="state.muted" :current-time="state.currentTime" :duration="state.duration" :playing="state.playing"
                        @play-or-pause="playOrPause" @seek="seek" @update:volume="updateVolume" @update:muted="updateMuted"/>

@@ -47,13 +47,18 @@ export function getPagePanelSupport(routeName: string | undefined): PagePanelSup
 
 const DEFAULT_WIDTH = 280
 const MIN_WIDTH = 220
-const MAX_WIDTH = 560
+const MAX_WIDTH = 640
+const INSPECT_DEFAULT_WIDTH = 400
+const INSPECT_MAX_WIDTH = 880
 
 export const [installPanelState, usePanelState] = installation(function () {
     const storage = useLocalStorage<{open: boolean, active: PanelId, width: number}>("window-panel", () => ({
         open: false,
         active: "detail",
         width: DEFAULT_WIDTH,
+    }), true)
+    const inspectStorage = useLocalStorage<{width: number | null}>("window-panel-inspect", () => ({
+        width: null,
     }), true)
 
     const preferredOpen = computed({
@@ -68,6 +73,12 @@ export const [installPanelState, usePanelState] = installation(function () {
         get: () => storage.value.width,
         set: value => storage.value = {...storage.value, width: value},
     })
+    const inspectActive = ref(false)
+    const inspectWidth = computed({
+        get: () => inspectStorage.value.width ?? INSPECT_DEFAULT_WIDTH,
+        set: value => inspectStorage.value = {width: value},
+    })
+    const displayWidth = computed(() => inspectActive.value ? inspectWidth.value : width.value)
 
     const pageSupport = ref<PagePanelSupport>({detail: false, entity: null})
 
@@ -115,8 +126,21 @@ export const [installPanelState, usePanelState] = installation(function () {
         }
     }
 
+    const clampWidth = (value: number, maxWidth: number) => Math.min(maxWidth, Math.max(MIN_WIDTH, value))
+
     const setWidth = (value: number) => {
-        width.value = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, value))
+        if(inspectActive.value) {
+            inspectWidth.value = clampWidth(value, INSPECT_MAX_WIDTH)
+        }else{
+            width.value = clampWidth(value, MAX_WIDTH)
+        }
+    }
+
+    const setInspectActive = (active: boolean) => {
+        if(active && !inspectActive.value && inspectStorage.value.width === null) {
+            inspectWidth.value = clampWidth(Math.max(width.value, INSPECT_DEFAULT_WIDTH), INSPECT_MAX_WIDTH)
+        }
+        inspectActive.value = active
     }
 
     const restorePagePanel = () => {
@@ -134,17 +158,22 @@ export const [installPanelState, usePanelState] = installation(function () {
         open: visible,
         preferredOpen,
         active,
-        width,
+        width: displayWidth,
+        browseWidth: width,
+        inspectActive,
         pageSupport,
         defaultWidth: DEFAULT_WIDTH,
+        inspectDefaultWidth: INSPECT_DEFAULT_WIDTH,
         minWidth: MIN_WIDTH,
         maxWidth: MAX_WIDTH,
+        inspectMaxWidth: INSPECT_MAX_WIDTH,
         setPageSupport,
         isAvailable,
         openPanel,
         closePanel,
         togglePanel,
         setWidth,
+        setInspectActive,
         restorePagePanel,
     }
 })

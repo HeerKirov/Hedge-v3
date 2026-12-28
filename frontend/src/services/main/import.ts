@@ -16,7 +16,7 @@ import { SelectedState, useSelectedState } from "@/services/base/selected-state"
 import { useWindowDetailPaneState } from "@/services/base/panel-state"
 import { ImportImageViewController, useImportImageViewController } from "@/services/base/view-controller"
 import { useSettingSite } from "@/services/setting"
-import { installEmbedPreviewService, usePreviewService } from "@/components-module/preview"
+import { installPreviewService, usePreviewService } from "@/components-module/preview"
 import { useBrowserTabs, useDocumentTitle, useTabRoute } from "@/modules/browser"
 import { useToast } from "@/modules/toast"
 import { useMessageBox } from "@/modules/message-box"
@@ -143,7 +143,7 @@ function useOperators(listview: QueryListview<ImportRecord, number>, paginationD
     const message = useMessageBox()
     const router = useTabRoute()
     const browserTabs = useBrowserTabs()
-    const preview = installEmbedPreviewService()
+    const preview = installPreviewService()
     const batchFetch = useFetchHelper(client => client.import.batch)
 
     const historyMode = computed({

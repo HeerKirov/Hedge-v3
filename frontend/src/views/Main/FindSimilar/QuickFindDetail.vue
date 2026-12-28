@@ -6,6 +6,8 @@ import { PageBody } from "@/components/layout"
 import { IllustImageDataset } from "@/components-module/data"
 import { IllustDetailPane } from "@/components-module/common"
 import { EmbedPreview } from "@/components-module/preview"
+import { InspectPageLayer, InspectTopBarTools } from "@/components-module/inspect"
+import { inspectViewModeMenuItems } from "@/components-module/inspect/menu"
 import { DataRouter, FitTypeButton, ColumnNumButton } from "@/components-business/top-bar"
 import { CommonIllust } from "@/functions/http-client/api/illust"
 import { MenuItem, useDynamicPopupMenu } from "@/modules/popup-menu"
@@ -16,12 +18,12 @@ const {
     listview: { listview, paginationData: { data, state, setState, navigateTo } },
     listviewController: { viewMode, fitType, columnNum },
     selector: { selected, selectedIndex, lastSelected, update: updateSelect },
-    operators
+    operators,
+    inspect
 } = useQuickFindContext()
 
 const ellipsisMenuItems = () => <MenuItem<undefined>[]>[
-    {type: "radio", checked: viewMode.value === "row", label: "列表模式", click: () => viewMode.value = "row"},
-    {type: "radio", checked: viewMode.value === "grid", label: "网格模式", click: () => viewMode.value = "grid"},
+    ...inspectViewModeMenuItems(inspect, viewMode),
     {type: "separator"},
     {type: "submenu", label: "更改图像", enabled: selected.value.length > 0, submenu: [
         {type: "normal", label: "图像格式转换", click: () => operators.fileEdit(undefined, "convertFormat")},
@@ -68,9 +70,12 @@ const menu = useDynamicPopupMenu<CommonIllust>((illust, { alt }) => [
 
 <template>
     <BrowserTeleport to="top-bar">
-        <DataRouter :state="state" @navigate="navigateTo"/>
-        <FitTypeButton v-if="viewMode === 'grid'" v-model:value="fitType"/>
-        <ColumnNumButton v-if="viewMode === 'grid'" v-model:value="columnNum"/>
+        <InspectTopBarTools v-if="inspect.active.value"/>
+        <template v-else>
+            <DataRouter :state="state" @navigate="navigateTo"/>
+            <FitTypeButton v-if="viewMode === 'grid'" v-model:value="fitType"/>
+            <ColumnNumButton v-if="viewMode === 'grid'" v-model:value="columnNum"/>
+        </template>
         <ElementPopupMenu :items="ellipsisMenuItems" position="bottom" v-slot="{ popup, setEl }">
             <Button :ref="setEl" class="flex-item no-grow-shrink" square icon="ellipsis-v" @click="popup"/>
         </ElementPopupMenu>
@@ -81,13 +86,15 @@ const menu = useDynamicPopupMenu<CommonIllust>((illust, { alt }) => [
     </BrowserTeleport>
 
     <PageBody>
-        <IllustImageDataset :data="data" :state="state" :query-instance="listview.proxy" partition-header
-                            :view-mode="viewMode" :fit-type="fitType" :column-num="columnNum" draggable
-                            :selected="selected" :selected-index="selectedIndex" :last-selected="lastSelected" :selected-count-badge="!paneState.visible.value"
-                            @update:state="setState" @navigate="navigateTo" @select="updateSelect" @contextmenu="menu.popup"
-                            @dblclick="operators.openDetailByClick"
-                            @enter="operators.openDetailByEnter" @space="operators.openPreviewBySpace"
-                            @drop="operators.dataDrop"/>
-        <EmbedPreview/>
+        <InspectPageLayer>
+            <IllustImageDataset :data="data" :state="state" :query-instance="listview.proxy" partition-header
+                                :view-mode="inspect.active.value ? 'grid' : viewMode" :fit-type="fitType" :column-num="inspect.active.value ? inspect.columnNum.value : columnNum" draggable
+                                :selected="selected" :selected-index="selectedIndex" :last-selected="lastSelected" :selected-count-badge="!inspect.active.value && !paneState.visible.value"
+                                @update:state="setState" @navigate="navigateTo" @select="updateSelect" @contextmenu="menu.popup"
+                                @dblclick="operators.openDetailByClick"
+                                @enter="operators.openDetailByEnter" @space="operators.openPreviewBySpace"
+                                @drop="operators.dataDrop"/>
+        </InspectPageLayer>
+        <EmbedPreview v-if="!inspect.active.value"/>
     </PageBody>
 </template>

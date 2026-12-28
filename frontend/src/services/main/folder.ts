@@ -15,6 +15,8 @@ import { useWindowDetailPaneState } from "@/services/base/panel-state"
 import { useIllustViewController } from "@/services/base/view-controller"
 import { useNavigationItem } from "@/services/base/side-nav-records"
 import { installIllustListviewContext, useImageDatasetOperators } from "@/services/common/illust"
+import { installPreviewService } from "@/components-module/preview"
+import { installInspectContext } from "@/components-module/inspect"
 import { useFolderTableSearch } from "@/services/common/folder"
 import { installation } from "@/utils/reactivity"
 
@@ -307,9 +309,11 @@ export function useFolderDetailPanel() {
     const selector = useSelectedState({queryListview: listview.listview, keyOf: item => item.id})
     const paneState = useWindowDetailPaneState()
     const listviewController = useIllustViewController()
+    const preview = installPreviewService()
+    const inspect = installInspectContext({listview: listview.listview, paginationData: listview.paginationData, selector, preview})
     const operators = useImageDatasetOperators({
         listview: listview.listview, paginationData: listview.paginationData,
-        listviewController, selector, embedPreview: "auto",
+        listviewController, selector, inspect, preview,
         dataDrop: {dropInType: "folder", path}
     })
 
@@ -319,7 +323,7 @@ export function useFolderDetailPanel() {
 
     useDocumentTitle(data)
 
-    return {data, listview, selector, paneState, listviewController, operators, deleteItem}
+    return {data, listview, selector, paneState, listviewController, operators, inspect, deleteItem}
 }
 
 function useListView(path: Ref<number | null>) {

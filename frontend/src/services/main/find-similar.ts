@@ -3,7 +3,8 @@ import { GraphChart, GraphSeriesOption } from "echarts/charts"
 import { CanvasRenderer } from "echarts/renderers"
 import { TooltipComponent, TooltipComponentOption } from "echarts/components"
 import { computed, onBeforeUnmount, onMounted, ref, Ref, shallowRef, watch } from "vue"
-import { usePreviewService } from "@/components-module/preview"
+import { installPreviewService, usePreviewService } from "@/components-module/preview"
+import { installInspectContext } from "@/components-module/inspect"
 import { useDialogService } from "@/components-module/dialog"
 import { PaginationDataView, QueryListview, useFetchEndpoint, useFetchHelper, usePaginationDataView, usePathFetchHelper, usePostPathFetchHelper, useQueryListview } from "@/functions/fetch"
 import { FindSimilarDetailResult, FindSimilarResult, FindSimilarResultDetailImage, FindSimilarResultResolveAction, FindSimilarResultResolveForm, QuickFindResult, SimilarityRelationCoverage } from "@/functions/http-client/api/find-similar"
@@ -101,14 +102,16 @@ export function useQuickFindContext() {
     const selector = useSelectedState({queryListview: listview.listview, keyOf: item => item.id})
     const paneState = useWindowDetailPaneState()
     const listviewController = useIllustViewController()
-    const operators = useImageDatasetOperators({listview: listview.listview, paginationData: listview.paginationData, listviewController, selector, embedPreview: "auto"})
+    const preview = installPreviewService()
+    const inspect = installInspectContext({listview: listview.listview, paginationData: listview.paginationData, selector, preview})
+    const operators = useImageDatasetOperators({listview: listview.listview, paginationData: listview.paginationData, listviewController, selector, inspect, preview})
     const selfOperators = useQuickFindOperators()
 
     installIllustListviewContext({listview, selector, listviewController})
 
     useSettingSite()
 
-    return {paneState, listview, selector, listviewController, operators: {...operators, ...selfOperators}}
+    return {paneState, listview, selector, listviewController, operators: {...operators, ...selfOperators}, inspect}
 }
 
 function useQuickFindListView(path: Ref<number>) {
@@ -210,8 +213,9 @@ function useOperators(data: Ref<FindSimilarDetailResult | null>,
     const dialog = useDialogService()
     const gridMode = shallowRef<"grid">("grid")
 
+    const preview = installPreviewService()
     const { dataDrop, modifyFavorite, addToStagingPost, openPreviewBySpace, openDetailByClick, openDetailByEnter } = useImageDatasetOperators({
-        listview, listviewController: {...listviewController, viewMode: gridMode}, selector, paginationData, embedPreview: "auto",
+        listview, listviewController: {...listviewController, viewMode: gridMode}, selector, paginationData, preview,
         dataDrop: {dropInType: "illust", querySchema: ref(null), queryFilter: ref({type: "IMAGE", order: ["orderTime"]})}
     })
 

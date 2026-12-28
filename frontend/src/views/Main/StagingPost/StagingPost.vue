@@ -7,6 +7,8 @@ import { DataRouter, FitTypeButton, ColumnNumButton } from "@/components-busines
 import { StagingPostDataset } from "@/components-module/data"
 import { IllustDetailPane } from "@/components-module/common"
 import { EmbedPreview } from "@/components-module/preview"
+import { InspectPageLayer, InspectTopBarTools } from "@/components-module/inspect"
+import { inspectViewModeMenuItems } from "@/components-module/inspect/menu"
 import { useStagingPostContext } from "@/services/main/staging-post"
 import { MenuItem, useDynamicPopupMenu } from "@/modules/popup-menu"
 import { StagingPostImage } from "@/functions/http-client/api/staging-post"
@@ -16,12 +18,12 @@ const {
     listview: { listview, paginationData: { data, state, setState, navigateTo } },
     selector: { selected, selectedIndex, lastSelected, update: updateSelect },
     listviewController: { viewMode, fitType, columnNum },
-    operators
+    operators,
+    inspect
 } = useStagingPostContext()
 
 const ellipsisMenuItems = () => <MenuItem<undefined>[]>[
-    {type: "radio", checked: viewMode.value === "row", label: "列表模式", click: () => viewMode.value = "row"},
-    {type: "radio", checked: viewMode.value === "grid", label: "网格模式", click: () => viewMode.value = "grid"},
+    ...inspectViewModeMenuItems(inspect, viewMode),
     {type: "separator"},
     {type: "normal", label: "清空暂存区", click: operators.clear}
 ]
@@ -50,9 +52,12 @@ const menu = useDynamicPopupMenu<StagingPostImage>((illust, { alt }) => [
 
 <template>
     <BrowserTeleport to="top-bar">
-        <DataRouter :state="state" @navigate="navigateTo"/>
-        <FitTypeButton v-if="viewMode === 'grid'" class="mr-1" v-model:value="fitType"/>
-        <ColumnNumButton v-if="viewMode === 'grid'" class="mr-1" v-model:value="columnNum"/>
+        <InspectTopBarTools v-if="inspect.active.value"/>
+        <template v-else>
+            <DataRouter :state="state" @navigate="navigateTo"/>
+            <FitTypeButton v-if="viewMode === 'grid'" class="mr-1" v-model:value="fitType"/>
+            <ColumnNumButton v-if="viewMode === 'grid'" class="mr-1" v-model:value="columnNum"/>
+        </template>
         <ElementPopupMenu :items="ellipsisMenuItems" position="bottom" v-slot="{ popup, setEl }">
             <Button :ref="setEl" class="flex-item no-grow-shrink" square icon="ellipsis-v" @click="popup"/>
         </ElementPopupMenu>
@@ -66,12 +71,14 @@ const menu = useDynamicPopupMenu<StagingPostImage>((illust, { alt }) => [
         <div v-if="state !== null && state.total <= 0" class="h-100 has-text-centered">
             <p class="secondary-text">暂存区为空</p>
         </div>
-        <StagingPostDataset v-else :data="data" :state="state" :query-instance="listview.proxy"
-                            :view-mode="viewMode" :fit-type="fitType" :column-num="columnNum" draggable droppable
-                            :selected="selected" :selected-index="selectedIndex" :last-selected="lastSelected" :selected-count-badge="!paneState.visible.value"
-                            @update:state="setState" @navigate="navigateTo" @select="updateSelect" @contextmenu="menu.popup"
-                            @dblclick="operators.openDetailByClick" @enter="operators.openDetailByEnter" @space="operators.openPreviewBySpace"
-                            @drop="operators.dropToAdd"/>
-        <EmbedPreview/>
+        <InspectPageLayer v-else>
+            <StagingPostDataset :data="data" :state="state" :query-instance="listview.proxy"
+                                :view-mode="inspect.active.value ? 'grid' : viewMode" :fit-type="fitType" :column-num="inspect.active.value ? inspect.columnNum.value : columnNum" draggable droppable
+                                :selected="selected" :selected-index="selectedIndex" :last-selected="lastSelected" :selected-count-badge="!inspect.active.value && !paneState.visible.value"
+                                @update:state="setState" @navigate="navigateTo" @select="updateSelect" @contextmenu="menu.popup"
+                                @dblclick="operators.openDetailByClick" @enter="operators.openDetailByEnter" @space="operators.openPreviewBySpace"
+                                @drop="operators.dropToAdd"/>
+        </InspectPageLayer>
+        <EmbedPreview v-if="!inspect.active.value"/>
     </PageBody>
 </template>

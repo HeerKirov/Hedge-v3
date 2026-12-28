@@ -2,7 +2,7 @@ import { computed, onMounted, ref } from "vue"
 import { useLocalStorage } from "@/functions/app"
 import { DetailIllust, ImagePropsCloneAdvancedOptions, ImagePropsCloneForm } from "@/functions/http-client/api/illust"
 import { useFetchHelper, usePostFetchHelper } from "@/functions/fetch"
-import { usePreviewService } from "@/components-module/preview"
+import { installPreviewService } from "@/components-module/preview"
 import { Push } from "../context"
 
 export interface CloneImage {
@@ -45,7 +45,7 @@ export function useCloneImage(push: Push): CloneImage {
 }
 
 export function useCloneImageContext(illustIds: number[], onSucceed?: () => void, onlyGetProps?: (form: ImagePropsCloneForm) => void) {
-    const previewService = usePreviewService()
+    const previewService = installPreviewService()
 
     const fetchDetailIllust = useFetchHelper(client => client.illust.get)
     const fetchCloneImage = usePostFetchHelper(client => client.illust.cloneImageProps)

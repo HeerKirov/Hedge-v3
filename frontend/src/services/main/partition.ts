@@ -13,6 +13,8 @@ import { useListViewContext } from "@/services/base/list-view-context"
 import { useSelectedState } from "@/services/base/selected-state"
 import { useWindowDetailPaneState } from "@/services/base/panel-state"
 import { installIllustListviewContext, useImageDatasetOperators, useLocateId } from "@/services/common/illust"
+import { installPreviewService } from "@/components-module/preview"
+import { installInspectContext } from "@/components-module/inspect"
 import { useSettingSite } from "@/services/setting"
 import { useHomepageState } from "@/services/main/homepage"
 import { computedEffect, computedWatch, installation } from "@/utils/reactivity"
@@ -292,9 +294,11 @@ export function useDetailIllustContext() {
     const listview = useListView(querySchema)
     const selector = useSelectedState({queryListview: listview.listview, keyOf: item => item.id})
     const paneState = useWindowDetailPaneState()
+    const preview = installPreviewService()
+    const inspect = installInspectContext({listview: listview.listview, paginationData: listview.paginationData, selector, preview})
     const operators = useImageDatasetOperators({
         listview: listview.listview, paginationData: listview.paginationData,
-        listviewController, selector, embedPreview: "auto",
+        listviewController, selector, inspect, preview,
         dataDrop: {dropInType: "partition", path, querySchema: querySchema.schema, queryFilter: listview.queryFilter}
     })
     const locateId = useLocateId({queryFilter: listview.queryFilter, paginationData: listview.paginationData, selector})
@@ -317,7 +321,7 @@ export function useDetailIllustContext() {
 
     useDocumentTitle(() => [`${path.value.year}年${path.value.month}月${path.value.day}日`, translateQuerySchemaToString(querySchema.schema.value)])
 
-    return {path, listview, selector, paneState, operators, querySchema, listviewController}
+    return {path, listview, selector, paneState, operators, querySchema, listviewController, inspect}
 }
 
 function useListView(querySchema: QuerySchemaContext) {

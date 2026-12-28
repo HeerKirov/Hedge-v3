@@ -13,6 +13,8 @@ import { useNavigationItem } from "@/services/base/side-nav-records"
 import { useWindowDetailPaneState } from "@/services/base/panel-state"
 import { useSelectedState, useSingleSelectedState } from "@/services/base/selected-state"
 import { installIllustListviewContext, useImageDatasetOperators } from "@/services/common/illust"
+import { installPreviewService } from "@/components-module/preview"
+import { installInspectContext } from "@/components-module/inspect"
 import { translateQuerySchemaToString } from "@/utils/translation"
 
 export const [installBookContext, useBookContext] = installation(function () {
@@ -104,9 +106,11 @@ export function useBookDetailContext() {
     const selector = useSelectedState({queryListview: listview.listview, keyOf: item => item.id})
     const paneState = useWindowDetailPaneState()
     const listviewController = useIllustViewController()
+    const preview = installPreviewService()
+    const inspect = installInspectContext({listview: listview.listview, paginationData: listview.paginationData, selector, preview})
     const operators = useImageDatasetOperators({
         listview: listview.listview, paginationData: listview.paginationData,
-        listviewController, selector, embedPreview: "auto",
+        listviewController, selector, inspect, preview,
         dataDrop: {dropInType: "book", path}
     })
 
@@ -116,7 +120,7 @@ export function useBookDetailContext() {
 
     useDocumentTitle(target.data)
 
-    return {target, listview, selector, paneState, listviewController, operators}
+    return {target, listview, selector, paneState, listviewController, operators, inspect}
 }
 
 function useBookDetailTarget(path: Ref<number>) {
