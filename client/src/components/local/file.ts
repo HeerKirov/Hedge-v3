@@ -138,6 +138,12 @@ export function createFileManager(appdata: AppDataDriver, state: StateManager, l
                     downloading.set(filepath, queue)
                     const r = await module.loadFile(filepath)
                     if(!r.ok) {
+                        if(downloading.get(filepath) === queue) {
+                            downloading.delete(filepath)
+                        }
+                        if(queue.length > 0) {
+                            queue.forEach(i => i(r))
+                        }
                         return r
                     }
                     await fs.promises.rename(`${localCachePath}.downloading`, localCachePath)

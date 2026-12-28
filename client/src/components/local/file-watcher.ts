@@ -64,6 +64,7 @@ export function createFileWatcher(appdata: AppDataDriver, state: StateManager, f
         moveMode = appdata.getAppData().storageOption.fileWatchMoveMode
         if(appdata.getAppData().storageOption.fileWatchPaths.length <= 0) {
             errors.push({path: "", error: "NO_USEFUL_PATH"})
+            fileWatcherChangedEvent.emit({isOpen, statisticCount, errors})
             return
         }
         const accessPaths: string[] = []
