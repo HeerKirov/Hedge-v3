@@ -94,7 +94,7 @@ const menu = useDynamicPopupMenu<Illust>((illust, { alt }) => [
     <PageBody>
         <InspectPageLayer>
             <IllustImageDataset :data="data" :state="state" :query-instance="listview.proxy"
-                                :view-mode="inspect.active.value ? 'grid' : viewMode" :fit-type="fitType" :column-num="inspect.active.value ? inspect.columnNum.value : columnNum" draggable :droppable="editableLockOn"
+                                :view-mode="inspect.gridDocked.value ? 'grid' : viewMode" :fit-type="fitType" :column-num="inspect.gridDocked.value ? inspect.columnNum.value : columnNum" draggable :droppable="editableLockOn"
                                 :selected="selected" :selected-index="selectedIndex" :last-selected="lastSelected" :selected-count-badge="!inspect.active.value && !paneState.visible.value"
                                 @update:state="setState" @navigate="navigateTo" @select="updateSelect" @contextmenu="menu.popup"
                                 @dblclick="operators.openDetailByClick"

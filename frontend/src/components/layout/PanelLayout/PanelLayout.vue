@@ -6,8 +6,10 @@ import { PANEL_RAIL_WIDTH } from "./context"
 const panel = usePanelState()
 
 const areaRef = ref<HTMLElement>()
+const resizing = ref(false)
 
 const resizeAreaMouseDown = () => {
+    resizing.value = true
     document.addEventListener("mousemove", mouseMove)
     document.addEventListener("mouseup", mouseUp)
 }
@@ -21,6 +23,7 @@ const mouseMove = (e: MouseEvent) => {
 }
 
 const mouseUp = () => {
+    resizing.value = false
     document.removeEventListener("mousemove", mouseMove)
     document.removeEventListener("mouseup", mouseUp)
 }
@@ -45,7 +48,7 @@ const resizeStyle = computed<CSSProperties>(() => ({
 </script>
 
 <template>
-    <div ref="areaRef" :class="$style['panel-layout']">
+    <div ref="areaRef" :class="{[$style['panel-layout']]: true, [$style.resizing]: resizing}">
         <div :class="$style.content" :style="contentStyle">
             <slot/>
         </div>
@@ -71,6 +74,7 @@ const resizeStyle = computed<CSSProperties>(() => ({
         top: 0
         bottom: 0
         left: 0
+        transition: right 200ms ease
 
     > .pane
         position: absolute
@@ -78,6 +82,7 @@ const resizeStyle = computed<CSSProperties>(() => ({
         bottom: 0
         overflow: hidden
         background-color: var(--color-sidebar)
+        transition: width 200ms ease
         --color-grouped: var(--color-block)
         &::before
             content: ""
@@ -115,4 +120,18 @@ const resizeStyle = computed<CSSProperties>(() => ({
         width: 5px
         transform: translateX(3px)
         cursor: ew-resize
+        transition: right 200ms ease
+
+    &.resizing
+        > .content,
+        > .pane,
+        > .resize-area
+            transition: none
+
+@media (prefers-reduced-motion: reduce)
+    .panel-layout
+        > .content,
+        > .pane,
+        > .resize-area
+            transition: none
 </style>

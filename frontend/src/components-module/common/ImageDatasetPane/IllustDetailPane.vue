@@ -29,42 +29,52 @@ const inspect = useInspectContextNullable()
 
 <template>
     <div :class="$style['pane-root']">
-        <template v-if="inspect?.active.value">
-            <div :class="$style['inspect-detail']">
-                <BasePane :show-close-button="false">
-                    <template #title>
-                        <p :class="$style.title">
-                            <span v-if="selected.length > 1">已选择<b>{{selected.length}}</b>项</span>
-                            <i v-else-if="selected.length <= 0">未选择任何项</i>
-                        </p>
-                    </template>
+        <Transition :enter-active-class="$style['pane-enter-active']"
+                    :leave-active-class="$style['pane-leave-active']"
+                    :enter-from-class="$style['pane-enter-from']"
+                    :leave-to-class="$style['pane-leave-to']">
+            <div v-if="inspect?.active.value" :class="$style['inspect-stack']">
+                <div :class="$style['inspect-detail']">
+                    <BasePane :show-close-button="false">
+                        <template #title>
+                            <p :class="$style.title">
+                                <span v-if="selected.length > 1">已选择<b>{{selected.length}}</b>项</span>
+                                <i v-else-if="selected.length <= 0">未选择任何项</i>
+                            </p>
+                        </template>
 
-                    <IllustDetailTab v-if="detail" :detail-id="detail.id" :type="detail.type" :scene :tabScope/>
-                    <IllustTabAction v-else-if="selected.length > 1" :selected :selectedIndex :parent/>
-                    <p v-else :class="$style.empty">选择一项以查看详情</p>
-                </BasePane>
+                        <IllustDetailTab v-if="detail" :detail-id="detail.id" :type="detail.type" :scene :tabScope/>
+                        <IllustTabAction v-else-if="selected.length > 1" :selected :selectedIndex :parent/>
+                        <p v-else :class="$style.empty">选择一项以查看详情</p>
+                    </BasePane>
+                </div>
+                <CollectionStrip/>
+                <div id="inspect-grid" :class="$style['inspect-grid']"/>
             </div>
-            <CollectionStrip/>
-        </template>
-        <BasePane v-else :class="$style['browse-pane']" :show-close-button="false">
-            <template #title>
-                <p :class="$style.title">
-                    <span v-if="selected.length > 1">已选择<b>{{selected.length}}</b>项</span>
-                    <i v-else-if="selected.length <= 0">未选择任何项</i>
-                </p>
-            </template>
+        </Transition>
+        <Transition :enter-active-class="$style['pane-enter-active']"
+                    :leave-active-class="$style['pane-leave-active']"
+                    :enter-from-class="$style['pane-enter-from']"
+                    :leave-to-class="$style['pane-leave-to']">
+            <BasePane v-if="!inspect?.active.value" :class="$style['browse-pane']" :show-close-button="false">
+                <template #title>
+                    <p :class="$style.title">
+                        <span v-if="selected.length > 1">已选择<b>{{selected.length}}</b>项</span>
+                        <i v-else-if="selected.length <= 0">未选择任何项</i>
+                    </p>
+                </template>
 
-            <template #top>
-                <ThumbnailImage class="is-cursor-zoom-in" :aspect="1"
-                                :file="detail?.filePath.thumbnail" :draggable-file="detail?.filePath.original"
-                                :drag-icon-file="detail?.filePath.sample" @click="openImagePreview"/>
-            </template>
+                <template #top>
+                    <ThumbnailImage class="is-cursor-zoom-in" :aspect="1"
+                                    :file="detail?.filePath.thumbnail" :draggable-file="detail?.filePath.original"
+                                    :drag-icon-file="detail?.filePath.sample" @click="openImagePreview"/>
+                </template>
 
-            <IllustTabAction v-if="selected.length > 1" :selected :selectedIndex :parent/>
-            <IllustDetailTab v-else-if="detail" :detail-id="detail.id" :type="detail.type" :scene :tabScope/>
-            <p v-else :class="$style.empty">选择一项以查看详情</p>
-        </BasePane>
-        <div v-if="inspect" v-show="inspect.active.value" id="inspect-grid" :class="$style['inspect-grid']"/>
+                <IllustTabAction v-if="selected.length > 1" :selected :selectedIndex :parent/>
+                <IllustDetailTab v-else-if="detail" :detail-id="detail.id" :type="detail.type" :scene :tabScope/>
+                <p v-else :class="$style.empty">选择一项以查看详情</p>
+            </BasePane>
+        </Transition>
     </div>
 </template>
 
@@ -99,15 +109,23 @@ const inspect = useInspectContextNullable()
     text-align: center
 
 .pane-root
+    position: relative
     display: flex
     flex-direction: column
     height: 100%
     background-color: var(--color-sidebar)
 
 .browse-pane
-    flex: 1 1 auto
+    position: absolute
+    inset: 0
     min-height: 0
-    height: 100%
+
+.inspect-stack
+    position: absolute
+    inset: 0
+    display: flex
+    flex-direction: column
+    min-height: 0
 
 .inspect-detail
     flex: 1 1 auto
@@ -123,4 +141,29 @@ const inspect = useInspectContextNullable()
     min-height: 160px
     overflow: hidden
     border-top: solid var(--hairline) var(--color-separator)
+    transition: opacity 160ms ease
+
+    &:empty
+        opacity: 0
+
+.pane-enter-active,
+.pane-leave-active
+    transition: opacity 200ms ease
+
+.pane-enter-from,
+.pane-leave-to
+    opacity: 0
+
+@media (prefers-reduced-motion: reduce)
+    .pane-enter-active,
+    .pane-leave-active,
+    .inspect-grid
+        transition: none
+
+    .pane-enter-from,
+    .pane-leave-to
+        opacity: 1
+
+    .inspect-grid:empty
+        opacity: 1
 </style>

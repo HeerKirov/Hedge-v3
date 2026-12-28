@@ -72,7 +72,11 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
         return {current: collectionIndex.value + 1, total: collectionChildren.value.length}
     })
 
+    const gridDocked = ref(false)
     const gridNavActive = computed(() => active.value && paneState.visible.value)
+    const setGridDocked = (value: boolean) => {
+        gridDocked.value = value
+    }
 
     const selectedNavActive = computed(() => active.value && selector.selected.value.length > 1)
 
@@ -232,6 +236,7 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
 
     const exit = () => {
         if(!active.value) return
+        gridDocked.value = false
         active.value = false
         syncPanelFlag()
     }
@@ -354,8 +359,10 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
         metrics,
         subMetrics,
         selectionMetrics,
+        gridDocked,
         gridNavActive,
         selectedNavActive,
+        setGridDocked,
         columnNum,
         zoomEnabled,
         zoomValue,
@@ -366,7 +373,8 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
         prevCollectionOrItem,
         nextCollectionOrItem,
         jumpItems,
-        refreshCurrent
+        refreshCurrent,
+        revealCurrent
     }
 }
 
