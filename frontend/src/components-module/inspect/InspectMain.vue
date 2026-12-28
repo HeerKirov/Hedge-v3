@@ -23,10 +23,10 @@ const arrowRightHover = useMouseHover()
                    v-model:zoom-enabled="zoomEnabled"/>
         <p v-else :class="$style.empty">未选择任何项</p>
         <div :class="$style['left-area']" @mouseover="arrowLeftHover.onMouseover" @mouseleave="arrowLeftHover.onMouseleave" @dblclick.stop>
-            <Button v-if="arrowLeftHover.hover" :class="$style.arrow" square round size="large" icon="angle-left" @click.stop="prevCollectionOrItem()"/>
+            <Button v-if="arrowLeftHover.hover.value" :class="$style.arrow" square round size="large" icon="angle-left" @click.stop="prevCollectionOrItem()"/>
         </div>
         <div :class="$style['right-area']" @mouseover="arrowRightHover.onMouseover" @mouseleave="arrowRightHover.onMouseleave" @dblclick.stop>
-            <Button v-if="arrowRightHover.hover" :class="$style.arrow" square round size="large" icon="angle-right" @click.stop="nextCollectionOrItem()"/>
+            <Button v-if="arrowRightHover.hover.value" :class="$style.arrow" square round size="large" icon="angle-right" @click.stop="nextCollectionOrItem()"/>
         </div>
     </div>
 </template>
