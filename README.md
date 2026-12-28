@@ -46,17 +46,24 @@ VITE_CHANNEL=default
 # 指定一个文件夹作为开发模式数据文件夹。
 VITE_LOCAL_DATA_PATH=../userdata.local
 
-# 从指定压缩包调用后台服务程序，用于后台服务生产模式+资源管理功能调试。
+# 从指定压缩包调用后台服务程序。不调试服务端时使用这一种。
+# 指向的包必须是当前代码编译出的 image.zip。包更新后，删除 userdata.local/server 和 userdata.local/version.lock 再启动，否则会因版本号相同而继续使用旧运行时。不要删除 userdata.local/appdata。
 VITE_SERVER_FROM_RESOURCE=../server/build/image.zip
-# 从指定HOST调用后台服务，用于后台服务业务开发。使用此选项时后台服务启动管理功能被禁用。
-VITE_SERVER_FROM_HOST=localhost:9000
+# 从指定HOST调用后台服务。调试服务端时使用这一种，并自行拉起服务端。此时客户端不再管理服务端进程。
+# VITE_SERVER_FROM_HOST=localhost:9000
 
-# 从指定文件夹加载前端资源，用于前端生产模式+客户端开发模式。
-VITE_FRONTEND_FROM_FOLDER=../frontend/dist
-# 从指定URL加载前端资源，用于前端业务开发。
+# 从指定文件夹加载前端编译产物。不调试前端时使用这一种。
+# VITE_FRONTEND_FROM_FOLDER=../frontend/dist
+# 从指定URL加载前端。调试前端时使用这一种，并同时运行前端 dev server。
 VITE_FRONTEND_FROM_URL=http://localhost:5173
 ```
-配置好开发模式下的连接参数和数据加载位置后，使用dev命令启动开发服务器。编译产物位于`frontend/dist-electron`目录。
+服务端和前端各自只启用一种来源。需要单独调试服务端时，在 `server` 目录自行拉起，例如：
+```sh
+./gradlew run --args="--dir ../userdata.local/appdata/channel/default/server --port 9000 --token dev --dev"
+```
+客户端在 Host 模式下使用的 token 固定为 `dev`。
+
+配置好开发模式下的连接参数和数据加载位置后，使用dev命令启动开发服务器。编译产物位于`client/dist-electron`目录。
 ```sh
 yarn dev
 ```
@@ -113,6 +120,12 @@ yarn dev
 ./gradlew clean jlink zip
 ```
 
+服务端有更新、远程环境也要换成这个版本时，再执行`build_remote_image.sh`。它按当前版本打 Linux jar，传到`home-nas`并在那里构建镜像。需要指定镜像标签时，把标签作为第一个参数。
+```sh
+./build_remote_image.sh
+./build_remote_image.sh 1.1.0
+```
+
 ### Frontend
 
 使用build命令编译。编译后的产物为`frontend/dist`。
@@ -122,7 +135,7 @@ yarn build
 
 ### Client & Package
 
-使用build命令可以仅编译客户端部分代码。编译产物同样位于`frontend/dist-electron`目录。此命令可用于检验客户端编译结果。
+使用build命令可以仅编译客户端部分代码。编译产物位于`client/dist-electron`目录。此命令可用于检验客户端编译结果。
 ```sh
 yarn build
 ```
