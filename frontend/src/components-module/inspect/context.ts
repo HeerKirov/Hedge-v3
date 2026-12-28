@@ -132,6 +132,26 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
         currentItem.value = resolved.item
     }
 
+    let recoveringCurrent = false
+
+    const recoverCurrent = async () => {
+        if(recoveringCurrent) return
+        recoveringCurrent = true
+        try {
+            const fallbackIndex = currentIndex.value
+            await refreshCurrent()
+            if(!active.value || currentItem.value !== null) return
+            const count = listview.proxy.sync.count() ?? await listview.proxy.count()
+            if(count <= 0) {
+                exit()
+                return
+            }
+            await selectIndex(Math.min(fallbackIndex ?? 0, count - 1))
+        } finally {
+            recoveringCurrent = false
+        }
+    }
+
     let holdCollectionDirection = false
 
     const commitCurrent = (item: T, index: number, direction: "first" | "last") => {
@@ -290,7 +310,7 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
     }
 
     watch(() => [selector.lastSelected.value, selector.selected.value] as const, () => {
-        if(active.value) refreshCurrent().finally()
+        if(active.value) recoverCurrent().finally()
     })
 
     watch(currentIndex, (index, oldIndex) => {
@@ -335,7 +355,7 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
     watch(active, syncPanelFlag)
 
     useListeningEvent(listview.modifiedEvent, () => {
-        if(active.value) refreshCurrent().finally()
+        if(active.value) recoverCurrent().finally()
     })
 
     onUnmounted(() => {

@@ -4,17 +4,19 @@ import { PlayBoard } from "@/components/data"
 import { useAssets } from "@/functions/app"
 import { useMouseHover } from "@/utils/sensors"
 import { useInspectContext } from "./context"
+import { useInspectMainMenu } from "./main-menu"
 
 const inspect = useInspectContext()
 const { displayFile, zoomValue, zoomEnabled, exit, prevCollectionOrItem, nextCollectionOrItem } = inspect
 const { assetsUrl } = useAssets()
+const { popup } = useInspectMainMenu()
 
 const arrowLeftHover = useMouseHover()
 const arrowRightHover = useMouseHover()
 </script>
 
 <template>
-    <div :class="$style.main" @dblclick="exit">
+    <div :class="$style.main" @dblclick="exit" @contextmenu.prevent="popup">
         <PlayBoard v-if="displayFile"
                    :src="assetsUrl(displayFile)"
                    :zoom-value="zoomValue"
