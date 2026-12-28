@@ -66,6 +66,9 @@ function createRemoteIpcClient(): IpcClient {
             newWindow(url) {
                 ipcRenderer.send("/window/new-window", url)
             },
+            close() {
+                ipcRenderer.send("/window/close")
+            },
             openSetting() {
                 ipcRenderer.send("/window/open-setting")
             },

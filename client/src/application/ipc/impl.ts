@@ -91,6 +91,9 @@ export function createIpcClientImpl(appdata: AppDataDriver, channel: Channel, se
             newWindow(url?: string) {
                 window.createWindow(url)
             },
+            close() {
+                BrowserWindow.getFocusedWindow()?.close()
+            },
             openSetting() {
                 window.openSettingWindow()
             },

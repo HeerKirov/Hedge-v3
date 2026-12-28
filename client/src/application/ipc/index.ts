@@ -83,6 +83,9 @@ export function registerGlobalIpcRemoteEvents(appdata: AppDataDriver, channel: C
     ipcHandle("/local/file-watcher/status", impl.local.fileWatcherStatus)
     ipcEvent("/local/file-watcher/changed", impl.local.fileWatcherChangedEvent)
     ipcHandleSync("/window/new-window", impl.window.newWindow)
+    ipcHandleSync("/window/close", (_, e) => {
+        BrowserWindow.fromWebContents(e.sender)?.close()
+    })
     ipcHandleSync("/window/open-setting", impl.window.openSetting)
     ipcHandleSync("/window/open-guide", impl.window.openGuide)
     ipcHandleSync("/window/open-note", impl.window.openNote)
