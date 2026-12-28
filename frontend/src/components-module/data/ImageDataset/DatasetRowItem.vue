@@ -3,6 +3,7 @@ import { computed } from "vue"
 import { Icon } from "@/components/universal"
 import { platform } from "@/functions/ipc-client"
 import { toRef } from "@/utils/reactivity"
+import { useInspectContextNullable } from "@/components-module/inspect/context"
 import { useCheckBoxEvents, useDatasetContext, useDragEvents, useDropEvents } from "./context"
 
 const props = defineProps<{
@@ -14,8 +15,12 @@ const dataRef = toRef(props, "item")
 const indexRef = toRef(props, "index")
 
 const { queryInstance, selector, keyOf, dblClick: emitDblClick, rightClick: emitRightClick, drag } = useDatasetContext()
+const inspect = useInspectContextNullable()
 
 const currentSelected = computed(() => selector.selected.value.find(i => i === keyOf(props.item)) !== undefined)
+const inspectActive = computed(() => inspect?.active.value === true)
+const inspectMultiNav = computed(() => inspectActive.value && selector.selected.value.length > 1)
+const currentInspected = computed(() => inspectActive.value && inspect?.currentItem.value?.id === keyOf(props.item))
 
 const { isMouseOver, checkboxDrop, checkAreaEvents, checkBoxEvents } = useCheckBoxEvents({selector, keyOf, dataRef, indexRef})
 
@@ -62,7 +67,7 @@ const rightClick = (e: MouseEvent) => {
 </script>
 
 <template>
-    <div :class="{[$style.item]: true, [$style.selected]: currentSelected}" @click="click" @contextmenu="rightClick" @dblclick="dblClick" v-bind="dragEvents">
+    <div :class="{[$style.item]: true, [$style.selected]: currentSelected, [$style.current]: currentInspected, [$style['inspect-multi']]: inspectMultiNav, [$style.dimmed]: inspectMultiNav && !currentSelected}" @click="click" @contextmenu="rightClick" @dblclick="dblClick" v-bind="dragEvents">
         <slot :selected="currentSelected"/>
         <div v-if="isLeftDragover" :class="$style['left-drop-tooltip']"/>
         <div v-if="isRightDragover" :class="$style['right-drop-tooltip']"/>
@@ -103,6 +108,19 @@ const rightClick = (e: MouseEvent) => {
     &.selected
         background-color: color-mix(in srgb, var(--color-primary) 14%, transparent)
         color: var(--color-text)
+
+    &.current
+        background-color: color-mix(in srgb, var(--color-primary) 28%, transparent)
+        box-shadow: inset 0 0 0 2px var(--color-primary)
+
+    &.inspect-multi.selected
+        box-shadow: inset 0 0 0 2px var(--color-primary)
+
+    &.dimmed
+        opacity: 0.42
+
+        &:hover
+            opacity: 0.74
 
     //分侧的点击浮层(用于判断拖放位置)
     > .left-touch

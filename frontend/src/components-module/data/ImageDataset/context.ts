@@ -4,6 +4,7 @@ import { useToast } from "@/modules/toast"
 import { useInterceptedKey } from "@/modules/keyboard"
 import { TypeDefinition, useDraggable, useDroppable } from "@/modules/drag"
 import { installation } from "@/utils/reactivity"
+import { useInspectContextNullable } from "@/components-module/inspect/context"
 
 const SELECTED_MAX = 500
 
@@ -95,9 +96,15 @@ export const [installDatasetContext, useDatasetContext] = installation(function 
 function useSelector<T>(options: SelectorOptions<T>): Selector {
     const { toast } = useToast()
     const { state, selected, selectedIndex, lastSelected, queryInstance, columnNum, select: onSelect, keyOf, navigate } = options
+    const inspect = useInspectContextNullable()
 
     const select = (_: number, illustId: number) => {
         // 单击一个项时，只选择此项
+        // 检视中多选时，单击已选项只切换当前查看项，并保持多选
+        if(inspect?.active.value && selected.value.length > 1 && selected.value.includes(illustId)) {
+            onSelect(selected.value.slice(), illustId)
+            return
+        }
         onSelect([illustId], illustId)
     }
 

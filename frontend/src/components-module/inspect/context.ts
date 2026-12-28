@@ -74,7 +74,24 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
 
     const gridNavActive = computed(() => active.value && paneState.visible.value)
 
+    const selectedNavActive = computed(() => active.value && selector.selected.value.length > 1)
+
     const columnNum = computed(() => inspectColumnNum(panel.width.value))
+
+    const selectionMetrics = computed(() => {
+        if(selector.selected.value.length <= 1 || currentItem.value === null) return null
+        const selected = selector.selected.value
+        const indexes = selector.selectedIndex.value
+        const pairs = selected.map((id, i) => ({id, index: indexes[i]}))
+        const currentId = currentItem.value.id
+        if(pairs.some(pair => pair.index === undefined)) {
+            const pos = selected.indexOf(currentId)
+            return pos >= 0 ? {current: pos + 1, total: selected.length} : null
+        }
+        pairs.sort((a, b) => a.index! - b.index!)
+        const pos = pairs.findIndex(pair => pair.id === currentId)
+        return pos >= 0 ? {current: pos + 1, total: pairs.length} : null
+    })
 
     const syncPanelFlag = () => {
         const tabActive = tab?.active.value ?? true
@@ -111,18 +128,74 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
         currentItem.value = resolved.item
     }
 
+    let holdCollectionDirection = false
+
+    const commitCurrent = (item: T, index: number, direction: "first" | "last") => {
+        holdCollectionDirection = true
+        collectionDirection.value = direction
+        paginationData.navigateTo(index)
+        currentIndex.value = index
+        currentItem.value = item
+        collectionIndex.value = direction === "last" ? Number.MAX_SAFE_INTEGER : 0
+        holdCollectionDirection = false
+    }
+
     const selectIndex = async (index: number, direction: "first" | "last" = "first") => {
         const count = listview.proxy.sync.count() ?? await listview.proxy.count()
         if(count <= 0) return
         const nextIndex = ((index % count) + count) % count
         const item = await resolveIndex(nextIndex)
         if(item === null) return
-        collectionDirection.value = direction
         selector.update([item.id], item.id)
-        paginationData.navigateTo(nextIndex)
-        currentIndex.value = nextIndex
-        currentItem.value = item
-        collectionIndex.value = direction === "last" ? Number.MAX_SAFE_INTEGER : 0
+        commitCurrent(item, nextIndex, direction)
+    }
+
+    const resolveSelectedSequence = async () => {
+        const entries: {id: number, index: number, item: T}[] = []
+        for(const id of selector.selected.value) {
+            const resolved = await resolveItem(id)
+            if(resolved !== null) entries.push({id, index: resolved.index, item: resolved.item})
+        }
+        entries.sort((a, b) => a.index - b.index)
+        return entries
+    }
+
+    const selectSelectedDelta = async (delta: number, direction: "first" | "last") => {
+        const entries = await resolveSelectedSequence()
+        if(entries.length <= 1) {
+            if(currentIndex.value !== null) await selectIndex(currentIndex.value + delta, direction)
+            return
+        }
+        const currentId = currentItem.value?.id ?? selector.lastSelected.value
+        const pos = currentId !== null ? entries.findIndex(entry => entry.id === currentId) : -1
+        let nextPos: number
+        if(pos >= 0) {
+            nextPos = ((pos + delta) % entries.length + entries.length) % entries.length
+        }else{
+            const current = currentIndex.value
+            if(delta >= 0) {
+                const found = current !== null ? entries.findIndex(entry => entry.index > current) : 0
+                nextPos = found >= 0 ? found : 0
+            }else{
+                let found = -1
+                if(current !== null) {
+                    for(let i = entries.length - 1; i >= 0; --i) {
+                        if(entries[i].index < current) {
+                            found = i
+                            break
+                        }
+                    }
+                }
+                nextPos = found >= 0 ? found : entries.length - 1
+            }
+            if(Math.abs(delta) > 1) {
+                const extra = delta > 0 ? delta - 1 : delta + 1
+                nextPos = ((nextPos + extra) % entries.length + entries.length) % entries.length
+            }
+        }
+        const next = entries[nextPos]
+        selector.update(selector.selected.value.slice(), next.id)
+        commitCurrent(next.item, next.index, direction)
     }
 
     const ensureSelection = async () => {
@@ -189,7 +262,8 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
         }
         if(currentIndex.value === null) return
         collectionDirection.value = "last"
-        selectIndex(currentIndex.value - 1, "last").finally()
+        if(selector.selected.value.length > 1) selectSelectedDelta(-1, "last").finally()
+        else selectIndex(currentIndex.value - 1, "last").finally()
     }
 
     const nextCollectionOrItem = (skipCollection: boolean = false) => {
@@ -199,12 +273,15 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
         }
         if(currentIndex.value === null) return
         collectionDirection.value = "first"
-        selectIndex(currentIndex.value + 1, "first").finally()
+        if(selector.selected.value.length > 1) selectSelectedDelta(1, "first").finally()
+        else selectIndex(currentIndex.value + 1, "first").finally()
     }
 
     const jumpItems = (delta: number) => {
         if(currentIndex.value === null) return
-        selectIndex(currentIndex.value + delta, delta < 0 ? "last" : "first").finally()
+        const direction = delta < 0 ? "last" : "first"
+        if(selector.selected.value.length > 1) selectSelectedDelta(delta, direction).finally()
+        else selectIndex(currentIndex.value + delta, direction).finally()
     }
 
     watch(() => [selector.lastSelected.value, selector.selected.value] as const, () => {
@@ -212,7 +289,7 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
     })
 
     watch(currentIndex, (index, oldIndex) => {
-        if(index === null || oldIndex === null || index === oldIndex) return
+        if(holdCollectionDirection || index === null || oldIndex === null || index === oldIndex) return
         const count = listview.proxy.sync.count() ?? 0
         if(count > 0 && index === 0 && oldIndex >= count - 1) {
             collectionDirection.value = "first"
@@ -276,7 +353,9 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
         displayFile,
         metrics,
         subMetrics,
+        selectionMetrics,
         gridNavActive,
+        selectedNavActive,
         columnNum,
         zoomEnabled,
         zoomValue,

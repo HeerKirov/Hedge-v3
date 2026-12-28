@@ -39,8 +39,8 @@ const inspect = useInspectContextNullable()
                         </p>
                     </template>
 
-                    <IllustTabAction v-if="selected.length > 1" :selected :selectedIndex :parent/>
-                    <IllustDetailTab v-else-if="detail" :detail-id="detail.id" :type="detail.type" :scene :tabScope/>
+                    <IllustDetailTab v-if="detail" :detail-id="detail.id" :type="detail.type" :scene :tabScope/>
+                    <IllustTabAction v-else-if="selected.length > 1" :selected :selectedIndex :parent/>
                     <p v-else :class="$style.empty">选择一项以查看详情</p>
                 </BasePane>
             </div>

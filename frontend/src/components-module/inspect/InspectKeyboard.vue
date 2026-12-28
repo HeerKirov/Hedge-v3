@@ -31,6 +31,21 @@ useGlobalKey(e => {
         return
     }
 
+    if(inspect.selectedNavActive.value) {
+        if(e.shiftKey) {
+            if(inspect.gridNavActive.value) return
+            inspect.jumpItems(backward ? -5 : 5)
+            e.stopPropagation()
+            e.preventDefault()
+            return
+        }
+        if(backward) inspect.prevCollectionOrItem()
+        else inspect.nextCollectionOrItem()
+        e.stopPropagation()
+        e.preventDefault()
+        return
+    }
+
     if(inspect.gridNavActive.value) {
         if(e.shiftKey) return
         if((e.key === "ArrowLeft" || e.key === "ArrowRight") && inspect.currentItem.value?.type === "COLLECTION") {

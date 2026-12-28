@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { Icon } from "@/components/universal"
 import { platform } from "@/functions/ipc-client"
 import { toRef } from "@/utils/reactivity"
+import { useInspectContextNullable } from "@/components-module/inspect/context"
 import { useCheckBoxEvents, useDatasetContext, useDragEvents, useDropEvents } from "./context"
 
 const props = defineProps<{
@@ -14,8 +15,12 @@ const dataRef = toRef(props, "item")
 const indexRef = toRef(props, "index")
 
 const { queryInstance, selector, keyOf, dblClick: emitDblClick, rightClick: emitRightClick, drag } = useDatasetContext()
+const inspect = useInspectContextNullable()
 
 const currentSelected = computed(() => selector.selected.value.find(i => i === keyOf(props.item)) !== undefined)
+const inspectActive = computed(() => inspect?.active.value === true)
+const inspectMultiNav = computed(() => inspectActive.value && selector.selected.value.length > 1)
+const currentInspected = computed(() => inspectActive.value && inspect?.currentItem.value?.id === keyOf(props.item))
 
 const { isMouseOver, checkboxDrop, checkAreaEvents, checkBoxEvents } = useCheckBoxEvents({selector, keyOf, dataRef, indexRef})
 
@@ -124,11 +129,11 @@ watch(() => props.item, () => nextTick(syncContainLayout))
 </script>
 
 <template>
-    <div ref="itemRef" :class="$style.item" @click="click" @contextmenu="rightClick" @dblclick="dblClick" v-bind="dragEvents">
+    <div ref="itemRef" :class="{[$style.item]: true, [$style['inspect-multi']]: inspectMultiNav, [$style.dimmed]: inspectMultiNav && !currentSelected}" @click="click" @contextmenu="rightClick" @dblclick="dblClick" v-bind="dragEvents">
         <div ref="contentRef" :class="{[$style.content]: true, [$style['is-contain']]: containFit}">
             <slot :selected="currentSelected"/>
         </div>
-        <div v-if="currentSelected" :class="$style.selected"><div :class="$style['internal-border']"/></div>
+        <div v-if="currentSelected" :class="{[$style.selected]: true, [$style.current]: currentInspected}"><div :class="$style['internal-border']"/></div>
         <div v-if="isLeftDragover" :class="$style['left-drop-tooltip']"/>
         <div v-if="isRightDragover" :class="$style['right-drop-tooltip']"/>
         <div :class="$style['left-touch']" v-bind="leftDropEvents">
@@ -162,6 +167,7 @@ watch(() => props.item, () => nextTick(syncContainLayout))
         justify-content: center
         border-radius: size.$radius-size-std
         overflow: hidden
+        transition: opacity size.$duration-fast size.$ease-std, filter size.$duration-fast size.$ease-std
         &.is-contain
             overflow: visible
 
@@ -189,6 +195,31 @@ watch(() => props.item, () => nextTick(syncContainLayout))
 
         > .internal-border
             display: none
+
+        &.current
+            border-width: 3px
+            background-color: color-mix(in srgb, var(--color-primary) 28%, transparent)
+            box-shadow: 0 0 0 2px var(--color-sidebar), 0 0 0 4px var(--color-primary)
+
+    &.inspect-multi
+        > .selected
+            border-width: 2px
+            background-color: color-mix(in srgb, var(--color-primary) 24%, transparent)
+            box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-primary) 70%, transparent)
+
+            &.current
+                border-width: 3px
+                background-color: color-mix(in srgb, var(--color-primary) 32%, transparent)
+                box-shadow: 0 0 0 2px var(--color-sidebar), 0 0 0 5px var(--color-primary)
+
+    &.dimmed
+        > .content
+            opacity: 0.38
+            filter: saturate(0.65)
+
+        &:hover > .content
+            opacity: 0.72
+            filter: saturate(0.9)
 
     //分侧的点击浮层(用于判断拖放位置)
     > .left-touch
