@@ -6,10 +6,6 @@ import { FileInfoDisplay } from "@/components-business/form-display"
 import { useFileDetailPane } from "@/services/main/file-storage"
 import { datetime } from "@/utils/datetime"
 
-defineEmits<{
-    (e: "close"): void
-}>()
-
 const { data, loading, selector: { selected } } = useFileDetailPane()
 
 const previewFile = computed(() => data.value?.filepath.thumbnail ?? data.value?.filepath.sample ?? null)
@@ -17,7 +13,7 @@ const previewFile = computed(() => data.value?.filepath.thumbnail ?? data.value?
 </script>
 
 <template>
-    <BasePane @close="$emit('close')">
+    <BasePane :show-close-button="false">
         <template #title>
             <p :class="$style.title">
                 <span v-if="selected.length > 1">已选择<b>{{ selected.length }}</b>项</span>

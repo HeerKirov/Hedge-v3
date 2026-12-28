@@ -27,9 +27,9 @@ watch(pins, pins => navigationRecords.excludes["FolderDetail"] = pins?.map(i => 
 const panel = usePanelState()
 const route = useActivateTabRoute()
 
-watch(() => route.route.value.routeName, routeName => {
-    panel.setPageSupport(getPagePanelSupport(routeName))
-}, {immediate: true})
+watch(() => route.route.value, current => {
+    panel.setPageSupport(getPagePanelSupport(current.routeName, current.params))
+}, {immediate: true, deep: true})
 </script>
 
 <template>

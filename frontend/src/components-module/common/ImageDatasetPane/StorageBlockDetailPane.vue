@@ -6,7 +6,6 @@ import { numbers } from "@/utils/primitives"
 import { datetime } from "@/utils/datetime"
 
 defineEmits<{
-    (e: "close"): void
     (e: "open-block", block: string): void
 }>()
 
@@ -17,7 +16,7 @@ const sizeLabel = (n: number) => numbers.toBytesDisplay(n)
 </script>
 
 <template>
-    <BasePane @close="$emit('close')">
+    <BasePane :show-close-button="false">
         <template #title>
             <p :class="$style.title">
                 <span v-if="selected.length > 1">已选择<b>{{ selected.length }}</b>项</span>

@@ -35,9 +35,16 @@ const ENTITY_ROUTES: Record<string, EntityPanelKind> = {
 
 const PUBLIC_PANELS = new Set<PanelId>(["import", "similar", "staging", "tasks"])
 
-export function getPagePanelSupport(routeName: string | undefined): PagePanelSupport {
+export function getPagePanelSupport(routeName: string | undefined, params?: Record<string, any>): PagePanelSupport {
     if(routeName === undefined) {
         return {detail: false, entity: null}
+    }
+    if(routeName === "Setting") {
+        const storageView = params?.storageView
+        return {
+            detail: params?.page === "SettingAppStorage" && (storageView === "block-list" || storageView === "block-detail"),
+            entity: null,
+        }
     }
     return {
         detail: DETAIL_ROUTES.has(routeName),

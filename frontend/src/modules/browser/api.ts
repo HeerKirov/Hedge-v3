@@ -111,7 +111,7 @@ export const [installBrowserView, useBrowserView] = installationNullable(functio
         }
     })
 
-    const closedTabs = installClosedTabs(views, activeIndex, nextTabId, nextHistoryId, event, defaultRouteDefinition)
+    const closedTabs = installClosedTabs(views, activeIndex, nextTabId, nextHistoryId, event, defaultRouteDefinition, getRouteDefinition)
 
     const browserTabs = installBrowserTabs(views, activeIndex, getRouteDefinition, nextTabId, nextHistoryId, event, options.stackedView)
 
@@ -140,8 +140,20 @@ function installBrowserTabs(views: Ref<InternalTab[]>,
         }
     }, {flush: "sync"})
 
+    function findSingletonTabIndex(routeName: string): number {
+        if(!getRouteDefinition(routeName).singleton) return -1
+        return views.value.findIndex(view => view.current.route.routeName === routeName)
+    }
+
     function newTab(args?: NewRoute) {
         const routeDef = getRouteDefinition(args?.routeName)
+        if(routeDef.singleton) {
+            const existIndex = findSingletonTabIndex(routeDef.routeName)
+            if(existIndex >= 0) {
+                activeTab(existIndex)
+                return
+            }
+        }
         const route: Route = args !== undefined ? {routeName: args.routeName, path: args.path, params: args.params ?? {}, initializer: args.initializer ?? {}} : {routeName: routeDef.routeName, path: undefined, params: {}, initializer: {}}
         const id = nextTabId()
         views.value.push({id, memoryStorage: {}, current: {historyId: nextHistoryId(), title: routeDef.defaultTitle ?? null, defaultTitle: routeDef.defaultTitle ?? null, route, storage: {}, histories: [], forwards: []}, histories: [], forwards: []})
@@ -153,6 +165,10 @@ function installBrowserTabs(views: Ref<InternalTab[]>,
         const viewIndex = args?.index !== undefined ? args.index : args?.id !== undefined ? views.value.findIndex(v => v.id === args.id) : activeIndex.value
         const view = views.value[viewIndex]
         if(viewIndex >= 0 && view !== undefined) {
+            if(getRouteDefinition(view.current.route.routeName).singleton) {
+                activeTab(viewIndex)
+                return
+            }
             const id = nextTabId()
             views.value.splice(viewIndex + 1, 0, {...objects.deepCopy(view), id})
             activeIndex.value = viewIndex + 1
@@ -282,7 +298,8 @@ function installClosedTabs(views: Ref<InternalTab[]>,
                            nextTabId: () => number,
                            nextHistoryId: () => number,
                            event: SendRefEmitter<BrowserTabEvent>,
-                           defaultRouteDefinition: RouteDefinition): BrowserClosedTabs {
+                           defaultRouteDefinition: RouteDefinition,
+                           getRouteDefinition: (routeName?: string) => RouteDefinition): BrowserClosedTabs {
     const localStorage = createLocalStorage<InternalTab[]>("browser/closed-tabs")
 
     const closedTabs: InternalTab[] = localStorage.get() ?? []
@@ -309,6 +326,15 @@ function installClosedTabs(views: Ref<InternalTab[]>,
         if(index >= 0 && index < closedTabs.length) {
             //由于tabs对外提供的列表是反向的，所以此处的index也要反向
             const [tab] = closedTabs.splice(closedTabs.length - index - 1, 1)
+            const routeName = tab.current.route.routeName
+            if(getRouteDefinition(routeName).singleton) {
+                const existIndex = views.value.findIndex(view => view.current.route.routeName === routeName)
+                if(existIndex >= 0) {
+                    activeIndex.value = existIndex
+                    event.emit({type: "TabActiveChanged", id: views.value[existIndex].id})
+                    return
+                }
+            }
 
             const id = nextTabId()
             views.value.push({...tab, id, current: {...tab.current, historyId: nextHistoryId()}})
@@ -446,6 +472,14 @@ function useBrowserRoute(view: Ref<InternalTab>, page?: Ref<InternalPage>): Brow
 
     function routePush(route: NewRoute, disableGuard?: "DISABLE_LEAVE" | "DISABLE") {
         const nextRoute = {routeName: route.routeName, path: route.path, params: route.params ?? {}, initializer: route.initializer ?? {}}
+        if(getRouteDefinition(nextRoute.routeName).singleton && view.value.current.route.routeName !== nextRoute.routeName) {
+            const { views } = useBrowserView()!
+            const existIndex = views.value.findIndex(tab => tab.current.route.routeName === nextRoute.routeName)
+            if(existIndex >= 0) {
+                browserTabs.activeTab(existIndex)
+                return
+            }
+        }
         if(disableGuard !== "DISABLE_LEAVE" && disableGuard !== "DISABLE") {
             const guardLeaveResult = getGuardDefinition(view.value.current.route.routeName, "leave")?.(view.value.current.route, nextRoute)
             if(guardLeaveResult !== undefined) {

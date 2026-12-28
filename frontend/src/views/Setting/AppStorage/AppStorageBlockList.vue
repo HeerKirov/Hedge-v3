@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PaneLayout } from "@/components/layout"
+import { BrowserTeleport } from "@/components/logical"
 import { StorageBlockDetailPane } from "@/components-module/common"
 import { StorageBlockDataset } from "@/components-module/data"
 import { installBlockListContext } from "@/services/main/file-storage"
@@ -23,13 +23,20 @@ const openBlock = (blockId: number) => {
 </script>
 
 <template>
-    <PaneLayout scope-name="file-storage-block" show-pane>
+    <BrowserTeleport to="panel">
+        <StorageBlockDetailPane @open-block="$emit('open-block', $event)"/>
+    </BrowserTeleport>
+    <div :class="$style.root">
         <StorageBlockDataset :data="paginationData.data.value" :state="paginationData.state.value" :query-instance="listview.proxy"
                             :selected="selected" :selected-index="selectedIndex" :last-selected="lastSelected" :selected-count-badge="false"
-                            @update:state="paginationData.setState" @navigate="paginationData.navigateTo" @select="updateSelect" 
+                            @update:state="paginationData.setState" @navigate="paginationData.navigateTo" @select="updateSelect"
                             @dblclick="openBlock" @enter="openBlock"/>
-        <template #pane>
-            <StorageBlockDetailPane @open-block="$emit('open-block', $event)"/>
-        </template>
-    </PaneLayout>
+    </div>
 </template>
+
+<style module lang="sass">
+.root
+    position: relative
+    width: 100%
+    height: 100%
+</style>

@@ -2,15 +2,12 @@
 import { Menu, MenuItem, MenuScope } from "@/components/interaction"
 import { Container } from "@/components/layout"
 import { useMarkdownDocument } from "@/services/base/side-nav-md"
-import { isBrowserEnvironment } from "@/modules/browser"
+import { useDocumentTitle } from "@/modules/browser"
 
-const inBrowser = isBrowserEnvironment()
-
-const { menuSelected, component, menuItems } = useMarkdownDocument({
+const { menuSelected, component, title, menuItems } = useMarkdownDocument({
     routeName: "Guide",
     documentDir: "./markdown",
     default: "quickstart",
-    local: inBrowser,
     documents: [
         {scopeName: "introduction", label: "简介", documents: [
             {id: "quickstart", title: "入门", icon: "flag", component: () => import("./markdown/quickstart.md")},
@@ -32,6 +29,8 @@ const { menuSelected, component, menuItems } = useMarkdownDocument({
         ]},
     ]
 })
+
+useDocumentTitle(title, {asSuffix: true})
 
 const onMarkdownClick = (e: MouseEvent) => {
     const anchor = (e.target as HTMLElement | null)?.closest("a")

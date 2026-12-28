@@ -16,11 +16,22 @@ const [blockMaxSize, blockMaxSizeSot, saveBlockMaxSize] = usePropertySot(toRefNu
 
 const [blockMaxCount, blockMaxCountSot, saveBlockMaxCount] = usePropertySot(toRefNullable(settingStorage, "blockMaxCount"))
 
+defineEmits<{
+    (e: "open-file-manager"): void
+}>()
+
 </script>
 
 <template>
     <SettingSection v-if="!!settingStorage" title="存储位置" padded>
         <StorageBox v-model:storage-path="settingStorage.storagePath"/>
+    </SettingSection>
+    <SettingSection title="文件管理" description="按归档区块查看当前保存的文件。">
+        <SettingRow title="浏览存储文件">
+            <template #control>
+                <Button icon="archive" @click="$emit('open-file-manager')">打开文件管理</Button>
+            </template>
+        </SettingRow>
     </SettingSection>
     <CacheBox/>
     <template v-if="!!settingStorage">

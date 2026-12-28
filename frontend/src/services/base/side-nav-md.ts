@@ -1,5 +1,6 @@
 import { ComponentOptions, Ref, computed, ref, shallowRef, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
+import { isBrowserEnvironment, useParam } from "@/modules/browser"
 import { arrays } from "@/utils/primitives"
 
 /**
@@ -32,7 +33,7 @@ interface DocumentPrimaryItem {
     component(): Promise<ComponentOptions>
 }
 
-export function useMarkdownDocument(options: MarkdownDocumentOptions & {local?: boolean}): MarkdownDocument {
+export function useMarkdownDocument(options: MarkdownDocumentOptions): MarkdownDocument {
     const innerMenuSelected = ref<string>(options.default)
     const title = ref<string | null>(null)
     const component = shallowRef<ComponentOptions | null>(null)
@@ -46,14 +47,22 @@ export function useMarkdownDocument(options: MarkdownDocumentOptions & {local?: 
         innerMenuSelected.value = doc.id
     }
 
-    if(options.local) {
+    if(isBrowserEnvironment()) {
+        const md = useParam<string>("md", options.default)
+
         const menuSelected = computed({
             get: () => innerMenuSelected.value,
             set(selected) {
-                if(selected !== undefined) loadDocument(selected).finally()
+                if(selected !== undefined && selected !== md.value) {
+                    md.value = selected
+                }
             }
         })
-        loadDocument(options.default).finally()
+
+        watch(md, location => {
+            loadDocument(location).finally()
+        }, {immediate: true})
+
         return {menuSelected, component, title, menuItems: options.documents}
     }
 

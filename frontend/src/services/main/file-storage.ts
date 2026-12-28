@@ -4,7 +4,7 @@ import { useListViewContext } from "@/services/base/list-view-context"
 import { BlockFileItem, BlockFileListFilter, BlockStorageListFilter, BlockStorageSummary } from "@/functions/http-client/api/file-storage"
 import type { ModifiedEvent } from "@/functions/fetch/query-listview/query-instance"
 import { useSelectedState } from "@/services/base/selected-state"
-import { useSelectedPaneState } from "@/services/base/selected-pane-state"
+import { useWindowDetailPaneState } from "@/services/base/panel-state"
 import { useListeningEvent } from "@/utils/emitter"
 import { useStorageFileViewController } from "@/services/base/view-controller"
 
@@ -84,7 +84,7 @@ export const [installFileListContext, useFileListContext] = installation(functio
     const { listview, paginationData, queryFilter } = useBlockFileListView(block)
     const listviewController = useStorageFileViewController()
     const selector = useSelectedState({alias: "file", queryListview: listview, keyOf: item => item.id})
-    const paneState = useSelectedPaneState("storage-block-file")
+    const paneState = useWindowDetailPaneState()
 
     return {block, listview, paginationData, queryFilter, listviewController, selector, paneState}
 })

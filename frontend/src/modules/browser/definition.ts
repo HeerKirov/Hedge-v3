@@ -33,6 +33,10 @@ export interface RouteDefinition {
      * 此页面的默认标题。
      */
     defaultTitle?: string
+    /**
+     * 是否为单例页面。打开时若已有标签页正在显示此路由，则激活该标签页。
+     */
+    singleton?: boolean
 }
 
 export interface GuardDefinition {

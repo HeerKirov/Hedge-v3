@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed } from "vue"
 import { Menu, MenuItem, MenuScope } from "@/components/interaction"
+import { useDocumentTitle, useParam, useTabRoute } from "@/modules/browser"
 import AppGeneral from "./AppGeneral/AppGeneral.vue"
 import AppStorage from "./AppStorage/AppStorage.vue"
 import DBMeta from "./DBMeta/DBMeta.vue"
@@ -10,8 +11,6 @@ import DBFindSimilar from "./DBFindSimilar/DBFindSimilar.vue"
 import DimSource from "./DimSource/Source.vue"
 import AdvancedServer from "./AdvancedServer/AdvancedServer.vue"
 import AdvancedChannel from "./AdvancedChannel/AdvancedChannel.vue"
-
-const selected = ref("SettingAppGeneral")
 
 const pages = {
     SettingAppGeneral: AppGeneral,
@@ -25,13 +24,49 @@ const pages = {
     SettingAdvancedChannel: AdvancedChannel,
 } as const
 
-const current = computed(() => pages[selected.value as keyof typeof pages] ?? AppGeneral)
+const pageLabels: Record<keyof typeof pages, string> = {
+    SettingAppGeneral: "通用",
+    SettingAppStorage: "存储",
+    SettingDBMeta: "元数据",
+    SettingDBQuery: "查询",
+    SettingDBImport: "导入",
+    SettingDBFindSimilar: "相似项查找",
+    SettingDimSource: "来源站点",
+    SettingAdvancedServer: "核心服务",
+    SettingAdvancedChannel: "频道",
+}
+
+const { route, routePush } = useTabRoute()
+const page = useParam<keyof typeof pages>("page", "SettingAppGeneral")
+
+const selected = computed({
+    get: () => pages[page.value] !== undefined ? page.value : "SettingAppGeneral",
+    set: value => {
+        if(value !== undefined && pages[value] !== undefined && value !== selected.value) {
+            routePush({routeName: route.value.routeName, path: route.value.path, params: {page: value}})
+        }
+    }
+})
+
+const current = computed(() => pages[selected.value] ?? AppGeneral)
 
 const layout = computed(() => {
     if(selected.value === "SettingAppStorage") return "storage"
     if(selected.value === "SettingDimSource" || selected.value === "SettingDBImport" || selected.value === "SettingAdvancedChannel") return "wide"
     return "form"
 })
+
+const title = computed(() => {
+    if(selected.value === "SettingAppStorage") {
+        const storageView = route.value.params.storageView
+        const block = route.value.params.block
+        if(storageView === "block-detail" && typeof block === "string") return `区块 ${block}`
+        if(storageView === "block-list" || storageView === "block-detail") return "文件管理"
+    }
+    return pageLabels[selected.value]
+})
+
+useDocumentTitle(title, {asSuffix: true})
 </script>
 
 <template>

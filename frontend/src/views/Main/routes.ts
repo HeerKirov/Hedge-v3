@@ -121,11 +121,13 @@ export default {
         {
             routeName: "Setting",
             defaultTitle: "偏好设置",
+            singleton: true,
             component: () => import("@/views/Setting/Setting.vue")
         },
         {
             routeName: "Guide",
             defaultTitle: "向导",
+            singleton: true,
             component: () => import("@/views/Guide/Guide.vue")
         },
         {
