@@ -288,7 +288,7 @@ function useWsEventProcessor<T, KEY, E extends BasicException>(options: EventFil
         }
 
         //delete过程是同步的，本来不需要将它们囤积起来。但是上面有事件总量阈值检查的需要，所以仍然需要收集数量。
-        const indexes = currentGenWheres.map(([_, where, key]) => key !== undefined ? proxyInstance.sync.findByKey(key) : proxyInstance.sync.find(where!)).filter(i => i !== undefined).sort().reverse()
+        const indexes = currentGenWheres.map(([_, where, key]) => key !== undefined ? proxyInstance.sync.findByKey(key) : proxyInstance.sync.find(where!)).filter(i => i !== undefined).sort((a, b) => b! - a!)
         for(const idx of indexes) {
             proxyInstance.sync.remove(idx!)
         }

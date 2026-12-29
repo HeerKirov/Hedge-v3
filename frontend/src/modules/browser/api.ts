@@ -252,14 +252,14 @@ function installBrowserTabs(views: Ref<InternalTab[]>,
         if(view.value.current.histories.length > 0) {
             //在存在hash历史的情况下，先迭代hash历史
             const [history] = view.value.current.histories.splice(view.value.current.histories.length - 1, 1)
-            view.value.current.forwards.push({title: view.value.current.title, params: view.value.current.route.params})
+            view.value.current.forwards.splice(0, 0, {title: view.value.current.title, params: view.value.current.route.params})
             view.value.current.title = history.title
             view.value.current.route.params = history.params
             event.emit({type: "Routed", operation: "Back", id: view.value.id, historyId: view.value.current.historyId})
         }else if(view.value.histories.length > 0) {
             const [history] = view.value.histories.splice(view.value.histories.length - 1, 1)
-            view.value.forwards.push(view.value.current)
-            if(view.value.forwards.length > PAGE_HISTORY_MAX) view.value.forwards.shift()
+            view.value.forwards.splice(0, 0, view.value.current)
+            if(view.value.forwards.length > PAGE_HISTORY_MAX) view.value.forwards.pop()
             view.value.current = history
             event.emit({type: "Routed", operation: "Back", id: view.value.id, historyId: view.value.current.historyId})
         }
@@ -268,13 +268,13 @@ function installBrowserTabs(views: Ref<InternalTab[]>,
     function routeForward() {
         const view = {value: views.value[activeIndex.value]}
         if(view.value.current.forwards.length > 0) {
-            const [forward] = view.value.current.forwards.splice(view.value.current.forwards.length - 1, 1)
+            const [forward] = view.value.current.forwards.splice(0, 1)
             view.value.current.histories.push({title: view.value.current.title, params: view.value.current.route.params})
             view.value.current.title = forward.title
             view.value.current.route.params = forward.params
             event.emit({type: "Routed", operation: "Forward", id: view.value.id, historyId: view.value.current.historyId})
         }else if(view.value.forwards.length > 0) {
-            const [forward] = view.value.forwards.splice(view.value.forwards.length - 1, 1)
+            const [forward] = view.value.forwards.splice(0, 1)
             view.value.histories.push(view.value.current)
             if(view.value.histories.length > PAGE_HISTORY_MAX) view.value.histories.shift()
             view.value.current = forward
