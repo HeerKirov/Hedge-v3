@@ -154,7 +154,7 @@ function request<R, E extends BasicException>(requestConfig: RequestConfig<R>): 
                 }else{
                     let error: ResponseError<AllException>
                     const response = await res.json()
-                    if(typeof response === "object") {
+                    if(typeof response === "object" && response !== null) {
                         const data = <{code: string, message: string, info: unknown}>response
                         error = {
                             ok: false,
