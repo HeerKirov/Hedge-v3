@@ -108,7 +108,7 @@ export function createHttpInstance(config: Readonly<HttpInstanceConfig>): HttpIn
                 .catch((reason: AxiosError) => {
                     let error: ResponseError<AllException> | ResponseConnectionError
                     if(reason.response) {
-                        if(typeof reason.response.data === "object") {
+                        if(typeof reason.response.data === "object" && reason.response.data !== null) {
                             const data = <{code: string, message: string, info: unknown}>reason.response.data
                             error = {
                                 ok: false,

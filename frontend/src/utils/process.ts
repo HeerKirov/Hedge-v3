@@ -74,9 +74,9 @@ export interface ThrottleOptions {
  */
 export function throttle(options?: number | ThrottleOptions): (func?: Function) => void {
     const interval = typeof options === "number" ? options : options?.interval ?? 0
-    const condition = typeof options === "object" ? options.condition : null
-    const func = typeof options === "object" ? options.func : null
-    const resetInInterval = typeof options === "object" ? options.resetInInterval ?? false : false
+    const condition = typeof options === "object" && options !== null ? options.condition : null
+    const func = typeof options === "object" && options !== null ? options.func : null
+    const resetInInterval = typeof options === "object" && options !== null ? options.resetInInterval ?? false : false
 
     let lastCall: number | null = null
 
