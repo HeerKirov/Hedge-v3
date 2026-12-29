@@ -41,7 +41,7 @@ export function useTabState() {
 
         const updatedEventHandler = (tabId: number, changeInfo: chrome.tabs.OnUpdatedInfo, tab: chrome.tabs.Tab) => {
             if((changeInfo.url || changeInfo.status) && tab.windowId === windowIdRef.current && tab.active && tabId !== chrome.tabs.TAB_ID_NONE) {
-                setTabState({status: tab.status ?? "unloaded", tabId, url: tab.url, urlWithoutHash: getUrlWithoutHash(tab.url), windowId: windowIdRef.current})
+                setTabState(prev => applyTabUpdate(prev, tabId, tab))
             }
         }
 
@@ -91,4 +91,25 @@ function getUrlWithoutHash(url: string | undefined): string | undefined {
     } catch {
         return url
     }
+}
+
+/**
+ * 把标签页更新写进当前状态。
+ * Chromium 在仅 hash 变化时仍会把 status 标成 loading 再 complete。
+ * 这种情况下只更新完整 URL，保持原来的加载状态，避免侧边栏重新解析。
+ */
+function applyTabUpdate(prev: TabState, tabId: number, tab: chrome.tabs.Tab): TabState {
+    const url = tab.url
+    const urlWithoutHash = getUrlWithoutHash(url)
+    const hashOnlyChange = prev.tabId === tabId
+        && prev.urlWithoutHash !== undefined
+        && urlWithoutHash === prev.urlWithoutHash
+        && url !== undefined
+        && prev.url !== url
+
+    if(hashOnlyChange) {
+        return {...prev, url, urlWithoutHash}
+    }
+
+    return {status: tab.status ?? "unloaded", tabId, url, urlWithoutHash, windowId: tab.windowId ?? prev.windowId}
 }
