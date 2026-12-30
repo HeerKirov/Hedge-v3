@@ -32,16 +32,16 @@ watch(() => inspect.collectionIndex.value, async () => {
 .strip
     display: flex
     flex-wrap: nowrap
-    gap: size.$spacing-1
+    gap: 5px
     overflow-x: auto
-    padding: size.$spacing-1 size.$spacing-2
+    padding: 5px size.$spacing-2
     border-top: solid var(--hairline) var(--color-separator)
     background-color: var(--color-sidebar)
 
 .item
     flex: 0 0 auto
-    width: 56px
-    height: 56px
+    width: 70px
+    height: 70px
     padding: 0
     border: solid 2px transparent
     border-radius: size.$radius-size-std
@@ -63,4 +63,15 @@ watch(() => inspect.collectionIndex.value, async () => {
     align-self: center
     color: var(--color-text-secondary)
     font-size: size.$font-size-small
+
+// 详情拆成两列后侧栏更宽，横条和缩略图再放大到原来的 150%。
+@container (min-width: 532px)
+    .strip
+        gap: 6px
+        padding-top: 6px
+        padding-bottom: 6px
+
+    .item
+        width: 84px
+        height: 84px
 </style>
