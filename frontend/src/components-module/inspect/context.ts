@@ -73,9 +73,13 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
     })
 
     const gridDocked = ref(false)
+    const gridHost = shallowRef<HTMLElement | null>(null)
     const gridNavActive = computed(() => active.value && paneState.visible.value)
     const setGridDocked = (value: boolean) => {
         gridDocked.value = value
+    }
+    const setGridHost = (el: HTMLElement | null) => {
+        gridHost.value = el
     }
 
     const selectedNavActive = computed(() => active.value && selector.selected.value.length > 1)
@@ -97,9 +101,10 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
         return pos >= 0 ? {current: pos + 1, total: pairs.length} : null
     })
 
+    const inspectClaim = Symbol()
     const syncPanelFlag = () => {
         const tabActive = tab?.active.value ?? true
-        panel.setInspectActive(tabActive && active.value)
+        panel.setInspectClaim(inspectClaim, tabActive && active.value)
     }
 
     const resolveItem = async (id: number): Promise<{item: T, index: number} | null> => {
@@ -147,6 +152,7 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
                 return
             }
             await selectIndex(Math.min(fallbackIndex ?? 0, count - 1))
+            await revealCurrent()
         } finally {
             recoveringCurrent = false
         }
@@ -359,10 +365,8 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
     })
 
     onUnmounted(() => {
-        if(active.value) {
-            active.value = false
-            syncPanelFlag()
-        }
+        if(active.value) active.value = false
+        panel.setInspectClaim(inspectClaim, false)
     })
 
     return {
@@ -380,9 +384,11 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
         subMetrics,
         selectionMetrics,
         gridDocked,
+        gridHost,
         gridNavActive,
         selectedNavActive,
         setGridDocked,
+        setGridHost,
         columnNum,
         zoomEnabled,
         zoomValue,

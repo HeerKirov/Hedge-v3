@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from "vue"
+import { useCurrentTab } from "@/modules/browser"
 import { useInspectContextNullable } from "./context"
 import InspectMain from "./InspectMain.vue"
 import InspectKeyboard from "./InspectKeyboard.vue"
@@ -7,6 +8,7 @@ import InspectKeyboard from "./InspectKeyboard.vue"
 const INSPECT_TRANSITION_MS = 200
 
 const inspect = useInspectContextNullable()
+const tab = useCurrentTab()
 const browseHost = ref<HTMLElement>()
 const overlayVisible = ref(false)
 let dockTimer: number | undefined
@@ -63,8 +65,27 @@ const showDataset = computed(() => {
     return inspect.gridNavActive.value
 })
 const teleportTo = computed(() => {
-    if(inspect?.gridDocked.value && inspect.gridNavActive.value) return "#inspect-grid"
+    if(inspect?.gridDocked.value && inspect.gridNavActive.value && inspect.gridHost.value) return inspect.gridHost.value
     return browseHost.value
+})
+
+watch(() => inspect?.gridHost.value ?? null, host => {
+    if(host && inspect?.active.value && inspect.gridDocked.value) {
+        inspect.revealCurrent().finally()
+    }
+})
+
+watch(() => tab?.activePage.value ?? true, activePage => {
+    if(!activePage || !inspect?.active.value) return
+    if(prefersReducedMotion()) {
+        dockGrid()
+    }else if(!inspect.gridDocked.value) {
+        inspect.setGridDocked(false)
+        clearDockTimer()
+        dockTimer = window.setTimeout(dockGrid, INSPECT_TRANSITION_MS)
+    }else{
+        inspect.revealCurrent().finally()
+    }
 })
 </script>
 

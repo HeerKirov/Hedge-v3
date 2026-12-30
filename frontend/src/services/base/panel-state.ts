@@ -82,6 +82,7 @@ export const [installPanelState, usePanelState] = installation(function () {
         set: value => storage.value = {...storage.value, width: value},
     })
     const inspectActive = ref(false)
+    const inspectClaims = new Set<symbol>()
     const inspectWidth = computed({
         get: () => inspectStorage.value.width ?? INSPECT_DEFAULT_WIDTH,
         set: value => inspectStorage.value = {width: value},
@@ -158,11 +159,20 @@ export const [installPanelState, usePanelState] = installation(function () {
         }
     }
 
-    const setInspectActive = (active: boolean) => {
-        if(active && !inspectActive.value && inspectStorage.value.width === null) {
+    const defaultInspectClaim = Symbol()
+
+    const setInspectClaim = (owner: symbol, active: boolean) => {
+        if(active) inspectClaims.add(owner)
+        else inspectClaims.delete(owner)
+        const next = inspectClaims.size > 0
+        if(next && !inspectActive.value && inspectStorage.value.width === null) {
             inspectWidth.value = clampWidth(Math.max(width.value, INSPECT_DEFAULT_WIDTH), INSPECT_MAX_WIDTH)
         }
-        inspectActive.value = active
+        inspectActive.value = next
+    }
+
+    const setInspectActive = (active: boolean) => {
+        setInspectClaim(defaultInspectClaim, active)
     }
 
     const restorePagePanel = () => {
@@ -197,6 +207,7 @@ export const [installPanelState, usePanelState] = installation(function () {
         togglePanel,
         setWidth,
         setInspectActive,
+        setInspectClaim,
         restorePagePanel,
     }
 })

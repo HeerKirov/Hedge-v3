@@ -25,6 +25,10 @@ defineEmits<{
 const { detail, selector: { selected, selectedIndex }, parent, openImagePreview } = useIllustDetailPane()
 const inspect = useInspectContextNullable()
 
+const setInspectGridHost = (el: unknown) => {
+    inspect?.setGridHost(el instanceof HTMLElement ? el : null)
+}
+
 </script>
 
 <template>
@@ -49,7 +53,7 @@ const inspect = useInspectContextNullable()
                     </BasePane>
                 </div>
                 <CollectionStrip/>
-                <div id="inspect-grid" :class="$style['inspect-grid']"/>
+                <div :ref="setInspectGridHost" :class="$style['inspect-grid']"/>
             </div>
         </Transition>
         <Transition :enter-active-class="$style['pane-enter-active']"
