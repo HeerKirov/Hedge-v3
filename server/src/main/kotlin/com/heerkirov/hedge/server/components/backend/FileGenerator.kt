@@ -16,6 +16,7 @@ import com.heerkirov.hedge.server.enums.PlayType
 import com.heerkirov.hedge.server.events.*
 import com.heerkirov.hedge.server.exceptions.BusinessException
 import com.heerkirov.hedge.server.exceptions.IllegalFileExtensionError
+import com.heerkirov.hedge.server.functions.manager.FileManager
 import com.heerkirov.hedge.server.functions.manager.TrashManager
 import com.heerkirov.hedge.server.library.framework.DaemonThreadComponent
 import com.heerkirov.hedge.server.model.FileRecord
@@ -25,7 +26,6 @@ import com.heerkirov.hedge.server.utils.ktorm.asSequence
 import com.heerkirov.hedge.server.utils.ktorm.first
 import com.heerkirov.hedge.server.utils.tools.loopPoolThread
 import com.heerkirov.hedge.server.utils.tools.assignmentTask
-import com.heerkirov.hedge.server.utils.tuples.Tuple6
 import org.ktorm.dsl.*
 import org.ktorm.entity.*
 import org.slf4j.LoggerFactory
@@ -52,7 +52,17 @@ import kotlin.math.absoluteValue
  * - 程序启动时，在后台检测并清理缓存文件。
  * - 已删除文件的自动清理。根据自动清理间隔，与当前时间间隔超出此日数的项会被清除。
  */
-interface FileGenerator
+interface FileGenerator {
+    /**
+     * 按当前缩略图格式设置，重新生成指定文件的缩略图和示意图。不重算指纹。
+     */
+    fun regenerateThumbnails(fileIds: List<Int>)
+
+    /**
+     * 批量转换原图格式。不重新生成缩略图。
+     */
+    fun convertFormats(fileIds: List<Int>, targetExtension: String)
+}
 
 private const val ARCHIVE_INTERVAL: Long = 2000
 
@@ -60,7 +70,8 @@ class FileGeneratorImpl(private val appStatus: AppStatusDriver,
                         private val appdata: AppDataManager,
                         private val data: DataRepository,
                         private val bus: EventBus, taskCounter: TaskCounterModule, taskScheduler: TaskSchedulerModule,
-                        private val trashManager: TrashManager) : FileGenerator, DaemonThreadComponent {
+                        private val trashManager: TrashManager,
+                        private val fileManager: FileManager) : FileGenerator, DaemonThreadComponent {
     private val log = LoggerFactory.getLogger(FileGenerator::class.java)
 
     private val archiveQueue = LinkedList<ArchiveQueueUnit>()
@@ -70,6 +81,8 @@ class FileGeneratorImpl(private val appStatus: AppStatusDriver,
 
     private val archiveCounter = taskCounter.counter(BackgroundTaskType.FILE_ARCHIVE)
     private val generateCounter = taskCounter.counter(BackgroundTaskType.FILE_GENERATE)
+    private val maintenanceCounter = taskCounter.counter(BackgroundTaskType.FILE_MAINTENANCE)
+    private val maintenanceExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     init {
         bus.on(arrayOf(FileBlockArchived::class, FileCreated::class), ::receiveEvents)
@@ -210,20 +223,32 @@ class FileGeneratorImpl(private val appStatus: AppStatusDriver,
                 }
                 return
             }
-            val toBeDeletedFiles = data.db.from(FileRecords)
-                .select(FileRecords.id)
-                .where { FileRecords.deleted and (FileRecords.block eq block) }
-                .asSequence()
-                .map { it[FileRecords.id]!! }
-                .toSet()
+            fileManager.withBlockStorageLock(block) {
+                val blockRecords = data.db.from(FileRecords)
+                    .select(FileRecords.id, FileRecords.deleted, FileRecords.thumbnailSize, FileRecords.sampleSize)
+                    .where { FileRecords.block eq block }
+                    .asSequence()
+                    .map {
+                        BlockArchiveRecord(
+                            id = it[FileRecords.id]!!,
+                            deleted = it[FileRecords.deleted]!!,
+                            thumbnailSize = it[FileRecords.thumbnailSize]!!,
+                            sampleSize = it[FileRecords.sampleSize]!!
+                        )
+                    }
+                    .toList()
+                val toBeDeletedFiles = blockRecords.filter { it.deleted }.map { it.id }.toSet()
+                val withoutThumbnail = blockRecords.filter { !it.deleted && it.thumbnailSize <= 0L }.map { it.id }.toSet()
+                val withoutSample = blockRecords.filter { !it.deleted && it.sampleSize <= 0L }.map { it.id }.toSet()
 
-            processBlockArchive(ArchiveType.SAMPLE, block, toBeDeletedFiles, toBeArchived)
-            processBlockArchive(ArchiveType.THUMBNAIL, block, toBeDeletedFiles, toBeArchived)
-            processBlockArchive(ArchiveType.ORIGINAL, block, toBeDeletedFiles, toBeArchived)
+                processBlockArchive(ArchiveType.SAMPLE, block, toBeDeletedFiles + withoutSample, toBeArchived)
+                processBlockArchive(ArchiveType.THUMBNAIL, block, toBeDeletedFiles + withoutThumbnail, toBeArchived)
+                processBlockArchive(ArchiveType.ORIGINAL, block, toBeDeletedFiles, toBeArchived)
 
-            if(toBeDeletedFiles.isNotEmpty()) {
-                data.db.transaction {
-                    data.db.delete(FileRecords) { it.id inList toBeDeletedFiles and it.deleted }
+                if(toBeDeletedFiles.isNotEmpty()) {
+                    data.db.transaction {
+                        data.db.delete(FileRecords) { it.id inList toBeDeletedFiles and it.deleted }
+                    }
                 }
             }
         } catch (e: Exception) {
@@ -244,29 +269,38 @@ class FileGeneratorImpl(private val appStatus: AppStatusDriver,
             val fileRecord = data.db.sequenceOf(FileRecords).firstOrNull { it.id eq fileId }
             if(fileRecord != null) {
                 if(fileRecord.status == FileStatus.NOT_READY) {
-                    val file = Path(appdata.storage.storageDir, ArchiveType.ORIGINAL.toString(), fileRecord.block, "${fileRecord.id}.${fileRecord.extension}").toFile()
-                    if(file.exists()) {
-                        val (thumbnailFileSize, sampleFileSize, resolutionWidth, resolutionHeight, videoDuration, playType) = processThumbnail(fileRecord, file)
-                        val fileStatus = if(thumbnailFileSize != null) FileStatus.READY
-                            else if(sampleFileSize != null) FileStatus.READY_WITHOUT_THUMBNAIL
-                            else FileStatus.READY_WITHOUT_THUMBNAIL_SAMPLE
-                        data.db.transaction {
-                            data.db.update(FileRecords) {
-                                where { it.id eq fileRecord.id }
-                                set(it.status, fileStatus)
-                                if(thumbnailFileSize != null) set(it.thumbnailSize, thumbnailFileSize)
-                                if(sampleFileSize != null) set(it.sampleSize, sampleFileSize)
-                                if(videoDuration != null) set(it.videoDuration, videoDuration)
-                                set(it.resolutionWidth, resolutionWidth)
-                                set(it.resolutionHeight, resolutionHeight)
-                                set(it.playType, playType)
-                            }
+                    fileManager.withBlockStorageLock(fileRecord.block) {
+                        val latest = data.db.sequenceOf(FileRecords).firstOrNull { it.id eq fileId } ?: return@withBlockStorageLock
+                        if(latest.status != FileStatus.NOT_READY) {
+                            fingerprintTask.add(latest.id)
+                            return@withBlockStorageLock
                         }
+                        val file = Path(appdata.storage.storageDir, ArchiveType.ORIGINAL.toString(), latest.block, "${latest.id}.${latest.extension}").toFile()
+                        if(file.exists()) {
+                            val generated = processThumbnail(latest, file)
+                            val fileStatus = if(generated.thumbnailSize != null) FileStatus.READY
+                                else if(generated.sampleSize != null) FileStatus.READY_WITHOUT_THUMBNAIL
+                                else FileStatus.READY_WITHOUT_THUMBNAIL_SAMPLE
+                            data.db.transaction {
+                                data.db.update(FileRecords) {
+                                    where { it.id eq latest.id }
+                                    set(it.status, fileStatus)
+                                    set(it.thumbnailSize, generated.thumbnailSize ?: 0)
+                                    set(it.sampleSize, generated.sampleSize ?: 0)
+                                    set(it.thumbnailExtension, generated.format)
+                                    set(it.sampleExtension, generated.format)
+                                    if(generated.videoDuration != null) set(it.videoDuration, generated.videoDuration)
+                                    set(it.resolutionWidth, generated.resolutionWidth)
+                                    set(it.resolutionHeight, generated.resolutionHeight)
+                                    set(it.playType, generated.playType)
+                                }
+                            }
 
-                        fingerprintTask.add(fileRecord.id)
-                    }else{
-                        log.warn("Thumbnail generating failed because file ${file.absolutePath} not exists.")
-                        bus.emit(FileProcessError(fileId, "THUMBNAIL", "Thumbnail generating failed because file ${file.absolutePath} not exists."))
+                            fingerprintTask.add(latest.id)
+                        }else{
+                            log.warn("Thumbnail generating failed because file ${file.absolutePath} not exists.")
+                            bus.emit(FileProcessError(fileId, "THUMBNAIL", "Thumbnail generating failed because file ${file.absolutePath} not exists."))
+                        }
                     }
                 }else{
                     fingerprintTask.add(fileRecord.id)
@@ -293,7 +327,7 @@ class FileGeneratorImpl(private val appStatus: AppStatusDriver,
                     val file = if(fileRecord.status == FileStatus.READY_WITHOUT_THUMBNAIL_SAMPLE) {
                         Path(appdata.storage.storageDir, ArchiveType.ORIGINAL.toString(), fileRecord.block, "${fileRecord.id}.${fileRecord.extension}").toFile()
                     }else{
-                        Path(appdata.storage.storageDir, ArchiveType.SAMPLE.toString(), fileRecord.block, "${fileRecord.id}.jpg").toFile()
+                        Path(appdata.storage.storageDir, ArchiveType.SAMPLE.toString(), fileRecord.block, "${fileRecord.id}.${fileRecord.sampleExtension}").toFile()
                     }
 
                     if(file.exists()) {
@@ -367,16 +401,17 @@ class FileGeneratorImpl(private val appStatus: AppStatusDriver,
         }
     }
 
-    private fun processThumbnail(fileRecord: FileRecord, file: File): Tuple6<Long?, Long?, Int, Int, Long?, PlayType> {
-        //生成thumbnail。当file为除jpg外的其他格式，或file尺寸高于阈值时，会生成thumbnail。
-        val (thumbnailTempFile, resolutionWidth, resolutionHeight, videoDuration, playType) = Graphics.generateThumbnail(file, Graphics.THUMBNAIL_RESIZE_AREA)
-        //生成sample。由于传入必定是jpg格式，当file尺寸高于阈值时，会生成thumbnail。
-        val (sampleTempFile, _, _, _) = Graphics.generateThumbnail(thumbnailTempFile ?: file, Graphics.SAMPLE_RESIZE_AREA)
+    private fun processThumbnail(fileRecord: FileRecord, file: File): GeneratedThumbnail {
+        val format = Graphics.normalizeDerivedFormat(appdata.setting.storage.thumbnailFormat)
+        //生成thumbnail。静态 jpeg/webp 尺寸不超过阈值时跳过，png、动图和视频仍生成目标格式的派生图。
+        val (thumbnailTempFile, resolutionWidth, resolutionHeight, videoDuration, playType) = Graphics.generateThumbnail(file, Graphics.THUMBNAIL_RESIZE_AREA, format)
+        //生成sample。传入的是已生成的缩略图或原图；静态 jpeg/webp 尺寸不超过阈值时跳过。
+        val (sampleTempFile, _, _, _) = Graphics.generateThumbnail(thumbnailTempFile ?: file, Graphics.SAMPLE_RESIZE_AREA, format)
 
-        //实际上，当尺寸小于sample且类型为jpg时，可以只生成thumbnail而不生成sample。
+        //当尺寸小于sample且已有派生 thumbnail 时，可以只保留这一张图。
         //此时，需要把thumbnail当作sample去处理。即，sample总是优先于thumbnail。
         val thumbnailFileSize = if(thumbnailTempFile != null && sampleTempFile != null) {
-            val thumbnailPath = Path(appdata.storage.storageDir, ArchiveType.THUMBNAIL.toString(), fileRecord.block, "${fileRecord.id}.jpg")
+            val thumbnailPath = Path(appdata.storage.storageDir, ArchiveType.THUMBNAIL.toString(), fileRecord.block, "${fileRecord.id}.$format")
             val thumbnailFile = thumbnailPath.toFile()
             val fileSize = thumbnailTempFile.length()
             try {
@@ -393,7 +428,7 @@ class FileGeneratorImpl(private val appStatus: AppStatusDriver,
             null
         }
         val sampleFileSize = if(sampleTempFile != null) {
-            val samplePath = Path(appdata.storage.storageDir, ArchiveType.SAMPLE.toString(), fileRecord.block, "${fileRecord.id}.jpg")
+            val samplePath = Path(appdata.storage.storageDir, ArchiveType.SAMPLE.toString(), fileRecord.block, "${fileRecord.id}.$format")
             val sampleFile = samplePath.toFile()
             val fileSize = sampleTempFile.length()
             try {
@@ -407,7 +442,7 @@ class FileGeneratorImpl(private val appStatus: AppStatusDriver,
             }
             fileSize
         }else if (thumbnailTempFile != null) {
-            val samplePath = Path(appdata.storage.storageDir, ArchiveType.SAMPLE.toString(), fileRecord.block, "${fileRecord.id}.jpg")
+            val samplePath = Path(appdata.storage.storageDir, ArchiveType.SAMPLE.toString(), fileRecord.block, "${fileRecord.id}.$format")
             val sampleFile = samplePath.toFile()
             val fileSize = thumbnailTempFile.length()
             try {
@@ -423,7 +458,95 @@ class FileGeneratorImpl(private val appStatus: AppStatusDriver,
         }else{
             null
         }
-        return Tuple6(thumbnailFileSize, sampleFileSize, resolutionWidth, resolutionHeight, videoDuration, playType)
+        return GeneratedThumbnail(thumbnailFileSize, sampleFileSize, format, resolutionWidth, resolutionHeight, videoDuration, playType)
+    }
+
+    override fun regenerateThumbnails(fileIds: List<Int>) {
+        enqueueMaintenance(fileIds) { fileId -> regenerateOne(fileId) }
+    }
+
+    override fun convertFormats(fileIds: List<Int>, targetExtension: String) {
+        val target = targetExtension.lowercase()
+        if(target != "jpg" && target != "webp") throw IllegalArgumentException("Unsupported target format $targetExtension.")
+        enqueueMaintenance(fileIds) { fileId ->
+            fileManager.convertFileFormat(fileId, target)
+        }
+    }
+
+    private fun enqueueMaintenance(fileIds: List<Int>, action: (Int) -> Unit) {
+        val ids = fileIds.distinct()
+        if(ids.isEmpty()) return
+        maintenanceCounter.addTotal(ids.size)
+        maintenanceExecutor.submit {
+            for(id in ids) {
+                try {
+                    action(id)
+                }catch (e: Exception) {
+                    log.error("Error occurred in file maintenance of file $id.", e)
+                }finally {
+                    maintenanceCounter.addCount(1)
+                }
+            }
+        }
+    }
+
+    private fun regenerateOne(fileId: Int) {
+        if(!appdata.storage.accessible) {
+            log.warn("File storage path ${appdata.storage.storageDir} is not accessible. Thumbnail regeneration is paused.")
+            return
+        }
+        val fileRecord = data.db.sequenceOf(FileRecords).firstOrNull { it.id eq fileId } ?: return
+        if(fileRecord.deleted || fileRecord.status == FileStatus.NOT_READY) return
+
+        fileManager.withBlockStorageLock(fileRecord.block) {
+            val latest = data.db.sequenceOf(FileRecords).firstOrNull { it.id eq fileId } ?: return@withBlockStorageLock
+            if(latest.deleted || latest.status == FileStatus.NOT_READY) return@withBlockStorageLock
+
+            val direct = Path(appdata.storage.storageDir, ArchiveType.ORIGINAL.toString(), latest.block, "${latest.id}.${latest.extension}").toFile()
+            val temporary = if(direct.isFile) null else materializeOriginal(latest)
+            val source = temporary ?: direct
+            if(!source.isFile) {
+                log.warn("Thumbnail regeneration failed because original of file $fileId not exists.")
+                return@withBlockStorageLock
+            }
+            try {
+                val generated = processThumbnail(latest, source)
+                val fileStatus = if(generated.thumbnailSize != null) FileStatus.READY
+                    else if(generated.sampleSize != null) FileStatus.READY_WITHOUT_THUMBNAIL
+                    else FileStatus.READY_WITHOUT_THUMBNAIL_SAMPLE
+                data.db.transaction {
+                    data.db.update(FileRecords) {
+                        where { it.id eq latest.id }
+                        set(it.status, fileStatus)
+                        set(it.thumbnailSize, generated.thumbnailSize ?: 0)
+                        set(it.sampleSize, generated.sampleSize ?: 0)
+                        set(it.thumbnailExtension, generated.format)
+                        set(it.sampleExtension, generated.format)
+                    }
+                }
+                removeReplacedDerived(ArchiveType.THUMBNAIL, latest.block, latest.id, latest.thumbnailExtension, generated.format, generated.thumbnailSize != null)
+                removeReplacedDerived(ArchiveType.SAMPLE, latest.block, latest.id, latest.sampleExtension, generated.format, generated.sampleSize != null)
+            }finally {
+                temporary?.deleteIfExists()
+            }
+        }
+    }
+
+    private fun materializeOriginal(fileRecord: FileRecord): File? {
+        val resource = fileManager.readFile(ArchiveType.ORIGINAL, fileRecord.block, "${fileRecord.id}.${fileRecord.extension}") ?: return null
+        val temp = Fs.temp(fileRecord.extension)
+        try {
+            resource.inputStream.use { input -> temp.outputStream().use { output -> input.copyTo(output) } }
+        }catch (e: Exception) {
+            temp.deleteIfExists()
+            throw e
+        }
+        return temp
+    }
+
+    private fun removeReplacedDerived(archiveType: ArchiveType, block: String, fileId: Int, oldExtension: String, newExtension: String, stillPresent: Boolean) {
+        if(oldExtension == newExtension && stillPresent) return
+        Path(appdata.storage.storageDir, archiveType.toString(), block, "$fileId.$oldExtension").toFile().deleteIfExists()
     }
 
     private fun processBlockArchive(archiveType: ArchiveType, block: String, toBeDeleted: Set<Int>, toBeArchived: Boolean) {
@@ -432,84 +555,111 @@ class FileGeneratorImpl(private val appStatus: AppStatusDriver,
         val oldZipPath = Path(appdata.storage.storageDir, archiveType.toString(), "$block.zip")
         val dirPath = Path(appdata.storage.storageDir, archiveType.toString(), block)
 
-        val oldZip = oldZipPath.toFile().takeIf { it.exists() }?.let(::ZipFile)
+        var oldZip = oldZipPath.toFile().takeIf { it.exists() }?.let(::ZipFile)
         val dir = dirPath.toFile().takeIf { it.isDirectory }
         val tmpZip = tmpZipPath.toFile()
+        //目录里出现的 ID 视为替换：zip 中同一 ID 的旧条目（含旧扩展名）全部丢弃，只收目录中的新文件。
+        val replacedIds = dir?.listFiles()
+            ?.asSequence()
+            ?.filter { it.isFile && !it.name.startsWith(".") && !it.name.endsWith(".tmp") }
+            ?.mapNotNull { it.nameWithoutExtension.toIntOrNull() }
+            ?.toSet()
+            ?: emptySet()
 
-        if(oldZip == null && dir == null) {
-            //skip it
-        }else if(oldZip == null && !toBeArchived) {
-            //如果toBeArchived为否，且并不存在之前的旧归档zip，那么此时不应该执行归档动作，只是删除文件。
-            var deletedInDirCount = 0
-            dir!!.run {
-                val toBeDeletedStr = toBeDeleted.asSequence().map { it.toString() }.toSet()
-                listFiles { f -> f.nameWithoutExtension in toBeDeletedStr }?.forEach {
-                    it.deleteIfExists()
-                    deletedInDirCount += 1
-                }
-            }
-            log.info("Block $archiveType/$block cleaned. $deletedInDirCount files-in-dir deleted.")
-        }else{
-            var addedFromZipCount = 0
-            var addedFromDirCount = 0
-            var deletedInZipCount = 0
-            var deletedInDirCount = 0
-            ZipOutputStream(tmpZip.outputStream()).use { zos ->
-                zos.setMethod(ZipOutputStream.STORED)
-
-                if(oldZip != null) {
-                    for (entry in oldZip.entries()) {
-                        val nameWithoutExtension = entry.name.substringBeforeLast('.')
-                        val fileId = nameWithoutExtension.toInt()
-                        if(fileId !in toBeDeleted) {
-                            zos.putEntry(entry, oldZip.getInputStream(entry))
-                            addedFromZipCount += 1
-                        }else{
-                            deletedInZipCount += 1
-                        }
+        try {
+            if(oldZip == null && dir == null) {
+                //skip it
+            }else if(oldZip == null && !toBeArchived) {
+                //如果toBeArchived为否，且并不存在之前的旧归档zip，那么此时不应该执行归档动作，只是删除文件。
+                var deletedInDirCount = 0
+                dir!!.run {
+                    val toBeDeletedStr = toBeDeleted.asSequence().map { it.toString() }.toSet()
+                    listFiles { f -> f.nameWithoutExtension in toBeDeletedStr }?.forEach {
+                        it.deleteIfExists()
+                        deletedInDirCount += 1
                     }
                 }
-                if(dir != null) {
-                    for (file in dir.listFiles()!!) {
-                        if(!file.name.startsWith(".")) {
-                            try {
-                                val fileId = file.nameWithoutExtension.toInt()
-                                if(fileId !in toBeDeleted) {
-                                    zos.putFile(file)
-                                    addedFromDirCount += 1
-                                }else{
-                                    deletedInDirCount += 1
+                log.info("Block $archiveType/$block cleaned. $deletedInDirCount files-in-dir deleted.")
+            }else{
+                var addedFromZipCount = 0
+                var addedFromDirCount = 0
+                var deletedInZipCount = 0
+                var deletedInDirCount = 0
+                ZipOutputStream(tmpZip.outputStream()).use { zos ->
+                    zos.setMethod(ZipOutputStream.STORED)
+
+                    if(oldZip != null) {
+                        for (entry in oldZip!!.entries()) {
+                            val nameWithoutExtension = entry.name.substringBeforeLast('.')
+                            val fileId = nameWithoutExtension.toInt()
+                            if(fileId !in toBeDeleted && fileId !in replacedIds) {
+                                zos.putEntry(entry, oldZip!!.getInputStream(entry))
+                                addedFromZipCount += 1
+                            }else{
+                                deletedInZipCount += 1
+                            }
+                        }
+                    }
+                    if(dir != null) {
+                        for (file in dir.listFiles()!!) {
+                            if(!file.name.startsWith(".") && !file.name.endsWith(".tmp")) {
+                                try {
+                                    val fileId = file.nameWithoutExtension.toInt()
+                                    if(fileId !in toBeDeleted) {
+                                        zos.putFile(file)
+                                        addedFromDirCount += 1
+                                    }else{
+                                        deletedInDirCount += 1
+                                    }
+                                }catch (e: NumberFormatException) {
+                                    log.error("Filename cast error.", e)
                                 }
-                            }catch (e: NumberFormatException) {
-                                log.error("Filename cast error.", e)
                             }
                         }
                     }
                 }
-            }
 
-            if(addedFromDirCount > 0 || addedFromZipCount > 0) {
-                //存在任意文件被添加到zip时，将tmp.zip移动到final位置转正
-                //此处可以使用ATOMIC_MOVE，因为可以保证tmp zip和final zip位于同一个分区
-                Files.move(tmpZipPath, finalZipPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
-            }else{
-                //不存在任何文件被添加时，tmp.zip和现存的正式zip都要被删除
-                tmpZip.deleteIfExists()
-                finalZipPath.toFile().deleteIfExists()
-            }
-            //删除dir目录，toBeDeleted的项因为不会被归档，所以在这一步被删除了
-            dir?.deleteRecursively()
+                //替换正式 zip 前先关闭旧包，避免文件仍被占用。
+                oldZip?.close()
+                oldZip = null
 
-            log.info("Block $archiveType/$block ${if(addedFromZipCount > 0 || deletedInZipCount > 0) "re-archived" else "archived"}. ${
-                sequenceOf(
-                    addedFromZipCount.takeIf { it > 0 }?.let { "$it files-from-zip added" },
-                    addedFromDirCount.takeIf { it > 0 }?.let { "$it files-from-dir added" },
-                    deletedInZipCount.takeIf { it > 0 }?.let { "$it files-in-zip deleted" },
-                    deletedInDirCount.takeIf { it > 0 }?.let { "$it files-in-dir deleted" }
-                ).filterNotNull().joinToString()
-            }")
+                if(addedFromDirCount > 0 || addedFromZipCount > 0) {
+                    //存在任意文件被添加到zip时，将tmp.zip移动到final位置转正
+                    //此处可以使用ATOMIC_MOVE，因为可以保证tmp zip和final zip位于同一个分区
+                    Files.move(tmpZipPath, finalZipPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+                }else{
+                    //不存在任何文件被添加时，tmp.zip和现存的正式zip都要被删除
+                    tmpZip.deleteIfExists()
+                    finalZipPath.toFile().deleteIfExists()
+                }
+                //删除dir目录，toBeDeleted的项因为不会被归档，所以在这一步被删除了
+                dir?.deleteRecursively()
+
+                log.info("Block $archiveType/$block ${if(addedFromZipCount > 0 || deletedInZipCount > 0) "re-archived" else "archived"}. ${
+                    sequenceOf(
+                        addedFromZipCount.takeIf { it > 0 }?.let { "$it files-from-zip added" },
+                        addedFromDirCount.takeIf { it > 0 }?.let { "$it files-from-dir added" },
+                        deletedInZipCount.takeIf { it > 0 }?.let { "$it files-in-zip deleted" },
+                        deletedInDirCount.takeIf { it > 0 }?.let { "$it files-in-dir deleted" }
+                    ).filterNotNull().joinToString()
+                }")
+            }
+        }finally {
+            oldZip?.close()
         }
     }
 }
 
 private data class ArchiveQueueUnit(val block: String, var toBeArchived: Boolean)
+
+private data class BlockArchiveRecord(val id: Int, val deleted: Boolean, val thumbnailSize: Long, val sampleSize: Long)
+
+private data class GeneratedThumbnail(
+    val thumbnailSize: Long?,
+    val sampleSize: Long?,
+    val format: String,
+    val resolutionWidth: Int,
+    val resolutionHeight: Int,
+    val videoDuration: Long?,
+    val playType: PlayType
+)

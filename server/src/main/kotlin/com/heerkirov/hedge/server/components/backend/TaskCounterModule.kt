@@ -56,6 +56,7 @@ class TaskCounterModule(private val bus: EventBus) {
 enum class BackgroundTaskType {
     FILE_ARCHIVE,
     FILE_GENERATE,
+    FILE_MAINTENANCE,
     FIND_SIMILARITY,
     EXPORT_ILLUST_METADATA,
     EXPORT_BOOK_METADATA,

@@ -81,6 +81,10 @@ class SettingService(private val appdata: AppDataManager, private val bus: Event
             form.autoCleanTrashesIntervalDay.alsoOpt { storage.autoCleanTrashesIntervalDay = it }
             form.blockMaxSizeMB.alsoOpt { storage.blockMaxSizeMB = it }
             form.blockMaxCount.alsoOpt { storage.blockMaxCount = it }
+            form.thumbnailFormat.alsoOpt {
+                if(it != "jpg" && it != "webp") throw be(Reject("Unsupported thumbnail format $it."))
+                storage.thumbnailFormat = it
+            }
         }
 
         bus.emit(SettingArchiveChanged())

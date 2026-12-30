@@ -48,6 +48,7 @@ object DatabaseMigrationStrategy : SimpleStrategy<Database>() {
         register.useFunc("0.16.2", ::processCollectionTagme)
         register.useSQL("0.20.0")
         register.useSQL("0.21.0.1")
+        register.useSQL("1.2.0")
     }
 
     /**

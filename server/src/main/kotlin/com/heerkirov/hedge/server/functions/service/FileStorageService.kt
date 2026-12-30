@@ -1,8 +1,10 @@
 package com.heerkirov.hedge.server.functions.service
 
 import com.heerkirov.hedge.server.components.appdata.AppDataManager
+import com.heerkirov.hedge.server.components.backend.FileGenerator
 import com.heerkirov.hedge.server.components.database.DataRepository
 import com.heerkirov.hedge.server.dao.FileRecords
+import com.heerkirov.hedge.server.dto.form.FileMaintenanceForm
 import com.heerkirov.hedge.server.dto.filter.BlockFileListFilter
 import com.heerkirov.hedge.server.dto.filter.BlockStorageListFilter
 import com.heerkirov.hedge.server.dto.res.BlockFileItemRes
@@ -25,7 +27,7 @@ import java.math.BigInteger
 import java.time.Instant
 import kotlin.math.max
 
-class FileStorageService(private val appdata: AppDataManager, private val data: DataRepository) {
+class FileStorageService(private val appdata: AppDataManager, private val data: DataRepository, private val fileGenerator: FileGenerator) {
 
     private val blockFileOrderTranslator = OrderTranslator {
         "id" to FileRecords.id
@@ -90,7 +92,7 @@ class FileStorageService(private val appdata: AppDataManager, private val data: 
         val rows = data.db.from(FileRecords)
             .select(
                 FileRecords.id, FileRecords.block, FileRecords.originFilename, FileRecords.extension, FileRecords.playType, FileRecords.size,
-                FileRecords.resolutionWidth, FileRecords.resolutionHeight, FileRecords.createTime, FileRecords.status,
+                FileRecords.resolutionWidth, FileRecords.resolutionHeight, FileRecords.createTime, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension,
                 FileRecords.thumbnailSize, FileRecords.sampleSize)
             .whereWithConditions {
                 it += (FileRecords.block eq blockName) and (FileRecords.deleted eq false)
@@ -124,6 +126,32 @@ class FileStorageService(private val appdata: AppDataManager, private val data: 
             .toList()
 
         return ListResult(total, rows)
+    }
+
+    fun regenerateThumbnails(form: FileMaintenanceForm) {
+        fileGenerator.regenerateThumbnails(resolveFileIds(form))
+    }
+
+    fun convertFormats(form: FileMaintenanceForm) {
+        val target = form.targetExtension?.lowercase()
+        if(target != "jpg" && target != "webp") throw be(Reject("Unsupported target format."))
+        fileGenerator.convertFormats(resolveFileIds(form), target)
+    }
+
+    private fun resolveFileIds(form: FileMaintenanceForm): List<Int> {
+        if (!appdata.storage.accessible) throw be(StorageNotAccessibleError(appdata.storage.storageDir))
+        val ids = form.fileIds?.distinct().orEmpty()
+        if(ids.isNotEmpty()) {
+            return data.db.from(FileRecords)
+                .select(FileRecords.id)
+                .where { (FileRecords.id inList ids) and (FileRecords.deleted eq false) }
+                .map { it[FileRecords.id]!! }
+        }
+        val block = form.block?.let { validateBlockName(it) } ?: throw be(Reject("fileIds or block is required."))
+        return data.db.from(FileRecords)
+            .select(FileRecords.id)
+            .where { (FileRecords.block eq block) and (FileRecords.deleted eq false) }
+            .map { it[FileRecords.id]!! }
     }
 
     private fun originalRootDir(): File {

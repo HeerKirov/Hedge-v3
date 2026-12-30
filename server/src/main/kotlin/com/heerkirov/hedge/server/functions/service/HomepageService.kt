@@ -51,7 +51,7 @@ class HomepageService(private val appdata: AppDataManager,
         val illusts = if(record.content.illusts.isEmpty()) emptyList() else {
             data.db.from(Illusts)
                 .innerJoin(FileRecords, Illusts.fileId eq FileRecords.id)
-                .select(Illusts.id, Illusts.partitionTime, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+                .select(Illusts.id, Illusts.partitionTime, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
                 .where { (Illusts.id inList record.content.illusts) and (Illusts.type notEq IllustModelType.COLLECTION) }
                 .map { HomepageRes.Illust(it[Illusts.id]!!, filePathFrom(it), it[Illusts.partitionTime]!!) }
                 .associateBy { it.id }
@@ -70,7 +70,7 @@ class HomepageService(private val appdata: AppDataManager,
                         val images = data.db.from(Illusts)
                             .innerJoin(IllustTopicRelations, IllustTopicRelations.illustId eq Illusts.id)
                             .innerJoin(FileRecords, Illusts.fileId eq FileRecords.id)
-                            .select(Illusts.id, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+                            .select(Illusts.id, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
                             .where { (IllustTopicRelations.topicId eq id) and (Illusts.type.eq(IllustModelType.IMAGE) or Illusts.type.eq(IllustModelType.COLLECTION)) }
                             .orderBy(IllustTopicRelations.illustId.desc()) //这里使用ID倒序。如果使用其他(如orderTime)，会导致使用其他索引而大幅降低查询效率
                             .limit(3)
@@ -86,7 +86,7 @@ class HomepageService(private val appdata: AppDataManager,
                         val images = data.db.from(Illusts)
                             .innerJoin(IllustAuthorRelations, IllustAuthorRelations.illustId eq Illusts.id)
                             .innerJoin(FileRecords, Illusts.fileId eq FileRecords.id)
-                            .select(Illusts.id, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+                            .select(Illusts.id, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
                             .where { (IllustAuthorRelations.authorId eq id) and (Illusts.type.eq(IllustModelType.IMAGE) or Illusts.type.eq(IllustModelType.COLLECTION)) }
                             .orderBy(IllustAuthorRelations.illustId.desc())
                             .limit(3)
@@ -95,7 +95,7 @@ class HomepageService(private val appdata: AppDataManager,
                     }
                 "BOOK" -> data.db.from(Books)
                     .leftJoin(FileRecords, Books.fileId eq FileRecords.id and FileRecords.deleted.not())
-                    .select(Books.id, Books.title, Books.favorite, Books.cachedCount, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+                    .select(Books.id, Books.title, Books.favorite, Books.cachedCount, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
                     .where { Books.id inList record.content.extras }
                     .map { HomepageRes.Extra(it[Books.id]!!, null, null, null, null, it[Books.title]!!, it[Books.favorite]!!, it[Books.cachedCount]!!, if(it[FileRecords.id] != null) filePathFrom(it) else null) }
                     .associateBy { it.id }

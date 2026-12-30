@@ -304,7 +304,7 @@ data class TrashedImage(val imageId: Int,
  * 物理文件。
  * 此表的每条记录对应一个物理文件。对此表的ORM操作可封装为对物理文件的操作。
  *  - 记录对应的文件路径通过属性推出，为"${folder}/${id}.${extension}"。
- *  - 如果存在缩略图，缩略图路径为"${folder}/${id}.thumbnail.jpg"。缩略图只可能使用jpg格式。
+ *  - 如果存在缩略图，缩略图路径为"${folder}/${id}.${thumbnailExtension}"。扩展名记录在 thumbnailExtension 中。
  * 物理文件导入后需要经过后台任务的处理，以生成缩略图和其他详细信息。这个状态保存在status中。
  */
 data class FileRecord(val id: Int,
@@ -328,6 +328,14 @@ data class FileRecord(val id: Int,
                        * 示意图占用的磁盘大小，单位Byte。没有缩略图时记0。
                        */
                       val sampleSize: Long,
+                      /**
+                       * 缩略图扩展名。没有专用缩略图时仍保留生成时使用的格式，路径不会引用它。
+                       */
+                      val thumbnailExtension: String,
+                      /**
+                       * 示意图扩展名。没有专用示意图时仍保留生成时使用的格式，路径不会引用它。
+                       */
+                      val sampleExtension: String,
                       /**
                        * 分辨率的宽度值。未填写时记0。
                        */

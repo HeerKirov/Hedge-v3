@@ -46,7 +46,8 @@ data class StorageOptionUpdateForm(val storagePath: Opt<String?>,
                                    val autoCleanTrashes: Opt<Boolean>,
                                    @Range(1, 90) val autoCleanTrashesIntervalDay: Opt<Int>,
                                    @Range(10, 10000) val blockMaxSizeMB: Opt<Long>,
-                                   @Range(5, 5000) val blockMaxCount: Opt<Int>)
+                                   @Range(5, 5000) val blockMaxCount: Opt<Int>,
+                                   val thumbnailFormat: Opt<String>)
 
 data class ServerOptionUpdateForm(val port: Opt<String?>, val token: Opt<String?>, @Range(min = 0 - 24, max = 24) val timeOffsetHour: Opt<Int?>)
 

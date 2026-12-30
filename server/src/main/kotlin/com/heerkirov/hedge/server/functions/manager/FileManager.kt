@@ -27,6 +27,7 @@ import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.zip.ZipFile
@@ -39,6 +40,18 @@ class FileManager(private val appdata: AppDataManager, private val data: DataRep
     private val nextBlock = NextBlock()
 
     private val convertFormatExecutor = Executors.newFixedThreadPool((Runtime.getRuntime().availableProcessors() + 1) / 2)
+
+    private val blockLocks = ConcurrentHashMap<String, Any>()
+
+    /**
+     * 同一存储块上的目录写入和归档串行执行，避免归档正在收目录时又写入替换文件。
+     */
+    fun <T> withBlockStorageLock(block: String, action: () -> T): T {
+        val lock = blockLocks.computeIfAbsent(block) { Any() }
+        synchronized(lock) {
+            return action()
+        }
+    }
 
     /**
      * 将指定的File载入到数据库中，同时创建一条新记录。
@@ -63,6 +76,8 @@ class FileManager(private val appdata: AppDataManager, private val data: DataRep
             set(it.size, file.length())
             set(it.thumbnailSize, 0)
             set(it.sampleSize, 0)
+            set(it.thumbnailExtension, "jpg")
+            set(it.sampleExtension, "jpg")
             set(it.resolutionWidth, 0)
             set(it.resolutionHeight, 0)
             set(it.videoDuration, 0)
@@ -140,6 +155,7 @@ class FileManager(private val appdata: AppDataManager, private val data: DataRep
      * 转换一个文件的类型，生成新的文件。
      * 这将生成一个新的文件放置在{block}目录下，并等待归档功能将其合并到zip压缩包内。同时会清除此文件的cache缓存。
      * PNG、JPEG 可以转换为 WEBP。这不会重新生成缩略图。除 extension 外，只按新扩展名更新 playType。
+     * 写入顺序是先落新文件、再改库、最后删除目录中的旧文件，保证中断后仍能按当前库索引读到文件。
      */
     fun convertFileFormat(fileId: Int, targetFormat: String) {
         if(!appdata.storage.accessible) throw be(StorageNotAccessibleError(appdata.storage.storageDir))
@@ -150,42 +166,47 @@ class FileManager(private val appdata: AppDataManager, private val data: DataRep
 
         if(file.extension == extension) return
 
-        val src = readFile(ArchiveType.ORIGINAL, file.block, "${file.id}.${file.extension}") ?: return
-        val temp = Fs.temp(file.extension)
+        withBlockStorageLock(file.block) {
+            val latest = data.db.sequenceOf(FileRecords).firstOrNull { it.id eq fileId } ?: return@withBlockStorageLock
+            if(latest.extension == extension) return@withBlockStorageLock
 
-        val target = try {
-            temp.outputStream().use { src.inputStream.writeTo(it) }
-            convertFormatExecutor.submit<File?> { Graphics.convertFormat(temp, extension) }.get()
-        } catch (e: ExecutionException) {
-            throw e.cause ?: e
-        } finally {
-            temp.deleteIfExists()
-        }
+            val src = readFile(ArchiveType.ORIGINAL, latest.block, "${latest.id}.${latest.extension}") ?: return@withBlockStorageLock
+            val temp = Fs.temp(latest.extension)
 
-        if(target != null) {
-            val size = target.length()
-            //将新文件移动到dir目录的位置
-            val targetPath = Path(appdata.storage.storageDir, ArchiveType.ORIGINAL.toString(), file.block, "${file.id}.$extension")
-            try {
-                targetPath.parent.toFile().mkdirs()
-                Files.move(target.toPath(), targetPath, StandardCopyOption.REPLACE_EXISTING)
-            }catch (e: Exception) {
-                target.deleteIfExists()
-                throw e
+            val target = try {
+                src.inputStream.use { input -> temp.outputStream().use { output -> input.copyTo(output) } }
+                convertFormatExecutor.submit<File?> { Graphics.convertFormat(temp, extension) }.get()
+            } catch (e: ExecutionException) {
+                throw e.cause ?: e
+            } finally {
+                temp.deleteIfExists()
             }
 
-            //如果旧文件仍位于dir目录，则将其也删除
-            val oldPath = Path(appdata.storage.storageDir, ArchiveType.ORIGINAL.toString(), file.block, "${file.id}.${file.extension}")
-            oldPath.deleteIfExists()
-
-            data.db.transaction {
-                data.db.update(FileRecords) {
-                    where { it.id eq file.id }
-                    set(it.size, size)
-                    set(it.extension, extension)
-                    set(it.playType, PlayType.fromExtension(extension))
-                    set(it.updateTime, Instant.now())
+            if(target != null) {
+                val size = target.length()
+                //将新文件移动到dir目录的位置
+                val targetPath = Path(appdata.storage.storageDir, ArchiveType.ORIGINAL.toString(), latest.block, "${latest.id}.$extension")
+                try {
+                    targetPath.parent.toFile().mkdirs()
+                    Files.move(target.toPath(), targetPath, StandardCopyOption.REPLACE_EXISTING)
+                }catch (e: Exception) {
+                    target.deleteIfExists()
+                    throw e
                 }
+
+                data.db.transaction {
+                    data.db.update(FileRecords) {
+                        where { it.id eq latest.id }
+                        set(it.size, size)
+                        set(it.extension, extension)
+                        set(it.playType, PlayType.fromExtension(extension))
+                        set(it.updateTime, Instant.now())
+                    }
+                }
+
+                //库已指向新扩展名后，再删除目录中的旧文件。zip 中的旧条目留给后续归档替换。
+                val oldPath = Path(appdata.storage.storageDir, ArchiveType.ORIGINAL.toString(), latest.block, "${latest.id}.${latest.extension}")
+                oldPath.deleteIfExists()
             }
         }
     }
@@ -194,6 +215,13 @@ class FileManager(private val appdata: AppDataManager, private val data: DataRep
      * 从存档读取一个文件的内容，并输出至inputStream。
      */
     fun readFile(archiveType: ArchiveType, block: String, filename: String): Resource? {
+        //目录优先于 zip。替换文件会先落到同名目录，归档完成前必须读到新文件，不能被包里的旧条目挡住。
+        val directPath = Path(appdata.storage.storageDir, archiveType.toString(), block, filename)
+        val directFile = directPath.toFile()
+        if(directFile.isFile && directFile.length() > 0) {
+            return Resource(filename, filename.substringAfterLast('.').lowercase(), directFile.length(), directFile.inputStream())
+        }
+
         val zipFile = Path(appdata.storage.storageDir, archiveType.toString(), "$block.zip").toFile()
         if(zipFile.exists()) {
             val zip = ZipFile(zipFile)
@@ -201,12 +229,6 @@ class FileManager(private val appdata: AppDataManager, private val data: DataRep
             if(entry != null) {
                 return Resource(filename, filename.substringAfterLast('.').lowercase(), entry.size, zip.getInputStream(entry))
             }
-        }
-
-        val directPath = Path(appdata.storage.storageDir, archiveType.toString(), block, filename)
-        val directFile = directPath.toFile()
-        if(directFile.exists()) {
-            return Resource(filename, filename.substringAfterLast('.').lowercase(), directFile.length(), directFile.inputStream())
         }
 
         return null

@@ -40,37 +40,42 @@ object Graphics {
 
     /**
      * 使用全局通用策略生成缩略图，并获得原始分辨率与播放类型。
-     * 全局策略中，非jpg类型的文件需要转换至jpg文件(视频需要截图)，尺寸超过一定面积的图片需要缩放至适合尺寸。
+     * 静态 jpeg、静态 webp 在面积不超过阈值时返回 null，表示可以直接复用原图，不要求原图格式等于目标派生格式。
+     * png 即使尺寸很小也要生成有损派生图。gif、动态图和视频一律生成静态派生图。
      * @return 缩略图文件的临时文件File。如果返回null，表示按照全局策略不需要生成缩略图。
      * @throws IllegalFileExtensionError 不支持的扩展名
      */
-    fun generateThumbnail(src: File, resizeArea: Int): ThumbnailResult {
+    fun generateThumbnail(src: File, resizeArea: Int, outputFormat: String = "jpg"): ThumbnailResult {
+        val format = normalizeDerivedFormat(outputFormat)
         val playType = PlayTypeAnalyzer.resolve(src)
         return when (src.extension.lowercase()) {
             "jpeg", "jpg" -> {
                 val (resolutionWidth, resolutionHeight) = getImageDimension(src)
-                if(resolutionWidth * resolutionHeight > resizeArea) {
-                    val source = Thumbnails.of(src)
-                    val nh = sqrt(resizeArea.toDouble() * resolutionWidth / resolutionHeight)
-                    val nw = nh * resolutionWidth / resolutionHeight
-                    val output = Fs.temp("jpg")
+                if(resolutionWidth * resolutionHeight <= resizeArea) {
+                    ThumbnailResult(null, resolutionWidth, resolutionHeight, null, playType)
+                }else{
+                    val (targetWidth, targetHeight) = targetThumbnailSize(resolutionWidth, resolutionHeight, resizeArea)
+                    val output = Fs.temp(format)
                     try {
-                        source.size(nw.toInt(), nh.toInt()).outputQuality(0.9).toFile(output)
+                        if(format == "jpg") {
+                            Thumbnails.of(src).size(targetWidth, targetHeight).outputQuality(0.9).toFile(output)
+                        }else{
+                            generateWebpFromRasterImage(src, output, targetWidth, targetHeight, flatten = false)
+                        }
                     }catch (e: Throwable) {
                         output.delete()
                         throw e
                     }
                     ThumbnailResult(output, resolutionWidth, resolutionHeight, null, playType)
-                }else{
-                    ThumbnailResult(null, resolutionWidth, resolutionHeight, null, playType)
                 }
             }
             "png", "gif" -> {
                 val (resolutionWidth, resolutionHeight) = getImageDimension(src)
                 val (targetWidth, targetHeight) = targetThumbnailSize(resolutionWidth, resolutionHeight, resizeArea)
-                val output = Fs.temp("jpg")
+                val output = Fs.temp(format)
                 try {
-                    generateJpegFromRasterImage(src, output, targetWidth, targetHeight)
+                    if(format == "jpg") generateJpegFromRasterImage(src, output, targetWidth, targetHeight)
+                    else generateWebpFromRasterImage(src, output, targetWidth, targetHeight, flatten = true)
                 }catch (e: Throwable) {
                     output.delete()
                     throw e
@@ -79,20 +84,26 @@ object Graphics {
             }
             "webp" -> {
                 val (resolutionWidth, resolutionHeight) = getImageDimension(src)
-                val (targetWidth, targetHeight) = targetThumbnailSize(resolutionWidth, resolutionHeight, resizeArea)
-                val output = Fs.temp("jpg")
-                try {
-                    generateJpegFromRasterImage(src, output, targetWidth, targetHeight)
-                }catch (e: Throwable) {
-                    output.deleteIfExists()
+                if(playType == PlayType.STATIC && resolutionWidth * resolutionHeight <= resizeArea) {
+                    ThumbnailResult(null, resolutionWidth, resolutionHeight, null, playType)
+                }else{
+                    val (targetWidth, targetHeight) = targetThumbnailSize(resolutionWidth, resolutionHeight, resizeArea)
+                    val output = Fs.temp(format)
                     try {
-                        generateJpegFromImageWithFfmpeg(src, output, targetWidth, targetHeight)
-                    }catch (e2: Throwable) {
+                        if(format == "jpg") generateJpegFromRasterImage(src, output, targetWidth, targetHeight)
+                        else generateWebpFromRasterImage(src, output, targetWidth, targetHeight, flatten = true)
+                    }catch (e: Throwable) {
                         output.deleteIfExists()
-                        throw e2
+                        try {
+                            if(format == "jpg") generateJpegFromImageWithFfmpeg(src, output, targetWidth, targetHeight)
+                            else generateWebpFromImageWithFfmpeg(src, output, targetWidth, targetHeight)
+                        }catch (e2: Throwable) {
+                            output.deleteIfExists()
+                            throw e2
+                        }
                     }
+                    ThumbnailResult(output, resolutionWidth, resolutionHeight, null, playType)
                 }
-                ThumbnailResult(output, resolutionWidth, resolutionHeight, null, playType)
             }
             "mp4", "webm", "ogv" -> {
                 val media = MultimediaObject(src)
@@ -101,26 +112,54 @@ object Graphics {
                 val resolutionHeight = media.info.video.size.height
                 val time = (media.info.duration * 0.25).toLong()
 
-                val output = Fs.temp("jpg")
+                val jpeg = Fs.temp("jpg")
                 try {
                     if(resolutionWidth * resolutionHeight > resizeArea) {
                         val nh = sqrt(resizeArea.toDouble() * resolutionWidth / resolutionHeight)
                         val nw = nh * resolutionWidth / resolutionHeight
-                        ScreenExtractor().renderOneImage(media, nw.toInt(), nh.toInt(), time, output, 1, true)
+                        ScreenExtractor().renderOneImage(media, nw.toInt(), nh.toInt(), time, jpeg, 1, true)
                     }else{
-                        ScreenExtractor().renderOneImage(media, -1, -1, time, output, 1, true)
+                        ScreenExtractor().renderOneImage(media, -1, -1, time, jpeg, 1, true)
                     }
                 }catch (e: Throwable) {
-                    output.delete()
+                    jpeg.delete()
                     throw e
                 }
-                if(!output.exists()) {
+                if(!jpeg.exists()) {
                     throw RuntimeException("File $src render thumbnail failed. Final file not exist.")
+                }
+
+                val output = if(format == "jpg") jpeg else {
+                    val webp = Fs.temp("webp")
+                    try {
+                        encodeWebp(jpeg, webp)
+                        webp
+                    }catch (e: Throwable) {
+                        webp.deleteIfExists()
+                        throw e
+                    }finally {
+                        jpeg.deleteIfExists()
+                    }
                 }
 
                 ThumbnailResult(output, resolutionWidth, resolutionHeight, videoDuration, playType)
             }
             else -> throw be(IllegalFileExtensionError(src.extension))
+        }
+    }
+
+    fun normalizeDerivedFormat(format: String?): String {
+        return if(format.equals("webp", ignoreCase = true)) "webp" else "jpg"
+    }
+
+    /**
+     * 静态 jpeg、静态 webp 可以直接充当缩略图或示意图。png 需要有损派生图，动态图不能直接复用。
+     */
+    fun originalCanServeAsDerived(extension: String, playType: PlayType): Boolean {
+        if(playType != PlayType.STATIC) return false
+        return when(extension.lowercase()) {
+            "jpeg", "jpg", "webp" -> true
+            else -> false
         }
     }
 
@@ -211,6 +250,49 @@ object Graphics {
             .addFilter(Canvas(width, height, Positions.CENTER, BACKGROUND_COLOR))
             .outputQuality(0.9)
             .toFile(output)
+    }
+
+    /**
+     * 先得到与 JPEG 缩略图相同的缩放结果，再编码为有损 WebP。质量 90，对齐现有 JPEG 的 0.9。
+     */
+    private fun generateWebpFromRasterImage(src: File, output: File, width: Int, height: Int, flatten: Boolean) {
+        val png = Fs.temp("png")
+        try {
+            val thumb = Thumbnails.of(src).outputFormat("PNG").size(width, height)
+            if(flatten) thumb.addFilter(Canvas(width, height, Positions.CENTER, BACKGROUND_COLOR))
+            thumb.toFile(png)
+            encodeWebp(png, output)
+        }finally {
+            png.deleteIfExists()
+        }
+    }
+
+    private fun encodeWebp(src: File, output: File) {
+        val video = VideoAttributes().apply {
+            setCodec("libwebp")
+            setQuality(90)
+            setPixelFormat("yuv420p")
+        }
+        val attrs = EncodingAttributes().apply {
+            setOutputFormat("webp")
+            setVideoAttributes(video)
+        }
+        Encoder().encode(MultimediaObject(src), output, attrs)
+    }
+
+    private fun generateWebpFromImageWithFfmpeg(src: File, output: File, width: Int, height: Int) {
+        val size = VideoSize(width, height)
+        val video = VideoAttributes().apply {
+            setCodec("libwebp")
+            setQuality(90)
+            addFilter(ScaleFilter(size, ForceOriginalAspectRatio.DECREASE))
+            addFilter(PadFilter(size))
+        }
+        val attrs = EncodingAttributes().apply {
+            setOutputFormat("webp")
+            setVideoAttributes(video)
+        }
+        Encoder().encode(MultimediaObject(src), output, attrs)
     }
 
     /**

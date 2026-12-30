@@ -60,7 +60,11 @@ data class StorageOption(
     /**
      * 区块最大可储存的数量。
      */
-    var blockMaxCount: Int
+    var blockMaxCount: Int,
+    /**
+     * 此后生成的缩略图和示意图格式。jpg 或 webp。只影响新导入和手动重新生成。
+     */
+    var thumbnailFormat: String
 )
 
 /**

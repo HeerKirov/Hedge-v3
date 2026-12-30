@@ -54,7 +54,7 @@ class ImportService(private val appdata: AppDataManager,
                 ImportRecords.id, ImportRecords.fileName, ImportRecords.status, ImportRecords.importTime,
                 Illusts.id, Illusts.exportedScore, Illusts.favorite, Illusts.tagme, Illusts.orderTime, Illusts.partitionTime,
                 Illusts.sourceSite, Illusts.sourceId, Illusts.sourcePart, Illusts.sourcePartName,
-                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .whereWithConditions {
                 it += ImportRecords.deleted eq filter.deleted
                 if(filter.status != null) {

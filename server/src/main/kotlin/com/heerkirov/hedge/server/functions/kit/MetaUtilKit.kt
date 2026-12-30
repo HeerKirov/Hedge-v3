@@ -138,7 +138,7 @@ class MetaUtilKit(private val appdata: AppDataManager, private val data: DataRep
         val books = data.db.from(Books)
             .innerJoin(BookImageRelations, BookImageRelations.bookId eq Books.id)
             .leftJoin(FileRecords, Books.fileId eq FileRecords.id)
-            .select(Books.id, Books.title, FileRecords.id, FileRecords.status, FileRecords.block, FileRecords.extension)
+            .select(Books.id, Books.title, FileRecords.id, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType, FileRecords.block, FileRecords.extension)
             .where { BookImageRelations.imageId eq imageId }
             .map { BookSimpleRes(it[Books.id]!!, it[Books.title]!!, if(it[FileRecords.id] != null) filePathFrom(it) else null) }
 

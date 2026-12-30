@@ -98,7 +98,7 @@ class FindSimilarService(private val data: DataRepository,
 
         val imageFiles = data.db.from(Illusts)
             .innerJoin(FileRecords, FileRecords.id eq Illusts.fileId)
-            .select(Illusts.id, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+            .select(Illusts.id, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .where { Illusts.id inList illustIds }
             .associateBy({ it[Illusts.id]!! }) { filePathOrNullFrom(it) }
 
@@ -124,7 +124,7 @@ class FindSimilarService(private val data: DataRepository,
             .innerJoin(FileRecords, FileRecords.id eq Illusts.fileId)
             .select(Illusts.id, Illusts.favorite, Illusts.score, Illusts.partitionTime, Illusts.orderTime, Illusts.parentId,
                 Illusts.sourceSite, Illusts.sourceId, Illusts.sourcePart, Illusts.sourcePartName,
-                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .where { Illusts.id inList result.imageIds }
             .orderBy(Illusts.orderTime.asc())
             .map {
@@ -377,7 +377,7 @@ class FindSimilarService(private val data: DataRepository,
                 .innerJoin(FileRecords, FileRecords.id eq Illusts.fileId)
                 .select(Illusts.id, Illusts.favorite, Illusts.score, Illusts.partitionTime, Illusts.orderTime, Illusts.parentId,
                     Illusts.sourceSite, Illusts.sourceId, Illusts.sourcePart, Illusts.sourcePartName,
-                    FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+                    FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
                 .where { Illusts.id inList r.imageIds }
                 .orderBy(Illusts.orderTime.asc())
                 .map {

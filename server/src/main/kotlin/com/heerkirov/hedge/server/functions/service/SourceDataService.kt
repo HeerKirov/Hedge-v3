@@ -158,7 +158,7 @@ class SourceDataService(private val data: DataRepository,
     fun getRelatedImages(sourceSite: String, sourceId: String): List<IllustSimpleRes> {
         return data.db.from(Illusts)
             .innerJoin(FileRecords, FileRecords.id eq Illusts.fileId)
-            .select(Illusts.id, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+            .select(Illusts.id, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .where { (Illusts.sourceId eq sourceId) and (Illusts.sourceSite eq sourceSite) }
             .orderBy(Illusts.id.asc())
             .map { row ->

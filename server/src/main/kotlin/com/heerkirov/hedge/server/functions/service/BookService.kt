@@ -63,7 +63,7 @@ class BookService(private val appdata: AppDataManager,
             .let { if(filter.topic == null) it else it.innerJoin(BookTopicRelations, (BookTopicRelations.bookId eq Books.id) and (BookTopicRelations.topicId inList metaManager.getRealEntityTopics(listOf(filter.topic)))) }
             .let { if(filter.author == null) it else it.innerJoin(BookAuthorRelations, (BookAuthorRelations.bookId eq Books.id) and (BookAuthorRelations.authorId eq filter.author)) }
             .select(Books.id, Books.title, Books.cachedCount, Books.score, Books.favorite, Books.createTime, Books.updateTime,
-                FileRecords.status, FileRecords.block, FileRecords.id, FileRecords.extension)
+                FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType, FileRecords.block, FileRecords.id, FileRecords.extension)
             .whereWithConditions {
                 if(filter.favorite != null) {
                     it += if(filter.favorite) Books.favorite else Books.favorite.not()
@@ -108,7 +108,7 @@ class BookService(private val appdata: AppDataManager,
             .leftJoin(FileRecords, Books.fileId eq FileRecords.id and FileRecords.deleted.not())
             .select(Books.id, Books.title, Books.description, Books.cachedCount,
                 Books.score, Books.favorite, Books.createTime, Books.updateTime,
-                FileRecords.block, FileRecords.id, FileRecords.extension, FileRecords.status)
+                FileRecords.block, FileRecords.id, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .where { Books.id eq id }
             .firstOrNull()
             ?: throw be(NotFound())
@@ -215,7 +215,7 @@ class BookService(private val appdata: AppDataManager,
             .select(BookImageRelations.ordinal, Illusts.id,
                 Illusts.exportedScore, Illusts.favorite, Illusts.tagme, Illusts.partitionTime, Illusts.orderTime,
                 Illusts.sourceSite, Illusts.sourceId, Illusts.sourcePart, Illusts.sourcePartName,
-                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .where { BookImageRelations.bookId eq id }
             .limit(filter.offset, filter.limit)
             .orderBy(BookImageRelations.ordinal.asc())

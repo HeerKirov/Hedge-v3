@@ -25,7 +25,8 @@ object AppDataMigrationStrategy : JsonObjectStrategy<AppData>(AppData::class) {
                 autoCleanTrashes = true,
                 autoCleanTrashesIntervalDay = 30,
                 blockMaxSizeMB = 1024 * 4,
-                blockMaxCount = 1500
+                blockMaxCount = 1500,
+                thumbnailFormat = "jpg"
             ),
             meta = MetaOption(
                 autoCleanTagme = true,
@@ -98,6 +99,7 @@ object AppDataMigrationStrategy : JsonObjectStrategy<AppData>(AppData::class) {
         register.map("0.16.1", ::addMainlyByArtistAuthor)
         register.map("0.20.0", ::modifyAutoConvertFormat)
         register.map("0.21.0", ::addExtensionSync)
+        register.map("1.2.0", ::addThumbnailFormat)
     }
 
     /**
@@ -307,6 +309,25 @@ object AppDataMigrationStrategy : JsonObjectStrategy<AppData>(AppData::class) {
                 }
             },
             "findSimilar" to json["findSimilar"]
+        ).toJsonNode()
+    }
+
+    /**
+     * 在1.2.0版本，存储设置增加缩略图生成格式。已有库默认继续使用 jpg。
+     */
+    private fun addThumbnailFormat(json: JsonNode): JsonNode {
+        return mapOf(
+            "server" to json["server"],
+            "storage" to json["storage"].upsertField("thumbnailFormat") { value ->
+                if(value != null && value.isTextual && (value.textValue() == "jpg" || value.textValue() == "webp")) value
+                else "jpg".toJsonNode()
+            },
+            "meta" to json["meta"],
+            "query" to json["query"],
+            "source" to json["source"],
+            "import" to json["import"],
+            "findSimilar" to json["findSimilar"],
+            "extensionSync" to json["extensionSync"]
         ).toJsonNode()
     }
 

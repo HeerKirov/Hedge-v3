@@ -70,7 +70,7 @@ fun runApplication(options: ApplicationOptions) {
             val queryManager = QueryManager(appdata, repo, bus)
 
             define { EventCompositorImpl(repo, bus, backendExporter) }
-            define { FileGeneratorImpl(appStatus, appdata, repo, bus, taskCounter, taskScheduler, trashManager) }
+            val fileGenerator = define { FileGeneratorImpl(appStatus, appdata, repo, bus, taskCounter, taskScheduler, trashManager, file) }
             define { ImportProcessorImpl(appdata, repo, bus, taskScheduler, similarFinder, illustManager, sourceAnalyzeManager, sourceSiteManager, sourceDataManager, sourceMappingManager) }
 
             AllServices(
@@ -94,7 +94,7 @@ fun runApplication(options: ApplicationOptions) {
                 illustUtil = IllustUtilService(appdata, repo, illustManager),
                 exportUtil = ExportUtilService(repo, file),
                 fileUtil = FileUtilService(repo, file, bus),
-                fileStorage = FileStorageService(appdata, repo),
+                fileStorage = FileStorageService(appdata, repo, fileGenerator),
                 setting = SettingService(appdata, bus, sourceSiteManager)
             )
         }

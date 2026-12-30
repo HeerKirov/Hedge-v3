@@ -677,7 +677,7 @@ class FolderService(private val data: DataRepository,
             .select(FolderImageRelations.ordinal, Illusts.id,
                 Illusts.exportedScore, Illusts.favorite, Illusts.tagme, Illusts.partitionTime, Illusts.orderTime,
                 Illusts.sourceSite, Illusts.sourceId, Illusts.sourcePart, Illusts.sourcePartName,
-                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .where { FolderImageRelations.folderId eq id }
             .limit(filter.offset, filter.limit)
             .orderBy(imagesOrderTranslator, filter.order)

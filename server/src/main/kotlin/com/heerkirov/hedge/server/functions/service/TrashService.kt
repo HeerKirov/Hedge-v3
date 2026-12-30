@@ -46,7 +46,7 @@ class TrashService(private val appdata: AppDataManager, private val data: DataRe
                 TrashedImages.sourceSite, TrashedImages.sourceId, TrashedImages.sourcePart, TrashedImages.sourcePartName,
                 TrashedImages.score, TrashedImages.favorite, TrashedImages.tagme,
                 TrashedImages.trashedTime, TrashedImages.orderTime,
-                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .orderBy(orderTranslator, filter.order)
             .limit(filter.offset, filter.limit)
             .toListResult {
@@ -110,14 +110,14 @@ class TrashService(private val appdata: AppDataManager, private val data: DataRe
 
         val parent = if(parentId == null) null else data.db.from(Illusts)
             .innerJoin(FileRecords, FileRecords.id eq Illusts.fileId)
-            .select(Illusts.id, Illusts.cachedChildrenCount, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+            .select(Illusts.id, Illusts.cachedChildrenCount, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .where { Illusts.id eq parentId }
             .firstOrNull()
             ?.let { IllustParent(it[Illusts.id]!!, filePathFrom(it), it[Illusts.cachedChildrenCount]!!) }
 
         val books = if(metadata.books.isEmpty()) emptyList() else data.db.from(Books)
             .leftJoin(FileRecords, Books.fileId eq FileRecords.id)
-            .select(Books.id, Books.title, FileRecords.id, FileRecords.status, FileRecords.block, FileRecords.extension)
+            .select(Books.id, Books.title, FileRecords.id, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType, FileRecords.block, FileRecords.extension)
             .where { Books.id inList metadata.books }
             .map { BookSimpleRes(it[Books.id]!!, it[Books.title]!!, if(it[FileRecords.id] != null) filePathFrom(it) else null) }
 
@@ -128,7 +128,7 @@ class TrashService(private val appdata: AppDataManager, private val data: DataRe
 
         val associates = if(metadata.associates.isEmpty()) emptyList() else data.db.from(Illusts)
             .innerJoin(FileRecords, FileRecords.id eq Illusts.fileId)
-            .select(Illusts.id, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+            .select(Illusts.id, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .where { Illusts.id inList metadata.associates }
             .map { IllustSimpleRes(it[Illusts.id]!!, filePathFrom(it)) }
 

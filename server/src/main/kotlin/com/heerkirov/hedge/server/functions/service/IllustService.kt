@@ -69,7 +69,7 @@ class IllustService(private val appdata: AppDataManager,
             .let { if(filter.author == null) it else it.innerJoin(IllustAuthorRelations, (IllustAuthorRelations.illustId eq Illusts.id) and (IllustAuthorRelations.authorId eq filter.author)) }
             .select(Illusts.id, Illusts.type, Illusts.exportedScore, Illusts.favorite, Illusts.tagme, Illusts.partitionTime, Illusts.orderTime, Illusts.cachedChildrenCount,
                 Illusts.sourceSite, Illusts.sourceId, Illusts.sourcePart, Illusts.sourcePartName,
-                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .whereWithConditions {
                 it += when(filter.type) {
                     IllustQueryType.COLLECTION -> (Illusts.type eq IllustModelType.COLLECTION) or (Illusts.type eq IllustModelType.IMAGE)
@@ -125,7 +125,7 @@ class IllustService(private val appdata: AppDataManager,
             .innerJoin(FileRecords, Illusts.fileId eq FileRecords.id)
             .select(Illusts.id, Illusts.type, Illusts.exportedScore, Illusts.favorite, Illusts.tagme, Illusts.partitionTime, Illusts.orderTime, Illusts.cachedChildrenCount,
                 Illusts.sourceSite, Illusts.sourceId, Illusts.sourcePart, Illusts.sourcePartName,
-                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .where { Illusts.id inList imageIds }
             .map { it[Illusts.id]!! to newIllustRes(it) }
             .toMap()
@@ -271,8 +271,8 @@ class IllustService(private val appdata: AppDataManager,
         val row = data.db.from(Illusts)
             .innerJoin(FileRecords, FileRecords.id eq Illusts.fileId)
             .select(
-                FileRecords.id, FileRecords.block, FileRecords.status, FileRecords.extension, FileRecords.size,
-                FileRecords.resolutionWidth, FileRecords.resolutionHeight, FileRecords.videoDuration, FileRecords.playType, FileRecords.originFilename,
+                FileRecords.id, FileRecords.block, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType, FileRecords.extension, FileRecords.size,
+                FileRecords.resolutionWidth, FileRecords.resolutionHeight, FileRecords.videoDuration, FileRecords.originFilename,
                 Illusts.type, Illusts.parentId, Illusts.description, Illusts.score,
                 Illusts.cachedChildrenCount, Illusts.cachedBookIds, Illusts.cachedFolderIds,
                 Illusts.exportedDescription, Illusts.exportedScore, Illusts.favorite, Illusts.tagme,
@@ -332,14 +332,14 @@ class IllustService(private val appdata: AppDataManager,
 
         val parent = if(parentId == null) null else data.db.from(Illusts)
             .innerJoin(FileRecords, FileRecords.id eq Illusts.fileId)
-            .select(Illusts.id, Illusts.cachedChildrenCount, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+            .select(Illusts.id, Illusts.cachedChildrenCount, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .where { Illusts.id eq parentId }
             .firstOrNull()
             ?.let { IllustParent(it[Illusts.id]!!, filePathFrom(it), it[Illusts.cachedChildrenCount]!!) }
 
         val children = if(finalType == IllustType.IMAGE) null else data.db.from(Illusts)
             .innerJoin(FileRecords, Illusts.fileId eq FileRecords.id)
-            .select(Illusts.id, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+            .select(Illusts.id, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .where { (Illusts.parentId eq id) and (Illusts.type eq IllustModelType.IMAGE_WITH_PARENT) }
             .limit(9)
             .orderBy(Illusts.orderTime.asc())
@@ -349,14 +349,14 @@ class IllustService(private val appdata: AppDataManager,
             data.db.from(Books)
                 .innerJoin(BookImageRelations, BookImageRelations.bookId eq Books.id)
                 .leftJoin(FileRecords, Books.fileId eq FileRecords.id)
-                .select(Books.id, Books.title, FileRecords.id, FileRecords.status, FileRecords.block, FileRecords.extension)
+                .select(Books.id, Books.title, FileRecords.id, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType, FileRecords.block, FileRecords.extension)
                 .where { BookImageRelations.imageId eq id }
                 .map { BookSimpleRes(it[Books.id]!!, it[Books.title]!!, if(it[FileRecords.id] != null) filePathFrom(it) else null) }
         }else{
             row[Illusts.cachedBookIds]?.let {
                 data.db.from(Books)
                     .leftJoin(FileRecords, Books.fileId eq FileRecords.id)
-                    .select(Books.id, Books.title, FileRecords.id, FileRecords.status, FileRecords.block, FileRecords.extension)
+                    .select(Books.id, Books.title, FileRecords.id, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType, FileRecords.block, FileRecords.extension)
                     .where { Books.id inList it }
                     .map { BookSimpleRes(it[Books.id]!!, it[Books.title]!!, if(it[FileRecords.id] != null) filePathFrom(it) else null) }
             } ?: emptyList()
@@ -399,7 +399,7 @@ class IllustService(private val appdata: AppDataManager,
             .select(
                 Illusts.id, Illusts.type, Illusts.exportedScore, Illusts.favorite, Illusts.tagme, Illusts.partitionTime, Illusts.orderTime, Illusts.cachedChildrenCount,
                 Illusts.sourceSite, Illusts.sourceId, Illusts.sourcePart, Illusts.sourcePartName,
-                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .where { Illusts.id eq id }
             .firstOrNull()
             ?: throw be(NotFound())
@@ -436,7 +436,7 @@ class IllustService(private val appdata: AppDataManager,
 
         val children = data.db.from(Illusts)
             .innerJoin(FileRecords, Illusts.fileId eq FileRecords.id)
-            .select(Illusts.id, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+            .select(Illusts.id, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .where { (Illusts.parentId eq id) and (Illusts.type eq IllustModelType.IMAGE_WITH_PARENT) }
             .limit(9)
             .orderBy(Illusts.orderTime.asc())
@@ -449,7 +449,7 @@ class IllustService(private val appdata: AppDataManager,
         val books = row[Illusts.cachedBookIds]?.let {
             data.db.from(Books)
                 .leftJoin(FileRecords, Books.fileId eq FileRecords.id)
-                .select(Books.id, Books.title, FileRecords.id, FileRecords.status, FileRecords.block, FileRecords.extension)
+                .select(Books.id, Books.title, FileRecords.id, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType, FileRecords.block, FileRecords.extension)
                 .where { Books.id inList it }
                 .map { BookSimpleRes(it[Books.id]!!, it[Books.title]!!, if(it[FileRecords.id] != null) filePathFrom(it) else null) }
         } ?: emptyList()
@@ -469,7 +469,7 @@ class IllustService(private val appdata: AppDataManager,
             .innerJoin(FileRecords, Illusts.fileId eq FileRecords.id)
             .select(Illusts.id, Illusts.type, Illusts.exportedScore, Illusts.favorite, Illusts.tagme, Illusts.partitionTime, Illusts.orderTime,
                 Illusts.sourceSite, Illusts.sourceId, Illusts.sourcePart, Illusts.sourcePartName,
-                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+                FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .where { (Illusts.parentId eq id) and (Illusts.type eq IllustModelType.IMAGE_WITH_PARENT) }
             .limit(filter.offset, filter.limit)
             .orderBy(Illusts.orderTime.asc())
@@ -489,7 +489,7 @@ class IllustService(private val appdata: AppDataManager,
 
         val parent = if(parentId == null) null else data.db.from(Illusts)
             .innerJoin(FileRecords, FileRecords.id eq Illusts.fileId)
-            .select(Illusts.id, Illusts.cachedChildrenCount, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status)
+            .select(Illusts.id, Illusts.cachedChildrenCount, FileRecords.id, FileRecords.block, FileRecords.extension, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType)
             .where { Illusts.id eq parentId }
             .firstOrNull()
             ?.let { IllustParent(it[Illusts.id]!!, filePathFrom(it), it[Illusts.cachedChildrenCount]!!) }
@@ -497,7 +497,7 @@ class IllustService(private val appdata: AppDataManager,
         val books = data.db.from(Books)
             .innerJoin(BookImageRelations, BookImageRelations.bookId eq Books.id)
             .leftJoin(FileRecords, Books.fileId eq FileRecords.id)
-            .select(Books.id, Books.title, FileRecords.id, FileRecords.status, FileRecords.block, FileRecords.extension)
+            .select(Books.id, Books.title, FileRecords.id, FileRecords.status, FileRecords.thumbnailExtension, FileRecords.sampleExtension, FileRecords.playType, FileRecords.block, FileRecords.extension)
             .where { BookImageRelations.imageId eq id }
             .map { BookSimpleRes(it[Books.id]!!, it[Books.title]!!, if(it[FileRecords.id] != null) filePathFrom(it) else null) }
 
