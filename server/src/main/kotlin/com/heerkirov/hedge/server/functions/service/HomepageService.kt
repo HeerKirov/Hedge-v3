@@ -1,6 +1,7 @@
 package com.heerkirov.hedge.server.functions.service
 
 import com.heerkirov.hedge.server.components.appdata.AppDataManager
+import com.heerkirov.hedge.server.components.backend.BackgroundTaskType
 import com.heerkirov.hedge.server.components.backend.HomepageProcessor
 import com.heerkirov.hedge.server.components.backend.TaskCounterModule
 import com.heerkirov.hedge.server.components.database.DataRepository
@@ -44,6 +45,26 @@ class HomepageService(private val appdata: AppDataManager,
     fun getBackgroundTasks(): List<BackgroundTaskRes> = taskCounter.counters.filter { it.totalCount > 0 }.map { BackgroundTaskRes(it.type, it.count, it.totalCount) }
 
     fun cleanCompletedBackgroundTask() = taskCounter.cleanCompleted()
+
+    fun getBackgroundTaskErrors(): BackgroundTaskErrorListRes {
+        val snapshot = taskCounter.listErrors()
+        return BackgroundTaskErrorListRes(
+            unreadCount = snapshot.unreadCount,
+            totalCount = snapshot.totalCount,
+            errors = snapshot.errors.map { BackgroundTaskErrorRes(it.id, it.type, it.time, it.target, it.message, it.unread) }
+        )
+    }
+
+    fun clearBackgroundTaskErrors(type: String?) {
+        val taskType = type?.takeIf { it.isNotBlank() }?.let {
+            try {
+                BackgroundTaskType.valueOf(it)
+            }catch (_: IllegalArgumentException) {
+                throw be(ParamError("type"))
+            }
+        }
+        taskCounter.clearErrors(taskType)
+    }
 
     fun resetHomepageInfo() = homepageProcessor.resetHomepageInfo()
 

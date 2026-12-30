@@ -22,6 +22,7 @@ import org.ktorm.dsl.*
 import org.ktorm.entity.firstOrNull
 import org.ktorm.entity.sequenceOf
 import java.io.File
+import java.io.FilterInputStream
 import java.io.InputStream
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
@@ -154,23 +155,23 @@ class FileManager(private val appdata: AppDataManager, private val data: DataRep
     /**
      * 转换一个文件的类型，生成新的文件。
      * 这将生成一个新的文件放置在{block}目录下，并等待归档功能将其合并到zip压缩包内。同时会清除此文件的cache缓存。
-     * PNG、JPEG 可以转换为 WEBP。这不会重新生成缩略图。除 extension 外，只按新扩展名更新 playType。
+     * PNG、JPEG 可以转换为 WEBP。这不会重新生成缩略图。playType 按转换后的文件内容重新判断。
      * 写入顺序是先落新文件、再改库、最后删除目录中的旧文件，保证中断后仍能按当前库索引读到文件。
      */
-    fun convertFileFormat(fileId: Int, targetFormat: String) {
+    fun convertFileFormat(fileId: Int, targetFormat: String): Boolean {
         if(!appdata.storage.accessible) throw be(StorageNotAccessibleError(appdata.storage.storageDir))
 
         val extension = validateExtension(targetFormat)
 
-        val file = data.db.sequenceOf(FileRecords).firstOrNull { it.id eq fileId } ?: return
+        val file = data.db.sequenceOf(FileRecords).firstOrNull { it.id eq fileId } ?: return false
 
-        if(file.extension == extension) return
+        if(file.extension == extension) return true
 
-        withBlockStorageLock(file.block) {
-            val latest = data.db.sequenceOf(FileRecords).firstOrNull { it.id eq fileId } ?: return@withBlockStorageLock
-            if(latest.extension == extension) return@withBlockStorageLock
+        return withBlockStorageLock(file.block) {
+            val latest = data.db.sequenceOf(FileRecords).firstOrNull { it.id eq fileId } ?: return@withBlockStorageLock false
+            if(latest.extension == extension) return@withBlockStorageLock true
 
-            val src = readFile(ArchiveType.ORIGINAL, latest.block, "${latest.id}.${latest.extension}") ?: return@withBlockStorageLock
+            val src = readFile(ArchiveType.ORIGINAL, latest.block, "${latest.id}.${latest.extension}") ?: return@withBlockStorageLock false
             val temp = Fs.temp(latest.extension)
 
             val target = try {
@@ -194,12 +195,13 @@ class FileManager(private val appdata: AppDataManager, private val data: DataRep
                     throw e
                 }
 
+                val playType = PlayTypeAnalyzer.resolve(targetPath.toFile())
                 data.db.transaction {
                     data.db.update(FileRecords) {
                         where { it.id eq latest.id }
                         set(it.size, size)
                         set(it.extension, extension)
-                        set(it.playType, PlayType.fromExtension(extension))
+                        set(it.playType, playType)
                         set(it.updateTime, Instant.now())
                     }
                 }
@@ -207,6 +209,9 @@ class FileManager(private val appdata: AppDataManager, private val data: DataRep
                 //库已指向新扩展名后，再删除目录中的旧文件。zip 中的旧条目留给后续归档替换。
                 val oldPath = Path(appdata.storage.storageDir, ArchiveType.ORIGINAL.toString(), latest.block, "${latest.id}.${latest.extension}")
                 oldPath.deleteIfExists()
+                true
+            }else{
+                false
             }
         }
     }
@@ -225,9 +230,16 @@ class FileManager(private val appdata: AppDataManager, private val data: DataRep
         val zipFile = Path(appdata.storage.storageDir, archiveType.toString(), "$block.zip").toFile()
         if(zipFile.exists()) {
             val zip = ZipFile(zipFile)
-            val entry = zip.getEntry(filename)
-            if(entry != null) {
-                return Resource(filename, filename.substringAfterLast('.').lowercase(), entry.size, zip.getInputStream(entry))
+            try {
+                val entry = zip.getEntry(filename)
+                if(entry != null) {
+                    //entry stream 关闭时一并关闭 ZipFile，避免批量读归档文件时泄漏句柄。
+                    return Resource(filename, filename.substringAfterLast('.').lowercase(), entry.size, ZipFileResourceStream(zip, zip.getInputStream(entry)))
+                }
+                zip.close()
+            }catch (e: Exception) {
+                zip.close()
+                throw e
             }
         }
 
@@ -370,4 +382,17 @@ class FileManager(private val appdata: AppDataManager, private val data: DataRep
      * 读取文件返回的资源类。
      */
     class Resource(val filename: String, val extension: String, val size: Long, val inputStream: InputStream)
+
+    /**
+     * 包装 zip entry 流，在流关闭时关闭对应的 ZipFile。
+     */
+    private class ZipFileResourceStream(private val zip: ZipFile, inputStream: InputStream) : FilterInputStream(inputStream) {
+        override fun close() {
+            try {
+                super.close()
+            }finally {
+                zip.close()
+            }
+        }
+    }
 }

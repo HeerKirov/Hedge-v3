@@ -32,3 +32,8 @@ data class QuickFindChanged(val id: Int) : BaseBusEventImpl("app/quick-find/chan
  * 某类后台任务的量值发生变化。
  */
 data class BackgroundTaskChanged(val type: BackgroundTaskType, val currentValue: Int, val maxValue: Int) : BaseBusEventImpl("app/background-task/changed"), AppEvent
+
+/**
+ * 后台任务错误累积发生变化。
+ */
+data class BackgroundTaskErrorChanged(val unreadCount: Int, val totalCount: Int) : BaseBusEventImpl("app/background-task/error-changed"), AppEvent

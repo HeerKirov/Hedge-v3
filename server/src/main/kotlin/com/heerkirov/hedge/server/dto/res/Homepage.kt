@@ -1,6 +1,7 @@
 package com.heerkirov.hedge.server.dto.res
 
 import com.heerkirov.hedge.server.components.backend.BackgroundTaskType
+import java.time.Instant
 import java.time.LocalDate
 
 data class HomepageRes(val date: LocalDate,
@@ -22,3 +23,18 @@ data class HomepageStateRes(val today: LocalDate,
                             val stagingPostCount: Int)
 
 data class BackgroundTaskRes(val type: BackgroundTaskType, val currentValue: Int, val maxValue: Int)
+
+data class BackgroundTaskErrorRes(
+    val id: Int,
+    val type: BackgroundTaskType,
+    val time: Instant,
+    val target: String,
+    val message: String,
+    val unread: Boolean
+)
+
+data class BackgroundTaskErrorListRes(
+    val unreadCount: Int,
+    val totalCount: Int,
+    val errors: List<BackgroundTaskErrorRes>
+)

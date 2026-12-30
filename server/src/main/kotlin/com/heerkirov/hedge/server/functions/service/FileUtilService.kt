@@ -51,6 +51,6 @@ class FileUtilService(private val data: DataRepository, private val file: FileMa
 
         file.convertFileFormat(row[FileRecords.id]!!, targetExtension)
 
-        bus.emit(IllustUpdated(form.illustId, IllustType.IMAGE, detailUpdated = true))
+        bus.emit(IllustUpdated(form.illustId, IllustType.IMAGE, listUpdated = true, detailUpdated = true))
     }
 }

@@ -16,6 +16,8 @@ class HomepageRoutes(private val service: HomepageService) : Routes {
                 get("state", ::homepageState)
                 get("background-tasks", ::backgroundTasks)
                 post("background-tasks/clean", ::cleanCompletedBackgroundTask)
+                get("background-tasks/errors", ::backgroundTaskErrors)
+                post("background-tasks/errors/clean", ::cleanBackgroundTaskErrors)
             }
         }
     }
@@ -40,6 +42,15 @@ class HomepageRoutes(private val service: HomepageService) : Routes {
 
     private fun cleanCompletedBackgroundTask(ctx: Context) {
         service.cleanCompletedBackgroundTask()
+        ctx.status(204)
+    }
+
+    private fun backgroundTaskErrors(ctx: Context) {
+        ctx.json(service.getBackgroundTaskErrors())
+    }
+
+    private fun cleanBackgroundTaskErrors(ctx: Context) {
+        service.clearBackgroundTaskErrors(ctx.queryParam("type"))
         ctx.status(204)
     }
 }
