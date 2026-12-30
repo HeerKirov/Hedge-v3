@@ -6,7 +6,7 @@ import { Input, CheckBox } from "@/components/form"
 import { defaultSetting, Setting } from "@/functions/setting"
 import { sessions } from "@/functions/storage"
 import { useAsyncLoading, useEditor, usePartialSet } from "@/utils/reactivity"
-import { SPACINGS } from "@/styles"
+import { CSS_COLORS, SPACINGS } from "@/styles"
 import { DanbooruIcon, EHentaiIcon, FanboxIcon, FantiaIcon, GelbooruIcon, KemonoIcon, PixivIcon, SankakuIcon } from "@/styles/assets"
 
 interface OptionsToolkitPanelProps {
@@ -102,7 +102,7 @@ export function OptionsToolkitPanel(props: OptionsToolkitPanelProps) {
         <Label>自定义扩展名</Label>
         <div>
             <SecondaryText>添加额外的可以触发文件重命名的扩展名。以逗号(,)分隔多个扩展名。</SecondaryText>
-            <Input value={editor.determiningFilename.extensions.join(", ")} onUpdateValue={v => setDeterminingFilename("extensions", v.split(",").map(s => s.trim()).filter(s => !!s))}/>
+            <Input width="100%" value={editor.determiningFilename.extensions.join(", ")} onUpdateValue={v => setDeterminingFilename("extensions", v.split(",").map(s => s.trim()).filter(s => !!s))}/>
         </div>
 
         <Separator spacing={[4, 1]}/>
@@ -195,6 +195,11 @@ const IconDisplayDiv = styled.div`
     margin: ${SPACINGS[2]} 0 ${SPACINGS[3]} 0;
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
+    gap: ${SPACINGS[1]} 0;
+    padding: ${SPACINGS[3]} ${SPACINGS[4]};
+    background-color: ${CSS_COLORS["grouped"]};
+    border-radius: 12px;
     > :first-child {
         margin-right: ${SPACINGS[4]};
     }
@@ -205,7 +210,6 @@ const IconDisplayDiv = styled.div`
     > span {
         padding: 0 ${SPACINGS[2]};
     }
-    
 `
 
 const StyledSaveButton = styled(Button)`

@@ -4,7 +4,7 @@ import { CollapsePanel } from "@/components/layouts"
 import { CheckBox, MultilineAddList } from "@/components/form"
 import { defaultSetting, Setting } from "@/functions/setting"
 import { useEditor, usePartialSet } from "@/utils/reactivity"
-import { SPACINGS } from "@/styles"
+import { CSS_COLORS, SPACINGS } from "@/styles"
 import { SankakuIcon, EHentaiIcon, FanboxIcon, KemonoIcon } from "@/styles/assets"
 
 interface OptionsWebsitePanelProps {
@@ -115,15 +115,23 @@ export function OptionsWebsitePanel(props: OptionsWebsitePanelProps) {
 
 const TwoColDiv = styled.div`
     display: flex;
-    width: 600px;
+    width: 100%;
     gap: ${SPACINGS[4]};
+    margin-top: ${SPACINGS[2]};
     > div {
         width: 50%;
+        min-width: 0;
+        padding: ${SPACINGS[3]};
+        background-color: ${CSS_COLORS["grouped"]};
+        border-radius: 12px;
     }
 `
 
 const StyledDiv = styled.div`
-    margin-top: ${SPACINGS[1]};
+    margin-top: ${SPACINGS[2]};
+    padding: ${SPACINGS[3]} ${SPACINGS[4]};
+    background-color: ${CSS_COLORS["grouped"]};
+    border-radius: 12px;
 `
 
 const StyledSaveButton = styled(Button)`

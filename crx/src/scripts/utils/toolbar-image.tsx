@@ -10,7 +10,7 @@ import { similarFinder, ThumbnailInfo } from "@/scripts/utils"
 import { useOutsideClick } from "@/utils/sensors"
 import { Result } from "@/utils/primitives"
 import { fontAwesomeCSS } from "@/styles/fontawesome"
-import { DARK_MODE_COLORS, ELEMENT_HEIGHTS, FONT_SIZES, GlobalStyle, LIGHT_MODE_COLORS, RADIUS_SIZES, SPACINGS } from "@/styles"
+import { CSS_COLORS, ELEMENT_HEIGHTS, FONT_SIZES, GlobalStyle, RADIUS_SIZES, SPACINGS } from "@/styles"
 
 type LocaleSite = "pixiv" | "ehentai-image" | "ehentai-mpv" | "sankaku" | "fanbox" | "kemono" | "fantia"
 
@@ -354,16 +354,10 @@ const ToolBarPanelDiv = styled.div<{ $style?: LocaleSite }>`
     width: max-content;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.1);
+    box-shadow: var(--shadow-overlay);
     border-radius: ${RADIUS_SIZES["large"]};
-    border: solid 1px ${LIGHT_MODE_COLORS["border"]};
-    background-color: ${LIGHT_MODE_COLORS["background"]};
-    color: ${LIGHT_MODE_COLORS["text"]};
-    @media (prefers-color-scheme: dark) {
-        border-color: ${DARK_MODE_COLORS["border"]};
-        background-color: ${DARK_MODE_COLORS["background"]};
-        color: ${DARK_MODE_COLORS["text"]};
-    }
+    background-color: ${CSS_COLORS["block"]};
+    color: ${CSS_COLORS["text"]};
 `
 
 const ToolBarTitleDiv = styled.div`
@@ -394,12 +388,10 @@ const CollectStatusNoticeDiv = styled.div<{ $imageStatus: boolean }>`
         opacity: 0.7;
     }
     
-    ${p => p.$imageStatus && css`
-        background-color: ${LIGHT_MODE_COLORS["success"]};
-        color: ${LIGHT_MODE_COLORS["text-inverted"]};
-        @media (prefers-color-scheme: dark) {
-            background-color: ${DARK_MODE_COLORS["success"]};
-            color: ${DARK_MODE_COLORS["text-inverted"]};
-        }
+    ${p => p.$imageStatus ? css`
+        background-color: color-mix(in srgb, ${CSS_COLORS["success"]} 14%, transparent);
+        color: ${CSS_COLORS["success"]};
+    ` : css`
+        background-color: ${CSS_COLORS["fill-hover"]};
     `}
 `

@@ -1,14 +1,14 @@
 import React, { ForwardedRef, forwardRef, ReactNode } from "react"
 import { styled, css } from "styled-components"
-import { DARK_MODE_COLORS, ELEMENT_HEIGHTS, ElementHeights, FONT_SIZES, FontSizes, LIGHT_MODE_COLORS, ThemeColors, FunctionalColors, SPACINGS, RadiusSizes, RADIUS_SIZES, MarginCSS } from "@/styles"
+import { CSS_COLORS, ELEMENT_HEIGHTS, ElementHeights, FONT_FAMILY_MONOSPACE, FONT_SIZES, FontSizes, ThemeColors, FunctionalColors, SPACINGS, RadiusSizes, RADIUS_SIZES, MarginCSS, ColorNames } from "@/styles"
 
 interface Children {
     children?: ReactNode
 }
 
 export interface Formatted {
-    backgroundColor?: ThemeColors | FunctionalColors
-    color?: ThemeColors | FunctionalColors
+    backgroundColor?: ColorNames
+    color?: ColorNames
     size?: FontSizes
     lineHeight?: ElementHeights
     elementHeight?: ElementHeights
@@ -91,20 +91,14 @@ export function WrappedText(props: WrappedTextProps) {
 
 const FormattedCSS = css<StyledFormattedProps>`
     ${p => p.$backgroundColor && css`
-        background-color: ${LIGHT_MODE_COLORS[p.$backgroundColor]};
-        @media (prefers-color-scheme: dark) {
-            background-color: ${DARK_MODE_COLORS[p.$backgroundColor]};
-        }
+        background-color: ${CSS_COLORS[p.$backgroundColor]};
     `}
     ${p => p.$color && css`
-        color: ${LIGHT_MODE_COLORS[p.$color]};
-        @media (prefers-color-scheme: dark) {
-            color: ${DARK_MODE_COLORS[p.$color]};
-        }
+        color: ${CSS_COLORS[p.$color]};
     `}
     ${p => p.$whiteSpace && css`white-space: ${p.$whiteSpace};`}
-    ${p => p.$monospace && css`font-family: monospace;`}
-    ${p => p.$bold && css`font-weight: 700;`}
+    ${p => p.$monospace && css`font-family: ${FONT_FAMILY_MONOSPACE};`}
+    ${p => p.$bold && css`font-weight: 650;`}
     ${p => p.$size && css`font-size: ${FONT_SIZES[p.$size]};`}
     ${p => p.$textAlign && css`text-align: ${p.$textAlign};`}
     ${p => p.$lineHeight && css`line-height: ${ELEMENT_HEIGHTS[p.$lineHeight]};`}
@@ -122,10 +116,7 @@ const LayouttedCSS = css<StyledLayouttedProps>`
     ${p => p.$height && css`height: ${p.$height};`}
     ${p => p.$radius && css`border-radius: ${RADIUS_SIZES[p.$radius]};`}
     ${p => p.$border && css`
-        border: solid 1px ${LIGHT_MODE_COLORS[p.$borderColor ?? "border"]};
-        @media (prefers-color-scheme: dark) {
-            border-color: ${DARK_MODE_COLORS[p.$borderColor ?? "border"]};
-        }
+        border: solid 1px ${CSS_COLORS[p.$borderColor ?? "border"]};
     `}
     ${MarginCSS}
     ${p => p.$padding && (
@@ -169,50 +160,41 @@ export const Group = styled.div`
 `
 
 export const Header = styled.h4`
-    font-weight: 700;
+    font-weight: 600;
+    font-size: ${FONT_SIZES["small"]};
+    letter-spacing: 0.04em;
     display: block;
-    color: ${LIGHT_MODE_COLORS["text"]};
+    color: ${CSS_COLORS["secondary-text"]};
     margin-bottom: ${SPACINGS[2]};
     &:not(:first-child) {
-        margin-top: ${SPACINGS[2]};
-    }
-    @media (prefers-color-scheme: dark) {
-        color: ${DARK_MODE_COLORS["text"]};
+        margin-top: ${SPACINGS[6]};
     }
 `
 
 export const Label = styled.label`
-    font-weight: 700;
+    font-weight: 650;
     display: block;
-    color: ${LIGHT_MODE_COLORS["text"]};
+    color: ${CSS_COLORS["text"]};
     &:not(:first-child) {
         margin-top: ${SPACINGS[2]};
-    }
-    @media (prefers-color-scheme: dark) {
-        color: ${DARK_MODE_COLORS["text"]};
     }
 `
 
 export const SecondaryText = styled.p`
     font-size: ${FONT_SIZES["small"]};
-    color: ${LIGHT_MODE_COLORS["secondary-text"]};
-    @media (prefers-color-scheme: dark) {
-        color: ${DARK_MODE_COLORS["secondary-text"]};
-    }
+    color: ${CSS_COLORS["secondary-text"]};
+    line-height: 1.45;
 `
 
 const StyledSeparator = styled.div<StyledSeparatorProps>`
     box-sizing: border-box;
     flex: 0 0 auto;
-    background-color: ${LIGHT_MODE_COLORS["border"]};
-    @media (prefers-color-scheme: dark) {
-        background-color: ${DARK_MODE_COLORS["border"]};
-    }
+    background-color: ${CSS_COLORS["separator"]};
     ${p => p.$direction === "vertical" ? css`
         display: inline-block;
         vertical-align: middle;
-        width: 1px;
-        height: ${ELEMENT_HEIGHTS["std"]};
+        width: var(--hairline);
+        height: calc(${ELEMENT_HEIGHTS["std"]} * 0.8);
         ${p.$spacing && (typeof p.$spacing === "number" 
             ? css`margin: 0 ${SPACINGS[p.$spacing]};` 
             : css`margin: 0 ${SPACINGS[p.$spacing[1]]} 0 ${SPACINGS[p.$spacing[0]]};`
@@ -220,7 +202,7 @@ const StyledSeparator = styled.div<StyledSeparatorProps>`
     ` : css`
         display: block;
         width: 100%;
-        height: 1px;
+        height: var(--hairline);
         ${p.$spacing && (typeof p.$spacing === "number" 
             ? css`margin: ${SPACINGS[p.$spacing]} 0;`
             : css`margin: ${SPACINGS[p.$spacing[0]]} 0 ${SPACINGS[p.$spacing[1]]} 0;`

@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from "react"
-import { mix } from "polished"
 import { styled, css } from "styled-components"
 import { useWatch } from "@/utils/reactivity"
-import { DARK_MODE_COLORS, ELEMENT_HEIGHTS, FONT_SIZES, FunctionalColors, LIGHT_MODE_COLORS, RADIUS_SIZES, ThemeColors } from "@/styles"
+import { CSS_COLORS, ELEMENT_HEIGHTS, FONT_SIZES, FunctionalColors, RADIUS_SIZES, ThemeColors } from "@/styles"
 import { dates } from "@/utils/primitives"
 
 interface InputProps {
@@ -192,9 +191,13 @@ const StyledCSS = css<StyledCSSProps>`
     align-items: center;
     display: inline-flex;
     line-height: 1.2;
-    color: ${LIGHT_MODE_COLORS["text"]};
+    color: ${CSS_COLORS["text"]};
     font-size: ${p => FONT_SIZES[p.$size]};
     height: ${p => ELEMENT_HEIGHTS[p.$size]};
+    transition: border-color var(--duration-fast) var(--ease-std), box-shadow var(--duration-fast) var(--ease-std), background-color var(--duration-fast) var(--ease-std);
+    &::placeholder {
+        color: ${CSS_COLORS["secondary-text"]};
+    }
     ${p => p.$textAlign && css`text-align: ${p.$textAlign};`}
     ${p => p.$width && css` width: ${() => p.$width}; `}
     ${p => p.$theme === "underline" ? css`
@@ -202,44 +205,36 @@ const StyledCSS = css<StyledCSSProps>`
         border-top-left-radius: ${RADIUS_SIZES["std"]};
         border-width: 0 0 1px 0;
         border-style: solid;
-        border-color: ${LIGHT_MODE_COLORS[p.$borderColor ?? "border"]};
+        border-color: ${CSS_COLORS[p.$borderColor ?? "border"]};
         background-color: transparent;
         &:focus {
-            background-color: rgba(0, 0, 0, 0.03);
+            border-bottom-color: ${CSS_COLORS["primary"]};
+            background-color: ${CSS_COLORS["fill-hover"]};
         }
         &[disabled] {
-            color: ${mix(0.2, LIGHT_MODE_COLORS["text"], "#ffffff")};
-        }
-        @media (prefers-color-scheme: dark) {
-            color: ${DARK_MODE_COLORS["text"]};
-            border-bottom-color: ${DARK_MODE_COLORS[p.$borderColor ?? "border"]};
-            &:focus {
-                background-color: rgba(255, 255, 255, 0.04);
-            }
+            color: ${CSS_COLORS["secondary-text"]};
         }
     ` : css`
         border-radius: ${RADIUS_SIZES["std"]};
-        border: 1px solid ${LIGHT_MODE_COLORS[p.$borderColor ?? "border"]};
-        background-color: ${LIGHT_MODE_COLORS["block"]};
-        &[disabled] {
-            color: ${mix(0.2, LIGHT_MODE_COLORS["text"], "#ffffff")};
-            background-color: ${mix(0.96, LIGHT_MODE_COLORS["block"], "#000000")};
+        border: 1px solid ${CSS_COLORS[p.$borderColor ?? "border"]};
+        background-color: ${CSS_COLORS["block"]};
+        &:hover:not([disabled]):not(:focus) {
+            border-color: color-mix(in srgb, ${CSS_COLORS["text"]} 22%, transparent);
         }
-        @media (prefers-color-scheme: dark) {
-            color: ${DARK_MODE_COLORS["text"]};
-            background-color: ${DARK_MODE_COLORS["block"]};
-            border-color: ${DARK_MODE_COLORS[p.$borderColor ?? "border"]};
-            &[disabled] {
-                color: ${mix(0.2, DARK_MODE_COLORS["text"], "#ffffff")};
-                background-color: m${mix(0.96, DARK_MODE_COLORS["block"], "#000000")};
-            }
+        &:focus {
+            border-color: ${CSS_COLORS["primary"]};
+            box-shadow: var(--focus-ring);
+        }
+        &[disabled] {
+            color: ${CSS_COLORS["secondary-text"]};
+            background-color: ${CSS_COLORS["fill-hover"]};
         }
     `}
 `
 
 const StyledInput = styled.input<StyledCSSProps>`
     ${StyledCSS};
-    padding: 0 calc(0.85em - 1px);
+    padding: 0 calc(0.8em - 1px);
     &::-webkit-outer-spin-button, 
     &::-webkit-inner-spin-button {
         -webkit-appearance: none;

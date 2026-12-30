@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo, useState } from "react"
 import { css, styled } from "styled-components"
 import { FormattedText, Icon } from "@/components/universal"
-import { DARK_MODE_COLORS, LIGHT_MODE_COLORS, SPACINGS } from "@/styles"
+import { CSS_COLORS, SPACINGS } from "@/styles"
 import { DateInput, Input } from "./Input"
 import { DraggableEditList } from "./Data"
 import { dates } from "@/utils/primitives"
@@ -159,10 +159,7 @@ const DynamicInputListDiv = styled.div<{ $mode: "stretch" | "start", $count: num
 
 const StarlightSpan = styled.span<{ $editable: boolean, $value: number | undefined }>`
     padding: 0 ${SPACINGS[1]};
-    ${p => p.$value && p.$value <= 5 && css` color: ${LIGHT_MODE_COLORS[STARLIGHT_COLOR_PICKS[p.$value]]}; ` };
-    @media (prefers-color-scheme: dark) {
-        ${p => p.$value && p.$value <= 5 && css` color: ${DARK_MODE_COLORS[STARLIGHT_COLOR_PICKS[p.$value]]}; ` }
-    }
+    ${p => p.$value && p.$value <= 5 && css` color: ${CSS_COLORS[STARLIGHT_COLOR_PICKS[p.$value]]}; ` };
     > svg {
         ${p => p.$editable && css` cursor: pointer; ` }
     }
@@ -195,9 +192,6 @@ const KeywordInputDiv = styled(DraggableEditList)<{ $display?: "inline" | "inlin
 const KeywordSpan = styled.span`
     > span {
         user-select: none;
-        color: ${LIGHT_MODE_COLORS["secondary"]};
-        @media (prefers-color-scheme: dark) { 
-            color: ${DARK_MODE_COLORS["secondary"]};
-        }
+        color: ${CSS_COLORS["secondary"]};
     }
 `

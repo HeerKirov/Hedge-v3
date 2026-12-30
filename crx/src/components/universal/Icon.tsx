@@ -62,6 +62,7 @@ export function Icon(props: IconProps) {
 }
 
 const StyledIcon = styled(FontAwesomeIcon)<{ $mr?: number, $ml?: number }>`
+    width: 1.25em;
     ${p => p.$mr && css`margin-right: ${SPACINGS[p.$mr]};`}
     ${p => p.$ml && css`margin-left: ${SPACINGS[p.$ml]};`}
 `
@@ -73,7 +74,7 @@ import {
     faDownload, faEdit, faFile, faFileExport, faFileImport, faFileInvoice, faFolder, faFolderOpen, faPlus, faCalendarAlt,
     faRecordVinyl, faSave, faSearch, faServer, faStar, faToolbox, faTrash, faUpload, faWarning, faToggleOn, faUpRightFromSquare,
     faGrinSquint, faScrewdriverWrench, faTags, faIdCard, faImage, faBullseye, faPager, faClock, faBusinessTime, faCircleNotch,
-    faPlay, faPause, faStop, faGear, faSync, faSquareArrowUpRight, faEllipsisVertical, faLink, faBookOpenReader,
+    faPlay, faPause, faStop, faGear, faSync, faSquareArrowUpRight, faEllipsisVertical, faLink, faBookOpenReader, faMagnifyingGlass,
     faTag, faHashtag, faUserTag, faQuestion, faCopyright, faBookmark, faUserNinja, faTree, faPaintBrush, faSwatchbook, faStamp
 } from "@fortawesome/free-solid-svg-icons"
 import {
@@ -87,7 +88,7 @@ library.add(
     faDownload, faEdit, faFile, faFileExport, faFileImport, faFileInvoice, faFolder, faFolderOpen, faPlus, faCalendarAlt,
     faRecordVinyl, faSave, faSearch, faServer, faStar, faToolbox, faTrash, faUpload, faWarning, faToggleOn, faUpRightFromSquare,
     faGrinSquint, faScrewdriverWrench, faTags, faIdCard, faImage, faBullseye, faPager, faClock, faBusinessTime, faCircleNotch,
-    faPlay, faPause, faStop, faGear, faSync, faSquareArrowUpRight, faEllipsisVertical, faLink, faBookOpenReader,
+    faPlay, faPause, faStop, faGear, faSync, faSquareArrowUpRight, faEllipsisVertical, faLink, faBookOpenReader, faMagnifyingGlass,
     faTag, faTag, faHashtag, faUserTag, faQuestion, faCopyright, faBookmark, faUserNinja, faTree, faPaintBrush, faSwatchbook, faStamp
 )
 library.add(faStarRegular, faSaveRegular, faFileRegular, faFolderOpenRegular, faTrashAltRegular)

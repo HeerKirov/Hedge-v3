@@ -1,12 +1,12 @@
 import React, { ReactNode } from "react"
 import { css, styled } from "styled-components"
 import { IconProp } from "@fortawesome/fontawesome-svg-core"
-import { DARK_MODE_COLORS, ELEMENT_HEIGHTS, FONT_SIZES, LIGHT_MODE_COLORS, MarginCSS, RADIUS_SIZES, SPACINGS, ThemeColors } from "@/styles"
+import { CSS_COLORS, ELEMENT_HEIGHTS, FONT_SIZES, MarginCSS, RADIUS_SIZES, SPACINGS, ThemeColors } from "@/styles"
 import { Icon } from "./Icon"
 import { Separator } from "./Styled"
 
 interface ButtonProps extends React.HTMLAttributes<HTMLButtonElement> {
-    mode?: "transparent" | "filled" | "border"
+    mode?: "transparent" | "filled" | "border" | "light"
     type?: ThemeColors
     size?: "tiny" | "std" | "small" | "large"
     align?: "left" | "center" | "right"
@@ -59,7 +59,7 @@ export function Anchor(props: AnchorProps) {
 }
 
 const StyledButton = styled.button<{
-    $mode?: "transparent" | "filled" | "border"
+    $mode?: "transparent" | "filled" | "border" | "light"
     $type?: ThemeColors
     $size?: "tiny" | "std" | "small" | "large"
     $align?: "left" | "center" | "right"
@@ -69,11 +69,13 @@ const StyledButton = styled.button<{
 }>`
     box-sizing: border-box;
     vertical-align: middle;
-    padding: 0 ${p => p.$square ? "0" : "0.8em"};
-    border-radius: ${p => RADIUS_SIZES[p.$round ? "round" : "std"]};
+    padding: 0 ${p => p.$square ? "0" : "0.9em"};
+    gap: ${SPACINGS[1]};
+    border-radius: ${p => p.$round ? RADIUS_SIZES["round"] : p.$size === "tiny" ? RADIUS_SIZES["small"] : RADIUS_SIZES["std"]};
     font-size: ${p => FONT_SIZES[p.$size ?? "std"]};
     height: ${p => ELEMENT_HEIGHTS[p.$size ?? "std"]};
     line-height: ${p => ELEMENT_HEIGHTS[p.$size ?? "std"]};
+    transition: background-color var(--duration-fast) var(--ease-std), color var(--duration-fast) var(--ease-std), box-shadow var(--duration-fast) var(--ease-std), filter var(--duration-fast) var(--ease-std);
     ${p => p.$square ? css`
         width: ${ELEMENT_HEIGHTS[p.$size ?? "std"]};
         flex-shrink: 0;
@@ -81,69 +83,71 @@ const StyledButton = styled.button<{
     ` : p.$width ? css`
         width: ${p.$width};
     ` : null}
-    ${p => p.$align ? css`
+    ${p => p.$align === "left" ? css`
+        justify-content: flex-start;
+        text-align: left;
+    ` : p.$align === "right" ? css`
+        justify-content: flex-end;
+        text-align: right;
+    ` : p.$align ? css`
         text-align: ${p.$align};
     ` : null}
     ${p => p.$mode === "filled" ? css`
-        color: ${LIGHT_MODE_COLORS["text-inverted"]};
-        background-color: ${p.$type ? LIGHT_MODE_COLORS[p.$type] : "default"};
+        color: ${CSS_COLORS["text-inverted"]};
+        background-color: ${p.$type ? CSS_COLORS[p.$type] : CSS_COLORS["primary"]};
         &:hover:not([disabled]) {
-            opacity: 0.88;
+            filter: brightness(1.06);
         }
         &:active:not([disabled]) {
-            opacity: 0.8;
+            filter: brightness(0.96);
         }
         &[disabled] {
-            opacity: 0.75;
+            opacity: 0.45;
+            filter: none;
         }
-        @media (prefers-color-scheme: dark) {
-            color: ${DARK_MODE_COLORS["text-inverted"]};
-            background-color: ${p.$type ? DARK_MODE_COLORS[p.$type] : "default"};
+        ${p.$type === "warning" ? css`
+            @media (prefers-color-scheme: dark) {
+                color: #1d1d1f;
+            }
+        ` : null}
+    ` : p.$mode === "light" ? css`
+        color: ${p.$type ? CSS_COLORS[p.$type] : CSS_COLORS["primary"]};
+        background-color: color-mix(in srgb, ${p.$type ? CSS_COLORS[p.$type] : CSS_COLORS["primary"]} 14%, transparent);
+        &:hover:not([disabled]) {
+            background-color: color-mix(in srgb, ${p.$type ? CSS_COLORS[p.$type] : CSS_COLORS["primary"]} 20%, transparent);
+        }
+        &:active:not([disabled]) {
+            background-color: color-mix(in srgb, ${p.$type ? CSS_COLORS[p.$type] : CSS_COLORS["primary"]} 28%, transparent);
+        }
+        &[disabled] {
+            color: ${CSS_COLORS["secondary-text"]};
         }
     ` : p.$mode === "border" ? css`
+        background-color: ${CSS_COLORS["block"]};
+        border: solid 1px ${p.$type ? CSS_COLORS[p.$type] : CSS_COLORS["border"]};
+        color: ${p.$type ? CSS_COLORS[p.$type] : CSS_COLORS["text"]};
         &:hover:not([disabled]) {
-            background-color: rgba(45, 50, 55, 0.09);
+            background-color: ${CSS_COLORS["fill-hover"]};
         }
         &:active:not([disabled]) {
-            background-color: rgba(45, 50, 55, 0.13);
+            background-color: ${CSS_COLORS["fill-active"]};
         }
-        background-color: rgba(255, 255, 255, 0);
-        border: solid 1px ${p.$type ? LIGHT_MODE_COLORS[p.$type] : LIGHT_MODE_COLORS["border"]};
-        @media (prefers-color-scheme: dark) {
-            border-color: ${p.$type ? DARK_MODE_COLORS[p.$type] : DARK_MODE_COLORS["border"]};
-            &:hover:not([disabled]) {
-                background-color: rgba(255, 255, 255, 20%);
-            }
-            &:active:not([disabled]) {
-                background-color: rgba(255, 255, 255, 30%);
-            }
+        &[disabled] {
+            color: ${CSS_COLORS["secondary-text"]};
         }
     ` : css`
-        background-color: rgba(255, 255, 255, 0);
+        background-color: transparent;
         &:hover:not([disabled]) {
-            background-color: rgba(45, 50, 55, 0.09);
+            background-color: ${p.$type ? `color-mix(in srgb, ${CSS_COLORS[p.$type]} 16%, transparent)` : CSS_COLORS["fill-hover"]};
         }
         &:active:not([disabled]) {
-            background-color: rgba(45, 50, 55, 0.13);
+            background-color: ${p.$type ? `color-mix(in srgb, ${CSS_COLORS[p.$type]} 24%, transparent)` : CSS_COLORS["fill-active"]};
         }
         ${p.disabled ? css`
-            color: ${LIGHT_MODE_COLORS["secondary-text"]};
+            color: ${CSS_COLORS["secondary-text"]};
         ` : p.$type ? css`
-            color: ${LIGHT_MODE_COLORS[p.$type]};
+            color: ${CSS_COLORS[p.$type]};
         ` : null};
-        @media (prefers-color-scheme: dark) {
-            ${p.disabled ? css`
-                color: ${DARK_MODE_COLORS["secondary-text"]};
-            ` : p.$type ? css`
-                color: ${DARK_MODE_COLORS[p.$type]};
-            ` : null}
-            &:hover:not([disabled]) {
-                background-color: rgba(255, 255, 255, 20%);
-            }
-            &:active:not([disabled]) {
-                background-color: rgba(255, 255, 255, 30%);
-            }
-        }
     `}
 `
 
@@ -172,8 +176,5 @@ const StyledSeparatorButton = styled(Button)<{ $spacing: number, $margin?: numbe
 export const StyledAnchor = styled.a<{ $disabled?: boolean }>`
     user-select: none;
     cursor: ${p => p.$disabled ? "default" : "pointer"};
-    color: ${p => LIGHT_MODE_COLORS[p.$disabled ? "secondary" : "primary"]};
-    @media (prefers-color-scheme: dark) {
-        color: ${p => DARK_MODE_COLORS[p.$disabled ? "secondary" : "primary"]};
-    }
+    color: ${p => CSS_COLORS[p.$disabled ? "secondary" : "primary"]};
 `

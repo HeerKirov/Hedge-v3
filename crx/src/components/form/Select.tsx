@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react"
 import { styled } from "styled-components"
-import { DARK_MODE_COLORS, ELEMENT_HEIGHTS, FONT_SIZES, LIGHT_MODE_COLORS, RADIUS_SIZES } from "@/styles"
+import { CSS_COLORS, ELEMENT_HEIGHTS, FONT_SIZES, RADIUS_SIZES } from "@/styles"
 
 interface SelectProps<T> {
     value?: T
@@ -42,10 +42,22 @@ const StyledSelect = styled.select<{ $size: "small" | "std" | "large" }>`
     line-height: 1.2;
     font-size: ${p => FONT_SIZES[p.$size]};
     height: ${p => ELEMENT_HEIGHTS[p.$size]};
-    padding: 0 0.75em 0 0.75em;
-    border: 1px solid ${LIGHT_MODE_COLORS["border"]};
+    padding: 0 0.75em;
+    border: 1px solid ${CSS_COLORS["border"]};
     border-radius: ${RADIUS_SIZES["std"]};
-    @media (prefers-color-scheme: dark) {
-        border-color: ${DARK_MODE_COLORS["border"]};
+    color: ${CSS_COLORS["text"]};
+    background-color: ${CSS_COLORS["block"]};
+    font-family: inherit;
+    transition: border-color var(--duration-fast) var(--ease-std), box-shadow var(--duration-fast) var(--ease-std);
+    &:hover:not([disabled]) {
+        border-color: color-mix(in srgb, ${CSS_COLORS["text"]} 22%, transparent);
+    }
+    &:focus {
+        border-color: ${CSS_COLORS["primary"]};
+        box-shadow: var(--focus-ring);
+    }
+    &[disabled] {
+        color: ${CSS_COLORS["secondary-text"]};
+        background-color: ${CSS_COLORS["fill-hover"]};
     }
 `

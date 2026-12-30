@@ -11,7 +11,7 @@ import { AnalysedBookmark, BookmarkParent, BookmarkState, BookmarkTreeNode, Book
 import { BookmarkFolderSelector } from "./BookmarkFolderSelector"
 import { useOutsideClick } from "@/utils/sensors"
 import { dates } from "@/utils/primitives"
-import { DARK_MODE_COLORS, ELEMENT_HEIGHTS, FONT_SIZES, LIGHT_MODE_COLORS, RADIUS_SIZES, SPACINGS } from "@/styles"
+import { CSS_COLORS, ELEMENT_HEIGHTS, FONT_SIZES, RADIUS_SIZES, SPACINGS } from "@/styles"
 import { PixivIcon, SankakuIcon, DanbooruIcon, EHentaiIcon, FanboxIcon, FantiaIcon, GelbooruIcon, KemonoIcon } from "@/styles/assets"
 
 export const BookmarkPanel = memo(function BookmarkPanel(props: {tabState: TabState, setting: Setting["extension"]["bookmarkManager"]}) {
@@ -273,11 +273,8 @@ const RootDiv = styled.div`
     display: flex;
     flex-direction: column;
     gap: ${SPACINGS[1]};
-    border: solid 1px ${LIGHT_MODE_COLORS["border"]};
-    border-radius: ${RADIUS_SIZES["std"]};
-    @media (prefers-color-scheme: dark) {
-        border-color: ${DARK_MODE_COLORS["border"]};
-    }
+    background-color: ${CSS_COLORS["grouped"]};
+    border-radius: ${RADIUS_SIZES["very-large"]};
 `
 
 const EmptyRowDiv = styled.div`
@@ -340,12 +337,8 @@ const AutoUpdateFormDiv = styled.div<{ $notFirstPage: boolean }>`
         width: calc(100% - ${ELEMENT_HEIGHTS["small"]} - ${SPACINGS[1]});
         padding: ${SPACINGS[1]} ${SPACINGS[2]};
         border-radius: ${RADIUS_SIZES["std"]};
-        background-color: ${p => p.$notFirstPage ? LIGHT_MODE_COLORS["warning"] : LIGHT_MODE_COLORS["primary"]};
-        color: ${LIGHT_MODE_COLORS["text-inverted"]};
-        @media (prefers-color-scheme: dark) {
-            background-color: ${p => p.$notFirstPage ? DARK_MODE_COLORS["warning"] : DARK_MODE_COLORS["primary"]};
-            color: ${DARK_MODE_COLORS["text-inverted"]};
-        }
+        background-color: ${p => p.$notFirstPage ? CSS_COLORS["warning"] : CSS_COLORS["primary"]};
+        color: ${CSS_COLORS["text-inverted"]};
         > span {
             font-family: monospace;
         }

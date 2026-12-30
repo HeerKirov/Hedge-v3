@@ -7,7 +7,7 @@ import { openBookmarkManagerPage } from "@/functions/bookmark-page"
 import { defaultSetting, Setting } from "@/functions/setting"
 import { sessions } from "@/functions/storage"
 import { useAsyncLoading, useEditor, usePartialSet } from "@/utils/reactivity"
-import { SPACINGS } from "@/styles"
+import { CSS_COLORS, SPACINGS } from "@/styles"
 import { DanbooruIcon, EHentaiIcon, FanboxIcon, FantiaIcon, GelbooruIcon, KemonoIcon, PixivIcon, SankakuIcon } from "@/styles/assets"
 
 interface OptionsExtensionPanelProps {
@@ -128,10 +128,15 @@ const CLEAR_BUTTON_ACTION_ITEMS: {label: string, value: Setting["extension"]["do
 
 const TwoColDiv = styled.div`
     display: flex;
-    width: 600px;
+    width: 100%;
     gap: ${SPACINGS[4]};
+    margin-top: ${SPACINGS[2]};
     > div {
         width: 50%;
+        min-width: 0;
+        padding: ${SPACINGS[3]};
+        background-color: ${CSS_COLORS["grouped"]};
+        border-radius: 12px;
     }
 `
 

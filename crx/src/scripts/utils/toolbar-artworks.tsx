@@ -10,7 +10,7 @@ import { similarFinder, ThumbnailInfo } from "@/scripts/utils/find-similar"
 import { Result } from "@/utils/primitives"
 import { useOutsideClick } from "@/utils/sensors"
 import { fontAwesomeCSS } from "@/styles/fontawesome"
-import { DARK_MODE_COLORS, ELEMENT_HEIGHTS, FONT_SIZES, GlobalStyle, LIGHT_MODE_COLORS, RADIUS_SIZES, SPACINGS } from "@/styles"
+import { CSS_COLORS, ELEMENT_HEIGHTS, FONT_SIZES, GlobalStyle, RADIUS_SIZES, SPACINGS } from "@/styles"
 import { EHENTAI_CONSTANTS } from "@/functions/sites.ts";
 
 type LocalSite = "pixiv" | "ehentai" | "ehentai-gallery" | "sankaku"
@@ -236,14 +236,10 @@ const ToolBarDiv = styled.div<{ $style?: LocalSite, $active: boolean }>`
         z-index: 101;
         transform: translateX(calc(50% - ${ELEMENT_HEIGHTS["tiny"]} / 2));
     `}
-    box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.1);
-    border-radius: ${RADIUS_SIZES["large"]};
-    border: solid 1px ${LIGHT_MODE_COLORS["border"]};
-    background-color: ${LIGHT_MODE_COLORS["background"]};
-    @media (prefers-color-scheme: dark) {
-        border-color: ${DARK_MODE_COLORS["border"]};
-        background-color: ${DARK_MODE_COLORS["background"]};
-    }
+    box-shadow: var(--shadow-soft);
+    border-radius: ${RADIUS_SIZES["std"]};
+    background-color: ${CSS_COLORS["block"]};
+    color: ${CSS_COLORS["text"]};
 `
 
 const ToolBarPanelDiv = styled.div`
@@ -281,25 +277,15 @@ const CollectStatusNoticeDiv = styled.div<{ $collectStatus: SourceEditStatus | n
     }
     
     ${p => p.$collectStatus === "EDITED" && p.$imageStatus ? css`
-        background-color: ${LIGHT_MODE_COLORS["primary"]};
-        color: ${LIGHT_MODE_COLORS["text-inverted"]};
-        @media (prefers-color-scheme: dark) {
-            background-color: ${DARK_MODE_COLORS["primary"]};
-            color: ${DARK_MODE_COLORS["text-inverted"]};
-        }
+        background-color: color-mix(in srgb, ${CSS_COLORS["primary"]} 14%, transparent);
+        color: ${CSS_COLORS["primary"]};
     ` : p.$imageStatus ? css`
-        background-color: ${LIGHT_MODE_COLORS["success"]};
-        color: ${LIGHT_MODE_COLORS["text-inverted"]};
-        @media (prefers-color-scheme: dark) {
-            background-color: ${DARK_MODE_COLORS["success"]};
-            color: ${DARK_MODE_COLORS["text-inverted"]};
-        }
+        background-color: color-mix(in srgb, ${CSS_COLORS["success"]} 14%, transparent);
+        color: ${CSS_COLORS["success"]};
     ` : p.$collectStatus === "EDITED" ? css`
-        background-color: ${LIGHT_MODE_COLORS["info"]};
-        color: ${LIGHT_MODE_COLORS["text-inverted"]};
-        @media (prefers-color-scheme: dark) {
-            background-color: ${DARK_MODE_COLORS["info"]};
-            color: ${DARK_MODE_COLORS["text-inverted"]};
-        }
-    ` : undefined}
+        background-color: color-mix(in srgb, ${CSS_COLORS["info"]} 14%, transparent);
+        color: ${CSS_COLORS["info"]};
+    ` : css`
+        background-color: ${CSS_COLORS["fill-hover"]};
+    `}
 `

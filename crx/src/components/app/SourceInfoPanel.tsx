@@ -11,7 +11,7 @@ import { SourceDataCollectStatus, SourceEditStatus, SourceTag } from "@/function
 import { AUTHOR_TYPE_ICONS, META_TYPE_ICONS, TOPIC_TYPE_ICONS } from "@/constants/entity"
 import { dates } from "@/utils/primitives"
 import { nativeApp } from "@/utils/document"
-import { DARK_MODE_COLORS, FONT_SIZES, LIGHT_MODE_COLORS, RADIUS_SIZES, SPACINGS, ThemeColors } from "@/styles"
+import { CSS_COLORS, FONT_SIZES, RADIUS_SIZES, SPACINGS, ThemeColors } from "@/styles"
 
 export const SourceInfoPanel = memo(function SourceInfoPanel(props: {tabState: TabState, scene?: "popup" | "sidePanel"}) {
     const { supportType } = useSupportedSite(props.tabState.url)
@@ -123,13 +123,10 @@ const COLLECT_STATUS_DESCRIBE: {[status in SourceEditStatus]: string} = {
 const RootDiv = styled.div`
     display: flex;
     justify-content: space-between;
-    padding: ${SPACINGS[2]};
+    padding: ${SPACINGS[3]};
     box-sizing: border-box;
-    border: solid 1px ${LIGHT_MODE_COLORS["border"]};
-    border-radius: ${RADIUS_SIZES["std"]};
-    @media (prefers-color-scheme: dark) {
-        border-color: ${DARK_MODE_COLORS["border"]};
-    }
+    background-color: ${CSS_COLORS["grouped"]};
+    border-radius: ${RADIUS_SIZES["very-large"]};
     > div:first-child {
         flex: 1;
         min-width: 0;
@@ -179,19 +176,11 @@ const CollectStatusNoticeDiv = styled.div<{ $collectStatus: SourceEditStatus | n
         padding: ${SPACINGS[1]} ${SPACINGS[2]};
         border-radius: ${RADIUS_SIZES["large"]};
         ${p => (p.$collectStatus === "EDITED" && p.$imageStatus) ? css`
-            background-color: ${LIGHT_MODE_COLORS["primary"]};
-            color: ${LIGHT_MODE_COLORS["text-inverted"]};
-            @media (prefers-color-scheme: dark) {
-                background-color: ${DARK_MODE_COLORS["primary"]};
-                color: ${DARK_MODE_COLORS["text-inverted"]};
-            }
+            background-color: color-mix(in srgb, ${CSS_COLORS["primary"]} 14%, transparent);
+            color: ${CSS_COLORS["primary"]};
         ` : p.$imageStatus ? css`
-            background-color: ${LIGHT_MODE_COLORS["success"]};
-            color: ${LIGHT_MODE_COLORS["text-inverted"]};
-            @media (prefers-color-scheme: dark) {
-                background-color: ${DARK_MODE_COLORS["success"]};
-                color: ${DARK_MODE_COLORS["text-inverted"]};
-            }
+            background-color: color-mix(in srgb, ${CSS_COLORS["success"]} 14%, transparent);
+            color: ${CSS_COLORS["success"]};
         ` : undefined}
     }
     .data-status-notice > div {
@@ -199,29 +188,15 @@ const CollectStatusNoticeDiv = styled.div<{ $collectStatus: SourceEditStatus | n
         padding: ${SPACINGS[1]} ${SPACINGS[2]};
         border-radius: ${RADIUS_SIZES["large"]};
         ${p => p.$imageStatus && p.$collectStatus === "EDITED" ? css`
-            background-color: ${LIGHT_MODE_COLORS["primary"]};
-            color: ${LIGHT_MODE_COLORS["text-inverted"]};
-            @media (prefers-color-scheme: dark) {
-                background-color: ${DARK_MODE_COLORS["primary"]};
-                color: ${DARK_MODE_COLORS["text-inverted"]};
-            }
+            background-color: color-mix(in srgb, ${CSS_COLORS["primary"]} 14%, transparent);
+            color: ${CSS_COLORS["primary"]};
         ` : p.$collectStatus === "EDITED" ? css`
-            background-color: ${LIGHT_MODE_COLORS["info"]};
-            color: ${LIGHT_MODE_COLORS["text-inverted"]};
-            @media (prefers-color-scheme: dark) {
-                background-color: ${DARK_MODE_COLORS["info"]};
-                color: ${DARK_MODE_COLORS["text-inverted"]};
-            }
+            background-color: color-mix(in srgb, ${CSS_COLORS["info"]} 14%, transparent);
+            color: ${CSS_COLORS["info"]};
         ` : p.$collectStatus === "ERROR" ? css`
-            color: ${LIGHT_MODE_COLORS["danger"]};
-            @media (prefers-color-scheme: dark) {
-                color: ${DARK_MODE_COLORS["danger"]};
-            }
+            color: ${CSS_COLORS["danger"]};
         ` : p.$collectStatus === "IGNORED" ? css`
-            color: ${LIGHT_MODE_COLORS["secondary"]};
-            @media (prefers-color-scheme: dark) {
-                color: ${DARK_MODE_COLORS["secondary"]};
-            }
+            color: ${CSS_COLORS["secondary"]};
         ` : undefined}
     }
 `

@@ -7,7 +7,7 @@ import { notify } from "@/services/notification"
 import { useServerHealth } from "@/hooks/server"
 import { useEditor } from "@/utils/reactivity"
 import { documents } from "@/utils/document"
-import { DARK_MODE_COLORS, LIGHT_MODE_COLORS, FONT_SIZES, SPACINGS } from "@/styles"
+import { CSS_COLORS, FONT_SIZES, RADIUS_SIZES, SPACINGS } from "@/styles"
 
 interface OptionsGeneralPanelProps {
     general: Setting["general"] | null | undefined
@@ -90,7 +90,7 @@ function SyncPanel(props: {sync: Setting["sync"] | null | undefined, onUpdateSyn
         <LayouttedDiv mt={2}>
             <CheckBox checked={props.sync.enabled} disabled={working} onUpdateChecked={v => props.onUpdateSync?.({...props.sync!, enabled: v})}>通过服务端同步扩展选项存储</CheckBox>
         </LayouttedDiv>
-        <LayouttedDiv mt={2} border radius="std" display="inline-block" padding={[1, 2]} >
+        <LayouttedDiv mt={2} backgroundColor="grouped" radius="very-large" display="inline-block" padding={[2, 3]} >
             <FormattedText color="secondary">同步状态：</FormattedText>
             {pending ? "正在同步" : PHASE_TEXT[phase]}
             {!pending && (phase === "error" || phase === "conflict") && (report?.message || props.sync.lastError) ? `（${report?.message || props.sync.lastError}）` : ""}
@@ -150,23 +150,24 @@ function ServerPanel(props: Pick<OptionsGeneralPanelProps, "general" | "onUpdate
     return <>
         <Header>核心服务</Header>
         <p>扩展可连接到Hedge App的服务端，以提供来源数据收集、相似项查找等一系列功能。</p>
-        <LayouttedDiv border radius="std" display="inline-block" padding={[1, 2]} mt={1}>
-            <FormattedText color="secondary">SERVER STATUS: </FormattedText>
-            <StyledHealth $status={health}>{health}</StyledHealth>
-            <LayouttedDiv color="secondary" size="small" mt={1}>{STATUS_TO_DESCRIPTION[health]}</LayouttedDiv>
-            <LayouttedDiv float="right">
-                <Button size="small" onClick={() => refreshHealth()}>刷新</Button>
-            </LayouttedDiv>
-        </LayouttedDiv>
+        <StatusCard>
+            <div>
+                <FormattedText color="secondary">服务端状态 </FormattedText>
+                <StyledHealth $status={health}>{health}</StyledHealth>
+                <LayouttedDiv color="secondary" size="small" mt={1}>{STATUS_TO_DESCRIPTION[health]}</LayouttedDiv>
+            </div>
+            <Button size="small" onClick={() => refreshHealth()}>刷新</Button>
+        </StatusCard>
         <StyledTable>
             <tbody>
             <tr>
                 <th>连接Host</th>
                 <th>连接Token</th>
+                <th></th>
             </tr>
             <tr>
-                <td><Input placeholder="连接Host" value={editor.host} onUpdateValue={v => setProperty("host", v)}/></td>
-                <td><Input type="password" placeholder="连接Token" value={editor.token} onUpdateValue={v => setProperty("token", v)}/></td>
+                <td><Input width="100%" placeholder="连接Host" value={editor.host} onUpdateValue={v => setProperty("host", v)}/></td>
+                <td><Input width="100%" type="password" placeholder="连接Token" value={editor.token} onUpdateValue={v => setProperty("token", v)}/></td>
                 <td>{changed && <Button mode="filled" type="primary" onClick={save}><Icon icon="save" mr={2}/>保存</Button>}</td>
             </tr>
             </tbody>
@@ -228,17 +229,49 @@ function ConfigPanel() {
     </>
 }
 
+const StatusCard = styled.div`
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: ${SPACINGS[3]};
+    margin-top: ${SPACINGS[1]};
+    padding: ${SPACINGS[3]} ${SPACINGS[4]};
+    background-color: ${CSS_COLORS["grouped"]};
+    border-radius: ${RADIUS_SIZES["very-large"]};
+`
+
 const StyledHealth = styled.span<{ $status: "NOT_INITIALIZED" | "INITIALIZING" | "LOADING" | "READY" | "DISCONNECTED" | "UNKNOWN" }>`
     font-size: ${FONT_SIZES["large"]};
     margin-right: ${SPACINGS[4]};
-    color: ${p => LIGHT_MODE_COLORS[STATUS_TO_COLOR[p.$status]]};
-    @media (prefers-color-scheme: dark) {
-        color: ${p => DARK_MODE_COLORS[STATUS_TO_COLOR[p.$status]]};
-    }
+    color: ${p => CSS_COLORS[STATUS_TO_COLOR[p.$status]]};
 `
 
 const StyledTable = styled.table`
     text-align: left;
+    margin-top: ${SPACINGS[3]};
+    width: 100%;
+    background-color: ${CSS_COLORS["grouped"]};
+    border-radius: ${RADIUS_SIZES["very-large"]};
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+    th, td {
+        padding: ${SPACINGS[3]} ${SPACINGS[4]};
+        vertical-align: middle;
+    }
+    td:nth-child(1), td:nth-child(2),
+    th:nth-child(1), th:nth-child(2) {
+        width: 42%;
+    }
+    th {
+        font-size: ${FONT_SIZES["small"]};
+        font-weight: 600;
+        color: ${CSS_COLORS["secondary-text"]};
+        letter-spacing: 0.04em;
+    }
+    tr + tr td {
+        box-shadow: inset 0 var(--hairline) 0 ${CSS_COLORS["separator"]};
+    }
 `
 
 const STATUS_TO_COLOR = {

@@ -9,7 +9,7 @@ import { BookmarkManagerNode, canModifyNode, collectDescendantIds, flattenNodes,
 import { useBookmarkPopupState } from "@/hooks/data"
 import { BookmarkFolderSelector } from "@/components/app/BookmarkFolderSelector"
 import { dates } from "@/utils/primitives"
-import { DARK_MODE_COLORS, FONT_SIZES, LIGHT_MODE_COLORS, RADIUS_SIZES, SPACINGS } from "@/styles"
+import { CSS_COLORS, FONT_SIZES, RADIUS_SIZES, SPACINGS } from "@/styles"
 import { PixivIcon, SankakuIcon, DanbooruIcon, EHentaiIcon, FanboxIcon, FantiaIcon, GelbooruIcon, KemonoIcon } from "@/styles/assets"
 
 type Selection = {kind: "folder" | "bookmark", id: string}
@@ -641,25 +641,18 @@ const RootDiv = styled.div`
     inset: 0;
     display: flex;
     flex-direction: column;
-    background-color: ${LIGHT_MODE_COLORS["background"]};
-    color: ${LIGHT_MODE_COLORS["text"]};
-    @media (prefers-color-scheme: dark) {
-        background-color: ${DARK_MODE_COLORS["background"]};
-        color: ${DARK_MODE_COLORS["text"]};
-    }
+    background-color: ${CSS_COLORS["background"]};
+    color: ${CSS_COLORS["text"]};
 `
 
 const ToolbarDiv = styled.div`
     display: flex;
     align-items: center;
     gap: ${SPACINGS[2]};
-    padding: ${SPACINGS[2]} ${SPACINGS[3]};
-    border-bottom: solid 1px ${LIGHT_MODE_COLORS["border"]};
-    background-color: ${LIGHT_MODE_COLORS["block"]};
-    @media (prefers-color-scheme: dark) {
-        border-bottom-color: ${DARK_MODE_COLORS["border"]};
-        background-color: ${DARK_MODE_COLORS["block"]};
-    }
+    height: 44px;
+    padding: 0 ${SPACINGS[3]};
+    box-shadow: inset 0 calc(-1 * var(--hairline)) 0 ${CSS_COLORS["separator"]};
+    background-color: ${CSS_COLORS["background"]};
 `
 
 const SearchBoxDiv = styled.div`
@@ -669,17 +662,15 @@ const SearchBoxDiv = styled.div`
     flex: 1;
     min-width: 0;
     padding: 0 ${SPACINGS[2]};
-    border: solid 1px ${LIGHT_MODE_COLORS["border"]};
+    border: solid 1px ${CSS_COLORS["border"]};
     border-radius: ${RADIUS_SIZES["std"]};
-    background-color: ${LIGHT_MODE_COLORS["background"]};
-    @media (prefers-color-scheme: dark) {
-        border-color: ${DARK_MODE_COLORS["border"]};
-        background-color: ${DARK_MODE_COLORS["background"]};
-    }
+    background-color: ${CSS_COLORS["block"]};
+    color: ${CSS_COLORS["secondary-text"]};
     input {
         border: none;
         background: transparent;
         box-shadow: none;
+        color: ${CSS_COLORS["text"]};
     }
 `
 
@@ -694,56 +685,47 @@ const PaneCSS = css`
     min-width: 0;
     min-height: 0;
     overflow: auto;
-    background-color: ${LIGHT_MODE_COLORS["block"]};
-    @media (prefers-color-scheme: dark) {
-        background-color: ${DARK_MODE_COLORS["block"]};
-    }
+    background-color: ${CSS_COLORS["sidebar"]};
 `
 
 const LeftDiv = styled.div`
     ${PaneCSS};
-    border-right: solid 1px ${LIGHT_MODE_COLORS["border"]};
-    @media (prefers-color-scheme: dark) {
-        border-right-color: ${DARK_MODE_COLORS["border"]};
-    }
+    box-shadow: inset calc(-1 * var(--hairline)) 0 0 ${CSS_COLORS["separator"]};
 `
 
 const MiddleDiv = styled.div`
     ${PaneCSS};
     display: flex;
     flex-direction: column;
-    background-color: ${LIGHT_MODE_COLORS["background"]};
-    @media (prefers-color-scheme: dark) {
-        background-color: ${DARK_MODE_COLORS["background"]};
-    }
+    background-color: ${CSS_COLORS["background"]};
 `
 
 const RightDiv = styled.div`
     ${PaneCSS};
     position: relative;
-    border-left: solid 1px ${LIGHT_MODE_COLORS["border"]};
-    @media (prefers-color-scheme: dark) {
-        border-left-color: ${DARK_MODE_COLORS["border"]};
-    }
+    box-shadow: inset var(--hairline) 0 0 ${CSS_COLORS["separator"]};
+    --color-grouped: var(--color-block);
 `
 
 const FolderTreeDiv = styled.div`
-    padding: ${SPACINGS[2]} 0;
+    padding: ${SPACINGS[2]};
 `
 
 const FolderTreeNodeDiv = styled.div<{ $layer: number, $selected: boolean }>`
     display: flex;
     align-items: center;
     gap: ${SPACINGS[1]};
+    margin: 1px 0;
     padding: ${SPACINGS[1]} ${SPACINGS[2]} ${SPACINGS[1]} ${p => `calc(${SPACINGS[2]} + ${p.$layer * 0.9}rem)`};
+    border-radius: ${RADIUS_SIZES["std"]};
     cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-std);
+    &:hover {
+        background-color: ${p => p.$selected ? `color-mix(in srgb, ${CSS_COLORS["primary"]} 14%, transparent)` : CSS_COLORS["fill-hover"]};
+    }
     ${p => p.$selected && css`
-        background-color: ${LIGHT_MODE_COLORS["primary"]};
-        color: ${LIGHT_MODE_COLORS["text-inverted"]};
-        @media (prefers-color-scheme: dark) {
-            background-color: ${DARK_MODE_COLORS["primary"]};
-            color: ${DARK_MODE_COLORS["text-inverted"]};
-        }
+        background-color: color-mix(in srgb, ${CSS_COLORS["primary"]} 14%, transparent);
+        color: ${CSS_COLORS["primary"]};
     `}
     .title {
         overflow: hidden;
@@ -760,12 +742,8 @@ const CaretDiv = styled.div`
 
 const MiddleHeaderDiv = styled.div`
     padding: ${SPACINGS[2]} ${SPACINGS[3]};
-    border-bottom: solid 1px ${LIGHT_MODE_COLORS["border"]};
-    background-color: ${LIGHT_MODE_COLORS["block"]};
-    @media (prefers-color-scheme: dark) {
-        border-bottom-color: ${DARK_MODE_COLORS["border"]};
-        background-color: ${DARK_MODE_COLORS["block"]};
-    }
+    box-shadow: inset 0 calc(-1 * var(--hairline)) 0 ${CSS_COLORS["separator"]};
+    background-color: ${CSS_COLORS["background"]};
 `
 
 const BreadcrumbDiv = styled.div`
@@ -777,16 +755,13 @@ const BreadcrumbDiv = styled.div`
 
 const BreadcrumbItem = styled.button<{ $current: boolean }>`
     background: none;
-    color: ${p => p.$current ? LIGHT_MODE_COLORS["text"] : LIGHT_MODE_COLORS["primary"]};
+    color: ${p => p.$current ? CSS_COLORS["text"] : CSS_COLORS["primary"]};
     cursor: ${p => p.$current ? "default" : "pointer"};
-    font-weight: ${p => p.$current ? 700 : 400};
-    @media (prefers-color-scheme: dark) {
-        color: ${p => p.$current ? DARK_MODE_COLORS["text"] : DARK_MODE_COLORS["primary"]};
-    }
+    font-weight: ${p => p.$current ? 650 : 400};
     &:not(:last-child)::after {
         content: "/";
         margin-left: ${SPACINGS[1]};
-        color: ${LIGHT_MODE_COLORS["secondary-text"]};
+        color: ${CSS_COLORS["secondary-text"]};
     }
 `
 
@@ -810,19 +785,17 @@ const ItemRowDiv = styled.div<{ $selected: boolean }>`
     align-items: center;
     box-sizing: border-box;
     min-width: 0;
+    margin: 1px ${SPACINGS[1]};
     padding: ${SPACINGS[1]} 0;
+    border-radius: ${RADIUS_SIZES["small"]};
     cursor: pointer;
-    border-bottom: solid 1px ${LIGHT_MODE_COLORS["border"]};
-    @media (prefers-color-scheme: dark) {
-        border-bottom-color: ${DARK_MODE_COLORS["border"]};
+    transition: background-color var(--duration-fast) var(--ease-std);
+    &:hover {
+        background-color: ${p => p.$selected ? `color-mix(in srgb, ${CSS_COLORS["primary"]} 14%, transparent)` : CSS_COLORS["fill-hover"]};
     }
     ${p => p.$selected && css`
-        background-color: ${LIGHT_MODE_COLORS["primary"]};
-        color: ${LIGHT_MODE_COLORS["text-inverted"]};
-        @media (prefers-color-scheme: dark) {
-            background-color: ${DARK_MODE_COLORS["primary"]};
-            color: ${DARK_MODE_COLORS["text-inverted"]};
-        }
+        background-color: color-mix(in srgb, ${CSS_COLORS["primary"]} 14%, transparent);
+        color: ${CSS_COLORS["text"]};
     `}
     .icon {
         display: flex;
@@ -865,10 +838,7 @@ const ItemRowDiv = styled.div<{ $selected: boolean }>`
     .url,
     .date {
         font-size: ${FONT_SIZES["small"]};
-        color: ${p => p.$selected ? LIGHT_MODE_COLORS["text-inverted"] : LIGHT_MODE_COLORS["secondary-text"]};
-        @media (prefers-color-scheme: dark) {
-            color: ${p => p.$selected ? DARK_MODE_COLORS["text-inverted"] : DARK_MODE_COLORS["secondary-text"]};
-        }
+        color: ${CSS_COLORS["secondary-text"]};
     }
     .aliases,
     .comment,
@@ -886,10 +856,7 @@ const ItemRowDiv = styled.div<{ $selected: boolean }>`
     .label {
         flex: 0 0 auto;
         font-size: ${FONT_SIZES["small"]};
-        color: ${p => p.$selected ? LIGHT_MODE_COLORS["text-inverted"] : LIGHT_MODE_COLORS["text"]};
-        @media (prefers-color-scheme: dark) {
-            color: ${p => p.$selected ? DARK_MODE_COLORS["text-inverted"] : DARK_MODE_COLORS["text"]};
-        }
+        color: ${CSS_COLORS["text"]};
     }
     .date {
         box-sizing: border-box;
@@ -938,10 +905,7 @@ const LastUpdatedDiv = styled.div`
 const RelatedDiv = styled.div`
     padding: ${SPACINGS[2]};
     border-radius: ${RADIUS_SIZES["std"]};
-    background-color: ${LIGHT_MODE_COLORS["tertiary"]};
-    @media (prefers-color-scheme: dark) {
-        background-color: ${DARK_MODE_COLORS["tertiary"]};
-    }
+    background-color: ${CSS_COLORS["grouped"]};
 `
 
 const RelatedItemDiv = styled.div`
@@ -962,16 +926,13 @@ const RelatedItemDiv = styled.div`
 const EmptyHint = styled.div`
     padding: ${SPACINGS[6]};
     text-align: center;
-    color: ${LIGHT_MODE_COLORS["secondary-text"]};
-    @media (prefers-color-scheme: dark) {
-        color: ${DARK_MODE_COLORS["secondary-text"]};
-    }
+    color: ${CSS_COLORS["secondary-text"]};
 `
 
 const DialogMask = styled.div`
     position: fixed;
     inset: 0;
-    background-color: rgba(0, 0, 0, 0.35);
+    background-color: ${CSS_COLORS["overlay"]};
     display: flex;
     align-items: center;
     justify-content: center;
@@ -984,10 +945,8 @@ const DialogDiv = styled.div`
     flex-direction: column;
     gap: ${SPACINGS[2]};
     padding: ${SPACINGS[4]};
-    border-radius: ${RADIUS_SIZES["large"]};
-    background-color: ${LIGHT_MODE_COLORS["block"]};
-    @media (prefers-color-scheme: dark) {
-        background-color: ${DARK_MODE_COLORS["block"]};
-    }
+    border-radius: ${RADIUS_SIZES["very-large"]};
+    background-color: ${CSS_COLORS["block"]};
+    box-shadow: var(--shadow-overlay);
 `
 

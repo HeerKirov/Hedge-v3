@@ -13,14 +13,14 @@ export function Popup() {
 }
 
 const RootDiv = styled.div`
-    width: 300px;
+    width: 320px;
     max-height: 720px;
     user-select: none;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    gap: ${SPACINGS[1]};
-    padding: ${SPACINGS[1]} ${SPACINGS[2]};
+    gap: ${SPACINGS[2]};
+    padding: ${SPACINGS[3]};
     &::-webkit-scrollbar {
         display: none;
     }

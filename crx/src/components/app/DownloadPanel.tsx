@@ -4,7 +4,7 @@ import { Button, FormattedText, Icon, Separator } from "@/components/universal"
 import { DownloadItem, useDownloadItemIcon, useDownloadList } from "@/hooks/download"
 import { Setting } from "@/functions/setting"
 import { numbers } from "@/utils/primitives"
-import { DARK_MODE_COLORS, LIGHT_MODE_COLORS, RADIUS_SIZES, SPACINGS } from "@/styles"
+import { CSS_COLORS, RADIUS_SIZES, SPACINGS } from "@/styles"
 
 export const DownloadPanel = memo(function DownloadPanel(props: {setting: Setting["extension"]["downloadManager"]}) {
     const { downloadList, count, clear } = useDownloadList(props.setting)
@@ -134,11 +134,9 @@ const RootDiv = styled.div`
     box-sizing: border-box;
     height: 100%;
     min-height: 0;
-    border: solid 1px ${LIGHT_MODE_COLORS["border"]};
-    border-radius: ${RADIUS_SIZES["std"]};
-    @media (prefers-color-scheme: dark) {
-        border-color: ${DARK_MODE_COLORS["border"]};
-    }
+    background-color: ${CSS_COLORS["grouped"]};
+    border-radius: ${RADIUS_SIZES["very-large"]};
+    overflow: hidden;
 `
 
 const ToolBarDiv = styled.div`
@@ -146,11 +144,8 @@ const ToolBarDiv = styled.div`
     justify-content: space-between;
     align-items: center;
     flex: 0 0 auto;
-    padding: ${SPACINGS[1]};
-    border-bottom: solid 1px ${LIGHT_MODE_COLORS["border"]};
-    @media (prefers-color-scheme: dark) {
-        border-bottom-color: ${DARK_MODE_COLORS["border"]};
-    }
+    padding: ${SPACINGS[1]} ${SPACINGS[2]};
+    box-shadow: inset 0 calc(-1 * var(--hairline)) 0 ${CSS_COLORS["separator"]};
     > .spacer {
         width: 100%;
     }
@@ -173,7 +168,7 @@ const DownloadItemDiv = styled.div<{ $progress: number, $deleted: boolean }>`
     height: 3.5rem;
     
     &:hover {
-        background-color: rgba(45, 50, 55, 0.09);
+        background-color: ${CSS_COLORS["fill-hover"]};
     }
     &:not(:hover) > .content .hidden-able {
         display: none;
@@ -186,11 +181,8 @@ const DownloadItemDiv = styled.div<{ $progress: number, $deleted: boolean }>`
         height: 0.25rem;
         width: ${p => p.$progress}%;
         transition: width 0.1s linear;
-        background-color: ${LIGHT_MODE_COLORS["primary"]};
-        border-radius: ${RADIUS_SIZES["std"]};
-        @media (prefers-color-scheme: dark) {
-            background-color: ${DARK_MODE_COLORS["primary"]};
-        }
+        background-color: ${CSS_COLORS["primary"]};
+        border-radius: ${RADIUS_SIZES["round"]};
     }
     
     > .content {

@@ -13,7 +13,7 @@ import { FindSimilarResultDetailImage } from "@/functions/server/api-find-simila
 import { createEventTrigger, EventTrigger } from "@/utils/emitter"
 import { files, Result } from "@/utils/primitives"
 import { nativeApp } from "@/utils/document"
-import { DARK_MODE_COLORS, GlobalStyle, LIGHT_MODE_COLORS, SPACINGS, ThemeColors } from "@/styles"
+import { CSS_COLORS, GlobalStyle, RADIUS_SIZES, SPACINGS, ThemeColors } from "@/styles"
 import { fontAwesomeCSS } from "@/styles/fontawesome"
 import { MetaTagDisplay } from "@/components/content/Illust.tsx";
 
@@ -283,7 +283,7 @@ function QuickFindLoading(props: {dataURL: string, sourcePath: SourceDataPath, s
 
     const description = status === "LOADING_TAGS" ? "正在获取标签映射……" : status === "LOADING_RESULT" ? "正在获取查找结果……" : "没有从当前页面提取到任何有效的标签，因此查找无法继续。"
 
-    return <DialogDiv border padding={1} radius="std" backgroundColor="background">
+    return <DialogDiv padding={3} radius="very-large" backgroundColor="block">
         <div>
             <div>
                 <LayouttedDiv bold size="large">快速查找</LayouttedDiv>
@@ -297,7 +297,7 @@ function QuickFindLoading(props: {dataURL: string, sourcePath: SourceDataPath, s
                 <Button mode="filled" type="primary" disabled><Icon icon="up-right-from-square" mr={1}/>在Hedge App中打开</Button>
             </BottomButtonBarDiv>
         </div>
-        <LayouttedDiv border radius="std" backgroundColor="block" padding={2}>
+        <LayouttedDiv radius="very-large" backgroundColor="grouped" padding={2}>
             <img src={props.dataURL} alt="sample image"/>
         </LayouttedDiv>
     </DialogDiv>
@@ -360,7 +360,7 @@ function QuickFindComplete(props: { dataURL: string, findId: number, images: Fin
         props.onClose()
     }
 
-    return <DialogDiv border padding={1} radius="std" backgroundColor="background">
+    return <DialogDiv padding={3} radius="very-large" backgroundColor="block">
         <div>
             <div>
                 <div><FormattedText bold size="large">快速查找</FormattedText><FormattedText ml={1} size="std">共{props.images.length}项</FormattedText></div>
@@ -422,7 +422,7 @@ function DetailPane(props: {image: FindSimilarResultDetailImage | null, originDa
 
     }, [props.image])
 
-    return <DetailPaneDiv border radius="std" backgroundColor="block" padding={2}>
+    return <DetailPaneDiv radius="very-large" backgroundColor="grouped" padding={3}>
         {dataURL === undefined && detail === null && <img src={props.originDataURL} alt="sample image"/>}
         {dataURL !== undefined && <ThumbnailImage file={dataURL} alt="sample image"/>}
         {detail !== null && <>
@@ -452,7 +452,7 @@ const BackgroundDiv = styled.div`
     top: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, 25%);
+    background-color: ${CSS_COLORS["overlay"]};
 `
 
 const CaptureWrapper = styled.div<{ $size?: { width: number, height: number } }>`
@@ -466,7 +466,8 @@ const CaptureWrapper = styled.div<{ $size?: { width: number, height: number } }>
     transform: translate(-50%, -50%);
     z-index: 1000;
     overflow: hidden;
-    background-color: ${LIGHT_MODE_COLORS["background"]};
+    background-color: ${CSS_COLORS["background"]};
+    border-radius: ${RADIUS_SIZES["std"]};
 `
 
 const CaptureImg = styled.img<{ $size?: {width: number, height: number, offsetX?: number, offsetY?: number} }>`
@@ -489,7 +490,9 @@ const DialogDiv = styled(LayouttedDiv)`
     transform: translate(-50%, -50%);
     display: flex;
     flex-wrap: nowrap;
-    gap: ${SPACINGS[1]};
+    gap: ${SPACINGS[3]};
+    box-shadow: var(--shadow-overlay);
+    color: ${CSS_COLORS["text"]};
     > div:first-child {
         width: 60%;
         @media screen and (min-width: 1400px) {
@@ -553,19 +556,15 @@ const SelectedBorder = styled.div`
     bottom: 0;
     left: 0;
     right: 0;
-    border: solid 3px ${LIGHT_MODE_COLORS["primary"]};
-    @media (prefers-color-scheme: dark) {
-        border-color: ${DARK_MODE_COLORS["primary"]};
-        border-width: 2px;
-    }
+    border: solid 2px ${CSS_COLORS["primary"]};
+    border-radius: ${RADIUS_SIZES["std"]};
+    box-shadow: 0 0 0 3px color-mix(in srgb, ${CSS_COLORS["primary"]} 28%, transparent);
 
     > div {
         width: 100%;
         height: 100%;
         box-sizing: border-box;
-        border: solid 1px white;
-        @media (prefers-color-scheme: dark) {
-            border-color: black;
-        }
+        border-radius: ${RADIUS_SIZES["std"]};
+        background-color: color-mix(in srgb, ${CSS_COLORS["primary"]} 18%, transparent);
     }
 `

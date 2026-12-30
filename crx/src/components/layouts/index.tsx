@@ -1,7 +1,7 @@
 import { ReactNode, useState } from "react"
 import { styled, css } from "styled-components"
 import { Anchor, Icon, LayouttedDiv, Layoutted } from "@/components/universal"
-import { DARK_MODE_COLORS, LIGHT_MODE_COLORS, SPACINGS } from "@/styles"
+import { CSS_COLORS, SPACINGS } from "@/styles"
 
 interface StandardSideLayoutProps {
     left?: ReactNode
@@ -96,34 +96,27 @@ const StandardSideLayoutRootDiv = styled.div`
     width: 100%;
     height: 100%;
     display: grid;
-    grid-template-columns: 300px 1fr;
-    grid-template-rows: 42px 1fr 300px;
+    grid-template-columns: 200px 1fr;
+    grid-template-rows: 44px 1fr 300px;
 `
 
 const StandardSideLayoutLeftDiv = styled.div`
     grid-column-start: 1;
     grid-row-start: 1;
     grid-row-end: 4;
-    padding: ${SPACINGS[4]};
+    padding: ${SPACINGS[2]};
     box-sizing: border-box;
-    background-color: ${LIGHT_MODE_COLORS["block"]};
-    border-right: 1px solid ${LIGHT_MODE_COLORS["border"]};
-    @media (prefers-color-scheme: dark) {
-        background-color: ${DARK_MODE_COLORS["block"]};
-        border-right-color: ${DARK_MODE_COLORS["border"]};
-    }
+    overflow-y: auto;
+    background-color: ${CSS_COLORS["sidebar"]};
+    box-shadow: inset calc(-1 * var(--hairline)) 0 0 ${CSS_COLORS["separator"]};
 `
 
 const StandardSideLayoutTopDiv = styled.div`
     grid-column-start: 2;
     grid-row-start: 1;
-    padding: ${SPACINGS[1]};
-    background-color: ${LIGHT_MODE_COLORS["block"]};
-    border-bottom: 1px solid ${LIGHT_MODE_COLORS["border"]};
-    @media (prefers-color-scheme: dark) {
-        background-color: ${DARK_MODE_COLORS["block"]};
-        border-bottom-color: ${DARK_MODE_COLORS["border"]};
-    }
+    padding: ${SPACINGS[1]} ${SPACINGS[3]};
+    background-color: ${CSS_COLORS["background"]};
+    box-shadow: inset 0 calc(-1 * var(--hairline)) 0 ${CSS_COLORS["separator"]};
 `
 
 const StandardSideLayoutContentDiv = styled.div<{ $rightVisible: boolean, $padding?: number }>`
@@ -131,6 +124,7 @@ const StandardSideLayoutContentDiv = styled.div<{ $rightVisible: boolean, $paddi
     grid-row-start: 2;
     grid-row-end: ${p => p.$rightVisible ? 3 : 4};
     overflow-y: auto;
+    background-color: ${CSS_COLORS["background"]};
     ${p => p.$padding && css`padding: ${SPACINGS[p.$padding]};` }
 `
 
@@ -138,13 +132,8 @@ const StandardSideLayoutBottomDiv = styled.div<{ $padding?: number }>`
     grid-column-start: 2;
     grid-row-start: 3;
     ${p => p.$padding && css`padding: ${SPACINGS[p.$padding]};` }
-    background-color: ${LIGHT_MODE_COLORS["block"]};
-    border-top: 1px solid ${LIGHT_MODE_COLORS["border"]};
-    @media (prefers-color-scheme: dark) {
-        background-color: ${DARK_MODE_COLORS["block"]};
-        border-top-color: ${DARK_MODE_COLORS["border"]};
-    }
-    
+    background-color: ${CSS_COLORS["background"]};
+    box-shadow: inset 0 var(--hairline) 0 ${CSS_COLORS["separator"]};
 `
 
 const MiddleLayoutRootDiv = styled.div`
@@ -201,6 +190,7 @@ const AspectGridItemDiv = styled.div`
             height: 100%;
             object-fit: cover;
             object-position: center;
+            border-radius: 8px;
         }
     }
 `

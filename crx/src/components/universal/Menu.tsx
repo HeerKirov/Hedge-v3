@@ -1,7 +1,7 @@
 import React, { ReactNode, memo, useCallback, useState } from "react"
 import { css, styled } from "styled-components"
 import { Separator } from "@/components/universal"
-import { DARK_MODE_COLORS, ELEMENT_HEIGHTS, FunctionalColors, LIGHT_MODE_COLORS, RADIUS_SIZES, SPACINGS, ThemeColors } from "@/styles"
+import { CSS_COLORS, ELEMENT_HEIGHTS, FunctionalColors, RADIUS_SIZES, SPACINGS, ThemeColors } from "@/styles"
 
 interface PopupMenuProps {
     items?: PopupMenuItem[] | (() => PopupMenuItem[])
@@ -90,15 +90,10 @@ const PopupMenuDiv = styled.div<{ $x: number, $y: number }>`
     left: ${p => p.$x}px;
     top: ${p => p.$y}px;
     padding: ${SPACINGS[1]};
-    color: ${LIGHT_MODE_COLORS["text"]};
-    background-color: ${LIGHT_MODE_COLORS["block"]};
-    border: solid 1px ${LIGHT_MODE_COLORS["border"]};
-    border-radius: ${RADIUS_SIZES["std"]};
-    @media (prefers-color-scheme: dark) {
-        color: ${DARK_MODE_COLORS["text"]};
-        background-color: ${DARK_MODE_COLORS["block"]};
-        border-color: ${DARK_MODE_COLORS["border"]};
-    }
+    color: ${CSS_COLORS["text"]};
+    background-color: ${CSS_COLORS["block"]};
+    border-radius: ${RADIUS_SIZES["large"]};
+    box-shadow: var(--shadow-overlay);
 `
 
 const PopupMenuItemDiv = styled.div<{ $hoverable?: boolean, $disabled?: boolean, $hoverBackgroundColor?: ThemeColors | FunctionalColors }>`
@@ -106,19 +101,12 @@ const PopupMenuItemDiv = styled.div<{ $hoverable?: boolean, $disabled?: boolean,
     padding: 0 ${SPACINGS[2]};
     border-radius: ${RADIUS_SIZES["small"]};
     ${p => p.$disabled && css`
-        color: ${LIGHT_MODE_COLORS["tertiary"]};
-        @media (prefers-color-scheme: dark) {
-            color: ${DARK_MODE_COLORS["tertiary"]};
-        }
+        color: ${CSS_COLORS["secondary-text"]};
     `}
     ${p => p.$hoverable && css`
         &:hover, &:active {
-            color: ${LIGHT_MODE_COLORS["text-inverted"]};
-            background-color: ${LIGHT_MODE_COLORS[p.$hoverBackgroundColor ?? "primary"]};
-            @media (prefers-color-scheme: dark) {
-                color: ${DARK_MODE_COLORS["text-inverted"]};
-                background-color: ${DARK_MODE_COLORS[p.$hoverBackgroundColor ?? "primary"]};
-            }
+            background-color: ${p.$hoverBackgroundColor ? `color-mix(in srgb, ${CSS_COLORS[p.$hoverBackgroundColor]} 14%, transparent)` : CSS_COLORS["fill-hover"]};
+            color: ${p.$hoverBackgroundColor ? CSS_COLORS[p.$hoverBackgroundColor] : CSS_COLORS["text"]};
         }
     `}
 `
