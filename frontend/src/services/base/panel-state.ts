@@ -57,7 +57,7 @@ const DEFAULT_WIDTH = 280
 const MIN_WIDTH = 220
 const MAX_WIDTH = 640
 const INSPECT_DEFAULT_WIDTH = 400
-const INSPECT_MAX_WIDTH = 880
+const INSPECT_MAX_WIDTH = 1260
 
 export const [installPanelState, usePanelState] = installation(function () {
     const storage = useLocalStorage<{open: boolean, active: PanelId, width: number}>("window-panel", () => ({

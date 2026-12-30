@@ -8,7 +8,11 @@ useGlobalKey(e => {
     if(!inspect.active.value) return
 
     if(e.key === "Escape" || e.key === "Enter") {
-        inspect.exit()
+        if(e.key === "Escape" && inspect.itemFocusActive.value && inspect.selectedNavActive.value) {
+            inspect.focusBatch()
+        }else{
+            inspect.exit()
+        }
         e.stopPropagation()
         e.preventDefault()
         return

@@ -15,7 +15,7 @@ watch(() => inspect.collectionIndex.value, async () => {
 </script>
 
 <template>
-    <div v-if="inspect.currentItem.value?.type === 'COLLECTION'" ref="stripRef" :class="$style.strip">
+    <div v-if="inspect.itemFocusActive.value && inspect.currentItem.value?.type === 'COLLECTION'" ref="stripRef" :class="$style.strip">
         <button v-for="(item, index) in inspect.collectionChildren.value" :key="item.id" type="button"
                 :class="{[$style.item]: true, [$style.current]: index === inspect.collectionIndex.value}"
                 :data-current="index === inspect.collectionIndex.value ? 'true' : undefined"

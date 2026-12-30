@@ -20,7 +20,7 @@ const inspect = useInspectContextNullable()
 const currentSelected = computed(() => selector.selected.value.find(i => i === keyOf(props.item)) !== undefined)
 const inspectActive = computed(() => inspect?.active.value === true)
 const inspectMultiNav = computed(() => inspectActive.value && selector.selected.value.length > 1)
-const currentInspected = computed(() => inspectActive.value && inspect?.currentItem.value?.id === keyOf(props.item))
+const currentInspected = computed(() => inspect?.itemFocusActive.value === true && inspect.currentItem.value?.id === keyOf(props.item))
 
 const { isMouseOver, checkboxDrop, checkAreaEvents, checkBoxEvents } = useCheckBoxEvents({selector, keyOf, dataRef, indexRef})
 

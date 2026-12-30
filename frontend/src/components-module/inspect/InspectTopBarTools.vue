@@ -3,14 +3,15 @@ import { Separator } from "@/components/universal"
 import { ZoomController } from "@/components-business/top-bar"
 import { useInspectContext } from "./context"
 
-const { metrics, subMetrics, selectionMetrics, zoomEnabled, zoomValue } = useInspectContext()
+const inspect = useInspectContext()
+const { metrics, subMetrics, selectionMetrics, zoomEnabled, zoomValue } = inspect
 </script>
 
 <template>
     <div :class="$style.metrics">
         <span>{{metrics.current}} / {{metrics.total}}</span>
         <span v-if="subMetrics" :class="$style.sub">{{subMetrics.current}} / {{subMetrics.total}}</span>
-        <span v-else-if="selectionMetrics" :class="$style.sub">{{selectionMetrics.current}} / {{selectionMetrics.total}}</span>
+        <span v-else-if="selectionMetrics && inspect.itemFocusActive.value" :class="$style.sub">{{selectionMetrics.current}} / {{selectionMetrics.total}}</span>
     </div>
     <ZoomController :disabled="!zoomEnabled" v-model:value="zoomValue"/>
     <Separator/>

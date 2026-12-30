@@ -83,6 +83,15 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
     }
 
     const selectedNavActive = computed(() => active.value && selector.selected.value.length > 1)
+    const selectionFocus = ref<"batch" | "item">("item")
+    const batchFocusActive = computed(() => selectedNavActive.value && selectionFocus.value === "batch")
+    const itemFocusActive = computed(() => active.value && !batchFocusActive.value)
+    const focusBatch = () => {
+        selectionFocus.value = selector.selected.value.length > 1 ? "batch" : "item"
+    }
+    const focusItem = () => {
+        selectionFocus.value = "item"
+    }
 
     const columnNum = computed(() => inspectColumnNum(panel.width.value))
 
@@ -177,6 +186,7 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
         const item = await resolveIndex(nextIndex)
         if(item === null) return
         selector.update([item.id], item.id)
+        focusItem()
         commitCurrent(item, nextIndex, direction)
     }
 
@@ -225,6 +235,7 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
         }
         const next = entries[nextPos]
         selector.update(selector.selected.value.slice(), next.id)
+        focusItem()
         commitCurrent(next.item, next.index, direction)
     }
 
@@ -256,6 +267,8 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
         zoomValue.value = 100
         collectionDirection.value = "first"
         collectionIndex.value = 0
+        if(illustId !== undefined || selector.selected.value.length <= 1) focusItem()
+        else focusBatch()
         active.value = true
         syncPanelFlag()
     }
@@ -314,6 +327,10 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
         if(selector.selected.value.length > 1) selectSelectedDelta(delta, direction).finally()
         else selectIndex(currentIndex.value + delta, direction).finally()
     }
+
+    watch(() => selector.selected.value.length, length => {
+        if(length <= 1) focusItem()
+    })
 
     watch(() => [selector.lastSelected.value, selector.selected.value] as const, () => {
         if(active.value) recoverCurrent().finally()
@@ -387,6 +404,10 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
         gridHost,
         gridNavActive,
         selectedNavActive,
+        batchFocusActive,
+        itemFocusActive,
+        focusBatch,
+        focusItem,
         setGridDocked,
         setGridHost,
         columnNum,
@@ -419,8 +440,8 @@ export function useInspectContext(): InspectContext {
 export function inspectColumnNum(width: number) {
     if(width < 300) return 2
     if(width < 420) return 3
-    if(width < 540) return 4
-    if(width < 680) return 5
-    if(width < 820) return 6
+    if(width < 900) return 4
+    if(width < 1080) return 5
+    if(width < 1260) return 6
     return 7
 }

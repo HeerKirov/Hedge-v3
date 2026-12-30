@@ -103,22 +103,30 @@ function useSelector<T>(options: SelectorOptions<T>): Selector {
         // 检视中多选时，单击已选项只切换当前查看项，并保持多选
         if(inspect?.active.value && selected.value.length > 1 && selected.value.includes(illustId)) {
             onSelect(selected.value.slice(), illustId)
+            inspect.focusItem()
             return
         }
         onSelect([illustId], illustId)
+        inspect?.focusItem()
     }
 
     const appendSelect = (_: number, illustId: number) => {
         // 按住CTRL/CMD单击一个项时，如果没有选择此项，则将此项加入选择列表；否则将此项从选择列表移除
         const find = selected.value.findIndex(i => i === illustId)
         if(find >= 0) {
-            onSelect([...selected.value.slice(0, find), ...selected.value.slice(find + 1)], null)
+            const next = [...selected.value.slice(0, find), ...selected.value.slice(find + 1)]
+            onSelect(next, null)
+            if(inspect?.active.value) {
+                if(next.length > 1) inspect.focusBatch()
+                else inspect.focusItem()
+            }
         }else{
             if(selected.value.length + 1 > SELECTED_MAX) {
                 toast("选择上限", "warning", `选择的数量超过上限: 最多可选择${SELECTED_MAX}项。`)
                 return
             }
             onSelect([...selected.value, illustId], illustId)
+            if(inspect?.active.value) inspect.focusBatch()
         }
     }
 
@@ -148,6 +156,10 @@ function useSelector<T>(options: SelectorOptions<T>): Selector {
                     return
                 }
                 onSelect(ret, illustId)
+                if(inspect?.active.value) {
+                    if(ret.length > 1) inspect.focusBatch()
+                    else inspect.focusItem()
+                }
             }
         }
     }
@@ -175,6 +187,10 @@ function useSelector<T>(options: SelectorOptions<T>): Selector {
                     return
                 }
                 onSelect(ret, toIllustId)
+                if(inspect?.active.value) {
+                    if(ret.length > 1) inspect.focusBatch()
+                    else inspect.focusItem()
+                }
             }
         }
     }

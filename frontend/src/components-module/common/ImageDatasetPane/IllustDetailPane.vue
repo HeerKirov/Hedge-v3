@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue"
 import { BasePane } from "@/components/layout"
 import { ThumbnailImage } from "@/components/universal"
 import { useIllustDetailPane } from "@/services/main/illust"
@@ -25,6 +26,11 @@ defineEmits<{
 const { detail, selector: { selected, selectedIndex }, parent, openImagePreview } = useIllustDetailPane()
 const inspect = useInspectContextNullable()
 
+const showBatchPane = computed(() => {
+    if(inspect?.active.value) return inspect.batchFocusActive.value
+    return selected.value.length > 1
+})
+
 const setInspectGridHost = (el: unknown) => {
     inspect?.setGridHost(el instanceof HTMLElement ? el : null)
 }
@@ -47,8 +53,8 @@ const setInspectGridHost = (el: unknown) => {
                             </p>
                         </template>
 
-                        <IllustDetailTab v-if="detail" :detail-id="detail.id" :type="detail.type" :scene :tabScope/>
-                        <IllustTabAction v-else-if="selected.length > 1" :selected :selectedIndex :parent/>
+                        <IllustTabAction v-if="showBatchPane" :selected :selectedIndex :parent/>
+                        <IllustDetailTab v-else-if="detail" :detail-id="detail.id" :type="detail.type" :scene :tabScope/>
                         <p v-else :class="$style.empty">选择一项以查看详情</p>
                     </BasePane>
                 </div>
@@ -74,7 +80,7 @@ const setInspectGridHost = (el: unknown) => {
                                     :drag-icon-file="detail?.filePath.sample" @click="openImagePreview"/>
                 </template>
 
-                <IllustTabAction v-if="selected.length > 1" :selected :selectedIndex :parent/>
+                <IllustTabAction v-if="showBatchPane" :selected :selectedIndex :parent/>
                 <IllustDetailTab v-else-if="detail" :detail-id="detail.id" :type="detail.type" :scene :tabScope/>
                 <p v-else :class="$style.empty">选择一项以查看详情</p>
             </BasePane>
@@ -130,6 +136,7 @@ const setInspectGridHost = (el: unknown) => {
     display: flex
     flex-direction: column
     min-height: 0
+    container-type: inline-size
 
 .inspect-detail
     flex: 1 1 auto
@@ -149,6 +156,12 @@ const setInspectGridHost = (el: unknown) => {
 
     &:empty
         opacity: 0
+
+// 详情区在内容宽度达到 500px 后拆成两列，对应侧栏约 532px（含左右内边距）。
+// 拆列后详情变矮，把多出来的高度分给网格。
+@container (min-width: 532px)
+    .inspect-grid
+        flex-basis: 55%
 
 .pane-enter-active,
 .pane-leave-active
