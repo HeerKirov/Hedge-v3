@@ -1,7 +1,7 @@
 import { computed, onMounted, ref } from "vue"
 import { useFetchHelper, useFetchReactive, usePostFetchHelper } from "@/functions/fetch"
 import { mapResponse } from "@/functions/http-client"
-import { BackgroundTask, BackgroundTaskType, HomepageRes } from "@/functions/http-client/api/homepage"
+import { BackgroundTask, BackgroundTaskErrorList, BackgroundTaskType, HomepageRes } from "@/functions/http-client/api/homepage"
 import { useRouteStorage } from "@/functions/app"
 import { useMessageBox } from "@/modules/message-box"
 import { useTabRoute } from "@/modules/browser"
@@ -129,5 +129,10 @@ export const [installHomepageState, useHomepageState] = optionalInstallation(fun
         },
     })
 
-    return {data, backgroundTasks}
+    const { data: backgroundTaskErrors } = useFetchReactive({
+        get: client => client.homepage.backgroundTaskErrors,
+        eventFilter: "app/background-task/error-changed"
+    })
+
+    return {data, backgroundTasks, backgroundTaskErrors}
 })

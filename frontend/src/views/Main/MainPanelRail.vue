@@ -10,7 +10,7 @@ import { useMessageBox } from "@/modules/message-box"
 
 const panel = usePanelState()
 const { newTab } = useBrowserTabs()
-const { data: homepageState, backgroundTasks } = useHomepageState()
+const { data: homepageState, backgroundTasks, backgroundTaskErrors } = useHomepageState()
 const message = useMessageBox()
 
 const fetchUpdate = usePostFetchHelper({
@@ -38,6 +38,7 @@ const importBadge = computed(() => {
 const similarBadge = computed(() => homepageState.value?.findSimilarCount || null)
 const stagingBadge = computed(() => homepageState.value?.stagingPostCount || null)
 const tasksActive = computed(() => backgroundTasks.value?.some(task => task.currentValue < task.maxValue) ?? false)
+const taskErrorBadge = computed(() => backgroundTaskErrors.value?.unreadCount || null)
 
 const entityLabel = computed(() => panel.pageSupport.value.entity === "book" ? "画集" : "集合")
 const entityIcon = computed(() => panel.pageSupport.value.entity === "book" ? "clone" : "images")
@@ -85,6 +86,7 @@ const openTab = (routeName: string) => newTab({routeName})
                         @click="panel.togglePanel('tasks')">
                     <Icon icon="flask" :fade="tasksActive && !isActive('tasks')" :beat="tasksActive && !isActive('tasks')"/>
                 </Button>
+                <span v-if="taskErrorBadge" :class="{[$style.badge]: true, [$style.danger]: true}">{{ taskErrorBadge }}</span>
             </div>
         </div>
 

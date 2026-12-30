@@ -12,7 +12,7 @@ export type AllEventTypes = AllEvents["eventType"]
 
 export type AllEvents = AppEvents | EntityEvents | SettingEvents
 
-type AppEvents = AppStatusChanged | HomepageStateChanged | QuickFindChanged | StagingPostChanged | BackgroundTaskChanged
+type AppEvents = AppStatusChanged | HomepageStateChanged | QuickFindChanged | StagingPostChanged | BackgroundTaskChanged | BackgroundTaskErrorChanged
 
 type EntityEvents
     = MetaTagCreated | MetaTagUpdated | MetaTagDeleted
@@ -39,6 +39,8 @@ export interface StagingPostChanged extends BaseWsEvent<"app/staging-post/change
 export interface QuickFindChanged extends BaseWsEvent<"app/quick-find/changed"> { id: number }
 
 export interface BackgroundTaskChanged extends BaseWsEvent<"app/background-task/changed"> { type: BackgroundTaskType, currentValue: number, maxValue: number }
+
+export interface BackgroundTaskErrorChanged extends BaseWsEvent<"app/background-task/error-changed"> { unreadCount: number, totalCount: number }
 
 //== 实体类相关的变更通知 ==
 

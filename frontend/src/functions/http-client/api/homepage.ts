@@ -1,5 +1,5 @@
 import { UsefulColors } from "@/constants/ui"
-import { LocalDate, date } from "@/utils/datetime"
+import { datetime, LocalDate, LocalDateTime, date } from "@/utils/datetime"
 import { HttpInstance, Response } from ".."
 import { SimpleIllust } from "./illust"
 import { TopicType } from "./topic"
@@ -16,6 +16,12 @@ export function createHomepageEndpoint(http: HttpInstance): HomepageEndpoint {
         }),
         backgroundTasks: http.createRequest("/api/homepage/background-tasks", "GET"),
         cleanCompletedBackgroundTasks: http.createRequest("/api/homepage/background-tasks/clean", "POST"),
+        backgroundTaskErrors: http.createRequest("/api/homepage/background-tasks/errors", "GET", {
+            parseResponse: mapToBackgroundTaskErrorList
+        }),
+        cleanBackgroundTaskErrors: http.createQueryRequest("/api/homepage/background-tasks/errors/clean", "POST", {
+            parseQuery: (query?: {type?: BackgroundTaskType}) => query?.type ? {type: query.type} : {}
+        }),
         resetHomepage: http.createRequest("/api/homepage/reset", "POST"),
     }
 }
@@ -58,6 +64,14 @@ export interface HomepageEndpoint {
      */
     cleanCompletedBackgroundTasks(): Promise<Response<undefined>>
     /**
+     * 查询后台任务累积错误。
+     */
+    backgroundTaskErrors(): Promise<Response<BackgroundTaskErrorList>>
+    /**
+     * 清除后台任务错误。给出 type 时只清除该类型。
+     */
+    cleanBackgroundTaskErrors(query?: {type?: BackgroundTaskType}): Promise<Response<undefined>>
+    /**
      * 重设主页内容。
      */
     resetHomepage(): Promise<Response<undefined>>
@@ -91,6 +105,36 @@ export interface BackgroundTask {
     type: BackgroundTaskType
     currentValue: number
     maxValue: number
+}
+
+export interface BackgroundTaskError {
+    id: number
+    type: BackgroundTaskType
+    time: LocalDateTime
+    target: string
+    message: string
+    unread: boolean
+}
+
+export interface BackgroundTaskErrorList {
+    unreadCount: number
+    totalCount: number
+    errors: BackgroundTaskError[]
+}
+
+function mapToBackgroundTaskErrorList(data: any): BackgroundTaskErrorList {
+    return {
+        unreadCount: <number>data["unreadCount"],
+        totalCount: <number>data["totalCount"],
+        errors: (<any[]>data["errors"]).map(item => ({
+            id: <number>item["id"],
+            type: <BackgroundTaskType>item["type"],
+            time: datetime.of(<string>item["time"]),
+            target: <string>item["target"],
+            message: <string>item["message"],
+            unread: <boolean>item["unread"],
+        }))
+    }
 }
 
 interface ExtraTopic {
