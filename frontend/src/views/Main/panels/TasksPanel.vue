@@ -28,6 +28,7 @@ onBeforeUnmount(cleanCompleted)
 const TASK_NAMES: Record<BackgroundTaskType, string> = {
     "FILE_ARCHIVE": "文件归档",
     "FILE_GENERATE": "文件图像生成",
+    "FILE_MAINTENANCE": "文件维护",
     "FIND_SIMILARITY": "查找相似项",
     "EXPORT_ILLUST_METADATA": "图库项目属性推导",
     "EXPORT_BOOK_METADATA": "画集属性推导",

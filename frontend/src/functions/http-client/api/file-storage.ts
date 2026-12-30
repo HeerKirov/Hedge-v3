@@ -12,6 +12,8 @@ export function createFileStorageEndpoint(http: HttpInstance): FileStorageEndpoi
             parseQuery: mapFromBlockFileListFilter,
             parseResponse: ({ total, result }: ListResult<any>) => ({total, result: result.map(mapToBlockFileItem)}),
         }),
+        regenerateThumbnails: http.createDataRequest("/api/file/thumbnails/regenerate", "POST"),
+        convertFormats: http.createDataRequest("/api/file/convert-format", "POST"),
     }
 }
 
@@ -71,6 +73,20 @@ export interface FileStorageEndpoint {
      * 查询指定 block 内的文件记录。
      */
     listBlockFiles(block: string, filter: BlockFileListFilter): Promise<Response<ListResult<BlockFileItem>>>
+    /**
+     * 按当前缩略图格式设置，重新生成指定文件或整个区块的缩略图和示意图。
+     */
+    regenerateThumbnails(form: FileMaintenanceForm): Promise<Response<null>>
+    /**
+     * 批量转换指定文件或整个区块的原图格式。
+     */
+    convertFormats(form: FileMaintenanceForm): Promise<Response<null>>
+}
+
+export interface FileMaintenanceForm {
+    fileIds?: number[]
+    block?: string
+    targetExtension?: "jpg" | "webp"
 }
 
 export interface BlockStorageListFilter {

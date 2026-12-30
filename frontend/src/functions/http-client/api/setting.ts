@@ -211,6 +211,10 @@ export interface StorageOption {
      * 区块最大可储存的数量。
      */
     blockMaxCount: number
+    /**
+     * 此后生成的缩略图和示意图格式。jpg 或 webp。只影响新导入和手动重新生成。
+     */
+    thumbnailFormat: "jpg" | "webp"
 }
 
 export type StorageOptionUpdateForm = Partial<StorageOption>

@@ -1,12 +1,16 @@
 import { computed, ref, watch } from "vue"
 import { installation } from "@/utils/reactivity"
 import { useListViewContext } from "@/services/base/list-view-context"
-import { BlockFileItem, BlockFileListFilter, BlockStorageListFilter, BlockStorageSummary } from "@/functions/http-client/api/file-storage"
+import { BlockFileItem, BlockFileListFilter, BlockStorageListFilter, BlockStorageSummary, FileMaintenanceForm } from "@/functions/http-client/api/file-storage"
 import type { ModifiedEvent } from "@/functions/fetch/query-listview/query-instance"
 import { useSelectedState } from "@/services/base/selected-state"
 import { useWindowDetailPaneState } from "@/services/base/panel-state"
 import { useListeningEvent } from "@/utils/emitter"
 import { useStorageFileViewController } from "@/services/base/view-controller"
+import { usePostFetchHelper } from "@/functions/fetch"
+import { useMessageBox } from "@/modules/message-box"
+import { useToast } from "@/modules/toast"
+import { useHomepageState } from "@/services/main/homepage"
 
 export const [installBlockListContext, useBlockListContext] = installation(function() {
     const listview = useBlockListView()
@@ -147,4 +151,51 @@ export function useFileDetailPane() {
     })
 
     return {path, data, loading, selector, refreshDetail}
+}
+
+export function useFileMaintenance(refresh: () => void) {
+    const message = useMessageBox()
+    const toast = useToast()
+    const { backgroundTasks } = useHomepageState()
+    const fetchRegenerate = usePostFetchHelper(client => client.fileStorage.regenerateThumbnails)
+    const fetchConvert = usePostFetchHelper(client => client.fileStorage.convertFormats)
+
+    watch(() => backgroundTasks.value?.some(task => task.type === "FILE_MAINTENANCE") ?? false, (active, wasActive) => {
+        if(wasActive && !active) refresh()
+    })
+
+    const regenerateThumbnails = async (form: FileMaintenanceForm, scopeLabel: string, confirm: boolean = true) => {
+        if(confirm && !await message.showYesNoMessage("confirm", `确定重新生成${scopeLabel}的缩略图吗？`, "将按当前缩略图格式设置重新生成。已打包的区块完成后会重新归档。")) {
+            return false
+        }
+        const ok = await fetchRegenerate(form)
+        if(ok) toast.toast("已提交缩略图重新生成任务", "success", "可在后台任务中查看进度。")
+        return ok
+    }
+
+    const chooseConvertTarget = async (scopeLabel: string): Promise<"jpg" | "webp" | null> => {
+        const choice = await message.showMessage({
+            title: "确认",
+            message: `将${scopeLabel}的原图转换为哪种格式？`,
+            detailMessage: "PNG、JPEG 可以转换为 WEBP，PNG、WEBP 可以转换为 JPEG。不支持的文件会跳过。已打包的区块完成后会重新归档。",
+            buttons: [
+                {name: "JPEG", action: "jpg", type: "primary"},
+                {name: "WEBP", action: "webp", type: "primary"},
+                {name: "取消", action: "cancel"},
+            ],
+            enter: "webp",
+            esc: "cancel",
+        })
+        return choice.action === "jpg" || choice.action === "webp" ? choice.action : null
+    }
+
+    const convertFormats = async (form: Omit<FileMaintenanceForm, "targetExtension">, scopeLabel: string, targetExtension?: "jpg" | "webp") => {
+        const target = targetExtension ?? await chooseConvertTarget(scopeLabel)
+        if(target == null) return false
+        const ok = await fetchConvert({...form, targetExtension: target})
+        if(ok) toast.toast("已提交格式转换任务", "success", "可在后台任务中查看进度。")
+        return ok
+    }
+
+    return {regenerateThumbnails, convertFormats, chooseConvertTarget}
 }

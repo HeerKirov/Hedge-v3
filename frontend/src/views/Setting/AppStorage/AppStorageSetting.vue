@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Button } from "@/components/universal"
-import { CheckBox, NumberInput } from "@/components/form"
+import { CheckBox, NumberInput, Select } from "@/components/form"
 import { useSettingStorage } from "@/services/setting"
 import { usePropertySot } from "@/utils/forms"
 import { toRefNullable } from "@/utils/reactivity"
@@ -16,6 +16,11 @@ const [blockMaxSize, blockMaxSizeSot, saveBlockMaxSize] = usePropertySot(toRefNu
 
 const [blockMaxCount, blockMaxCountSot, saveBlockMaxCount] = usePropertySot(toRefNullable(settingStorage, "blockMaxCount"))
 
+const thumbnailFormatItems: {value: "jpg" | "webp", label: string}[] = [
+    {value: "jpg", label: "JPEG"},
+    {value: "webp", label: "WEBP"},
+]
+
 defineEmits<{
     (e: "open-file-manager"): void
 }>()
@@ -25,6 +30,13 @@ defineEmits<{
 <template>
     <SettingSection v-if="!!settingStorage" title="存储位置" padded>
         <StorageBox v-model:storage-path="settingStorage.storagePath"/>
+    </SettingSection>
+    <SettingSection v-if="!!settingStorage" title="缩略图" description="此后新导入和手动重新生成的缩略图、示意图使用此格式。已有文件不会自动转换。">
+        <SettingRow title="生成格式">
+            <template #control>
+                <Select :items="thumbnailFormatItems" v-model:value="settingStorage.thumbnailFormat"/>
+            </template>
+        </SettingRow>
     </SettingSection>
     <SettingSection title="文件管理" description="按归档区块查看当前保存的文件。">
         <SettingRow title="浏览存储文件">
