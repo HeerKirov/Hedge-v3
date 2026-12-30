@@ -774,8 +774,8 @@ const ItemListDiv = styled.div<{ $searching: boolean }>`
     align-content: start;
     column-gap: ${SPACINGS[2]};
     grid-template-columns: ${p => p.$searching
-        ? "32px minmax(0, max-content) minmax(0, max-content) minmax(0, max-content) minmax(max-content, 1fr) max-content"
-        : "32px minmax(0, max-content) minmax(0, max-content) minmax(max-content, 1fr) max-content"};
+        ? "32px minmax(8em, 2fr) minmax(0, 1fr) minmax(4em, 0.8fr) minmax(0, 1fr) max-content"
+        : "32px minmax(8em, 2fr) minmax(0, 1fr) minmax(0, 1fr) max-content"};
 `
 
 const ItemRowDiv = styled.div<{ $selected: boolean }>`

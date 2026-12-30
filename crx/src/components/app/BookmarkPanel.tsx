@@ -116,9 +116,11 @@ const Content = memo(function Content(props: {tabState: TabState, state: Bookmar
     return <LayouttedDiv textAlign="left" margin={1}>
         <TitleRowDiv>
             <OpenManagerButton/>
-            <Input theme="underline" width="100%" placeholder="名称" value={info.title} onUpdateValue={title => updateBookmarkInfo({title})}/>
             <FolderSelector parent={state.parent} onUpdateParent={onUpdateParent}/>
         </TitleRowDiv>
+        <LayouttedDiv mt={1}>
+            <Input theme="underline" width="100%" placeholder="名称" value={info.title} onUpdateValue={title => updateBookmarkInfo({title})}/>
+        </LayouttedDiv>
         <OtherNameAndKeywordRowDiv $mode={otherNameAndKeywordMode}>
             <DynamicInputList mode="start" size="small" theme="underline" placeholder="新增别名" values={info.otherTitles} onUpdateValues={values => updateBookmarkInfo({otherTitles: values})}/>
             <KeywordList editable placeholder="新增关键词" inputTheme="underline" keywords={info.labels} onUpdateKeywords={labels => updateBookmarkInfo({labels})}/>
@@ -292,6 +294,10 @@ const TitleRowDiv = styled.div`
     justify-content: space-between;
     align-items: center;
     gap: ${SPACINGS[2]};
+    > *:last-child {
+        flex: 1;
+        min-width: 0;
+    }
 `
 
 const OtherNameAndKeywordRowDiv = styled.div<{ $mode: "single" | "multiple" }>`

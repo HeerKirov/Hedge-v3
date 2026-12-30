@@ -101,8 +101,11 @@ const FolderSelectorNode = memo(function FolderSelectorNode(props: {
 const BookmarkPopupContext = createContext<{collapseState: Record<string, "OPEN" | "CLOSED" | "TEMP_OPEN">, setCollapseState: (id: string, value: boolean) => void}>({collapseState: {}, setCollapseState: () => {}})
 
 const FolderSelectorButton = styled(Button)`
-    min-width: 40%;
-    flex: 1 0 auto;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 `
 
 const FolderSelectorPopupDiv = styled.div`
