@@ -5,6 +5,7 @@ import { DateInput, DynamicInputList, Input, KeywordList } from "@/components/fo
 import { TabState } from "@/hooks/tabs"
 import { useBookmarkPopupState, useBookmarkRecentFolders } from "@/hooks/data"
 import { Setting } from "@/functions/setting"
+import { openBookmarkManagerPage } from "@/functions/bookmark-page"
 import { DANBOORU_CONSTANTS, EHENTAI_CONSTANTS, FANBOX_CONSTANTS, FANTIA_CONSTANTS, GELBOORU_CONSTANTS, KEMONO_CONSTANTS, PIXIV_CONSTANTS, SANKAKUCOMPLEX_CONSTANTS } from "@/functions/sites"
 import { AnalysedBookmark, BookmarkParent, BookmarkState, BookmarkTreeNode, BookmarkUpdateInfo, useAnalyticalBookmark, useAutoUpdatePost, useBookmarkCreator, useBookmarkOfTab, useBookmarkTree, useRelatedBookmarks } from "@/hooks/bookmark"
 import { useOutsideClick } from "@/utils/sensors"
@@ -26,12 +27,15 @@ export const BookmarkPanel = memo(function BookmarkPanel(props: {tabState: TabSt
     const bookmarkRecentFoldersContext = useMemo(() => ({recentFolders, pushRecentFolder}), [recentFolders, pushRecentFolder])
 
     if(!isLegalDomain(props.tabState.url, props.setting.includeDomains, props.setting.excludeDomains)) {
-        return null
+        return <RootDiv>
+            <Button size="small" width="100%" onClick={() => { void openBookmarkManagerPage() }}><Icon icon="bookmark" mr={1}/>打开书签管理</Button>
+        </RootDiv>
     }
 
     return <BookmarkTreeContext.Provider value={bookmarkTreeContext}>
         <BookmarkRecentFoldersContext.Provider value={bookmarkRecentFoldersContext}>
             <RootDiv>
+                <Button size="small" width="100%" onClick={() => { void openBookmarkManagerPage() }}><Icon icon="bookmark" mr={1}/>打开书签管理</Button>
                 {bookmarkState === null || bookmarkInfo === null || bookmarkTree === null
                     ? <Empty tabState={props.tabState}/>
                     : <Detail tabState={props.tabState} state={bookmarkState} info={bookmarkInfo} updateBookmarkState={updateBookmarkState} updateBookmarkInfo={updateBookmarkInfo}/>
@@ -309,6 +313,9 @@ const RootDiv = styled.div`
     padding: ${SPACINGS[1]};
     box-sizing: border-box;
     text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: ${SPACINGS[1]};
     border: solid 1px ${LIGHT_MODE_COLORS["border"]};
     border-radius: ${RADIUS_SIZES["std"]};
     @media (prefers-color-scheme: dark) {

@@ -3,6 +3,7 @@ import { styled } from "styled-components"
 import { Button, Group, Icon, Label, LayouttedDiv, SecondaryText, Header, Separator } from "@/components/universal"
 import { CollapsePanel } from "@/components/layouts"
 import { Input, CheckBox, Select, MultilineAddList } from "@/components/form"
+import { openBookmarkManagerPage } from "@/functions/bookmark-page"
 import { defaultSetting, Setting } from "@/functions/setting"
 import { sessions } from "@/functions/storage"
 import { useAsyncLoading, useEditor, usePartialSet } from "@/utils/reactivity"
@@ -70,6 +71,10 @@ export function OptionsExtensionPanel(props: OptionsExtensionPanelProps) {
 
         <Separator spacing={[4, 1]}/>
         <Header>书签管理器</Header>
+        <LayouttedDiv mt={2}>
+            <Button size="small" onClick={() => { void openBookmarkManagerPage() }}><Icon icon="bookmark" mr={1}/>打开书签管理页</Button>
+            <SecondaryText>在独立页面中按目录浏览、搜索和编辑全部书签。</SecondaryText>
+        </LayouttedDiv>
         <TwoColDiv>
             <div>
                 <Label>排除的域名列表</Label>

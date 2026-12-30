@@ -392,7 +392,7 @@ export function useBookmarkCreator(recentFolders: BookmarkParent[]) {
     return {info, state, updateInfo, updateState, save}
 }
 
-function analyseBookmarkTitle(text: string): AnalysedBookmark {
+export function analyseBookmarkTitle(text: string): AnalysedBookmark {
     const result: AnalysedBookmark = {
         title: "",
         otherTitles: [],
@@ -511,7 +511,7 @@ function analyseBookmarkTitle(text: string): AnalysedBookmark {
     return result
 }
 
-function generateBookmarkTitle(info: AnalysedBookmark): string {
+export function generateBookmarkTitle(info: AnalysedBookmark): string {
     let text = info.title
 
     if(info.otherTitles.length > 0 || info.labels.length > 0 || info.comments.length > 0 || info.lastUpdated?.post || info.lastUpdated?.date) {

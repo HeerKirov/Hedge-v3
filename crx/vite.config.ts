@@ -25,4 +25,11 @@ export default defineConfig({
       '@': path.resolve(__dirname, 'src')
     }
   },
+  build: {
+    rollupOptions: {
+      input: {
+        bookmarks: path.resolve(__dirname, 'bookmarks.html')
+      }
+    }
+  },
 })
