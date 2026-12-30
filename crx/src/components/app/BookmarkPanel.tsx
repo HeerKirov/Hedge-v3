@@ -3,11 +3,12 @@ import styled, { css } from "styled-components"
 import { Button, FormattedText, Icon, IconImg, Label, LayouttedDiv, SecondaryText } from "@/components/universal"
 import { DateInput, DynamicInputList, Input, KeywordList } from "@/components/form"
 import { TabState } from "@/hooks/tabs"
-import { useBookmarkPopupState, useBookmarkRecentFolders } from "@/hooks/data"
+import { useBookmarkRecentFolders } from "@/hooks/data"
 import { Setting } from "@/functions/setting"
 import { openBookmarkManagerPage } from "@/functions/bookmark-page"
 import { DANBOORU_CONSTANTS, EHENTAI_CONSTANTS, FANBOX_CONSTANTS, FANTIA_CONSTANTS, GELBOORU_CONSTANTS, KEMONO_CONSTANTS, PIXIV_CONSTANTS, SANKAKUCOMPLEX_CONSTANTS } from "@/functions/sites"
 import { AnalysedBookmark, BookmarkParent, BookmarkState, BookmarkTreeNode, BookmarkUpdateInfo, useAnalyticalBookmark, useAutoUpdatePost, useBookmarkCreator, useBookmarkOfTab, useBookmarkTree, useRelatedBookmarks } from "@/hooks/bookmark"
+import { BookmarkFolderSelector } from "./BookmarkFolderSelector"
 import { useOutsideClick } from "@/utils/sensors"
 import { dates } from "@/utils/primitives"
 import { DARK_MODE_COLORS, ELEMENT_HEIGHTS, FONT_SIZES, LIGHT_MODE_COLORS, RADIUS_SIZES, SPACINGS } from "@/styles"
@@ -28,14 +29,13 @@ export const BookmarkPanel = memo(function BookmarkPanel(props: {tabState: TabSt
 
     if(!isLegalDomain(props.tabState.url, props.setting.includeDomains, props.setting.excludeDomains)) {
         return <RootDiv>
-            <Button size="small" width="100%" onClick={() => { void openBookmarkManagerPage() }}><Icon icon="bookmark" mr={1}/>打开书签管理</Button>
+            <OpenManagerButton/>
         </RootDiv>
     }
 
     return <BookmarkTreeContext.Provider value={bookmarkTreeContext}>
         <BookmarkRecentFoldersContext.Provider value={bookmarkRecentFoldersContext}>
             <RootDiv>
-                <Button size="small" width="100%" onClick={() => { void openBookmarkManagerPage() }}><Icon icon="bookmark" mr={1}/>打开书签管理</Button>
                 {bookmarkState === null || bookmarkInfo === null || bookmarkTree === null
                     ? <Empty tabState={props.tabState}/>
                     : <Detail tabState={props.tabState} state={bookmarkState} info={bookmarkInfo} updateBookmarkState={updateBookmarkState} updateBookmarkInfo={updateBookmarkInfo}/>
@@ -43,6 +43,10 @@ export const BookmarkPanel = memo(function BookmarkPanel(props: {tabState: TabSt
             </RootDiv>
         </BookmarkRecentFoldersContext.Provider>
     </BookmarkTreeContext.Provider>
+})
+
+const OpenManagerButton = memo(function OpenManagerButton() {
+    return <Button square size="small" mode="border" title="打开书签管理" onClick={() => { void openBookmarkManagerPage() }}><Icon icon="bookmark"/></Button>
 })
 
 const Empty = memo(function Empty(props: {tabState: TabState}) {
@@ -53,7 +57,12 @@ const Empty = memo(function Empty(props: {tabState: TabState}) {
     const onCancel = useCallback(() => setCreateMode(false), [])
     
     return <>
-        {createMode ? <Creator tabState={tabState} onCancel={onCancel}/> : <Button size="small" width="100%" onClick={() => setCreateMode(true)}><Icon icon="star" mr={1}/>添加为书签</Button>}
+        {createMode
+            ? <Creator tabState={tabState} onCancel={onCancel}/>
+            : <EmptyRowDiv>
+                <OpenManagerButton/>
+                <Button size="small" width="100%" onClick={() => setCreateMode(true)}><Icon icon="star" mr={1}/>添加为书签</Button>
+            </EmptyRowDiv>}
     </>
 })
 
@@ -106,6 +115,7 @@ const Content = memo(function Content(props: {tabState: TabState, state: Bookmar
 
     return <LayouttedDiv textAlign="left" margin={1}>
         <TitleRowDiv>
+            <OpenManagerButton/>
             <Input theme="underline" width="100%" placeholder="名称" value={info.title} onUpdateValue={title => updateBookmarkInfo({title})}/>
             <FolderSelector parent={state.parent} onUpdateParent={onUpdateParent}/>
         </TitleRowDiv>
@@ -167,60 +177,9 @@ const LastUpdatedEditor = memo(function LastUpdatedEditor(props: {date: Date | n
 })
 
 const FolderSelector = memo(function FolderSelector(props: {parent: BookmarkState["parent"], onUpdateParent: (parent: BookmarkParent) => void}) {
-    const { parent, onUpdateParent } = props
-
-    const [visible, setVisible] = useState(false)
-
-    const open = useCallback(() => setVisible(true), [])
-    const close = useCallback(() => setVisible(false), [])
-
-    return <>
-        <FolderSelectorButton mode="border" align="left" onClick={open}><Icon icon="folder" mr={1}/>{parent?.title ?? "(无目录)"}</FolderSelectorButton>
-        {visible && <FolderSelectorPopup selectedId={parent?.id} onClose={close} onSelect={onUpdateParent}/>}
-    </>
-})
-
-const FolderSelectorPopup = memo(function FolderSelectorPopup(props: {selectedId: string | undefined, onSelect: (node: BookmarkTreeNode) => void, onClose: () => void}) {
-    const { selectedId, onClose, onSelect: onSelectEmit } = props
-
     const { tree, indexedRef } = useContext(BookmarkTreeContext)
 
-    const { collapseState, setCollapseState } = useBookmarkPopupState(selectedId, indexedRef)
-
-    const divRef = useRef<HTMLDivElement>(null)
-
-    useOutsideClick(divRef, onClose, true)
-
-    const onSelect = useCallback((node: BookmarkTreeNode) => {
-        onSelectEmit(node)
-        onClose()
-    }, [onSelectEmit, onClose])
-
-    return <BookmarkPopupContext.Provider value={useMemo(() => ({collapseState, setCollapseState}), [collapseState])}>
-        <FolderSelectorPopupDiv ref={divRef}>
-            {tree.map(child => <FolderSelectorNode key={child.id} node={child} layer={0} selectedId={selectedId} onSelect={onSelect}/>)}
-        </FolderSelectorPopupDiv>
-    </BookmarkPopupContext.Provider>
-})
-
-const FolderSelectorNode = memo(function FolderSelectorNode(props: {node: BookmarkTreeNode, layer: number, selectedId: string | undefined, onSelect: (node: BookmarkTreeNode) => void}) {
-    const { node, layer, selectedId, onSelect } = props
-
-    const { collapseState, setCollapseState } = useContext(BookmarkPopupContext)
-
-    const isOpen = collapseState[node.id] === "OPEN" || collapseState[node.id] === "TEMP_OPEN"
-
-    const toggleOpen = useCallback(() => setCollapseState(node.id, !isOpen), [node.id, isOpen])
-
-    return <>
-        <FolderSelectorNodeDiv $layer={layer} $selected={selectedId === node.id}>
-            <LayouttedDiv color={node.children.length > 0 ? undefined : "tertiary"} onClick={toggleOpen}>
-                <Icon icon={node.children.length > 0 && isOpen ? "caret-down" : "caret-right"} mr={1}/>
-            </LayouttedDiv>
-            <div onClick={() => onSelect(node)}>{node.title}</div>
-        </FolderSelectorNodeDiv>
-        {isOpen && node.children.map(child => <FolderSelectorNode key={child.id} node={child} layer={layer + 1} selectedId={selectedId} onSelect={onSelect}/>)}
-    </>
+    return <BookmarkFolderSelector parent={props.parent} tree={tree} indexedRef={indexedRef} onUpdateParent={props.onUpdateParent}/>
 })
 
 const RelatedBookmarks = memo(function RelatedBookmarks(props: {selfId: string, title: string}) {
@@ -307,8 +266,6 @@ const BookmarkRecentFoldersContext = createContext<{recentFolders: BookmarkParen
 
 const BookmarkTreeContext = createContext<{tree: BookmarkTreeNode[], indexedRef: RefObject<Record<string, BookmarkTreeNode | undefined>>}>({tree: [], indexedRef: {current: {}}})
 
-const BookmarkPopupContext = createContext<{collapseState: Record<string, "OPEN" | "CLOSED" | "TEMP_OPEN">, setCollapseState: (id: string, value: boolean) => void}>({collapseState: {}, setCollapseState: () => {}})
-
 const RootDiv = styled.div`
     padding: ${SPACINGS[1]};
     box-sizing: border-box;
@@ -320,6 +277,16 @@ const RootDiv = styled.div`
     border-radius: ${RADIUS_SIZES["std"]};
     @media (prefers-color-scheme: dark) {
         border-color: ${DARK_MODE_COLORS["border"]};
+    }
+`
+
+const EmptyRowDiv = styled.div`
+    display: flex;
+    align-items: center;
+    gap: ${SPACINGS[1]};
+    > button:last-child {
+        flex: 1;
+        width: auto;
     }
 `
 
@@ -387,71 +354,6 @@ const AutoUpdateFormDiv = styled.div<{ $notFirstPage: boolean }>`
     > .warning {
         width: 100%;
         font-size: ${FONT_SIZES["small"]};
-    }
-`
-
-const FolderSelectorButton = styled(Button)`
-    min-width: 40%;
-    flex: 1 0 auto;
-`
-
-const FolderSelectorPopupDiv = styled.div`
-    position: absolute;
-    z-index: 10;
-    top: ${SPACINGS[2]};
-    right: ${SPACINGS[2]};
-    min-width: 10em;
-    max-width: calc(100vw - ${SPACINGS[4]});
-    min-height: 4em;
-    max-height: 80vh;
-    overflow-y: auto;
-
-    padding: ${SPACINGS[2]};
-
-    border: solid 1px ${LIGHT_MODE_COLORS["border"]};
-    border-radius: ${RADIUS_SIZES["std"]};
-    @media (prefers-color-scheme: dark) {
-        border-color: ${DARK_MODE_COLORS["border"]};
-    }
-    padding: ${SPACINGS[1]};
-    background-color: ${LIGHT_MODE_COLORS["block"]};
-    @media (prefers-color-scheme: dark) {
-        background-color: ${DARK_MODE_COLORS["block"]};
-    }
-`
-
-const FolderSelectorNodeDiv = styled.div<{ $layer: number, $selected: boolean }>`
-    display: flex;
-    justify-content: space-between;
-    ${p => p.$selected && css`
-        background-color: ${LIGHT_MODE_COLORS["primary"]};
-        color: ${LIGHT_MODE_COLORS["text-inverted"]};
-        @media (prefers-color-scheme: dark) {
-            background-color: ${DARK_MODE_COLORS["primary"]};
-            color: ${DARK_MODE_COLORS["text-inverted"]};
-        }
-    `}
-    &:not(:last-child) {
-        border-bottom: solid 1px ${LIGHT_MODE_COLORS["border"]};
-        @media (prefers-color-scheme: dark) {
-            border-color: ${DARK_MODE_COLORS["border"]};
-        }
-    }
-
-    > div:first-child {
-        padding: ${SPACINGS[1]} 0 ${SPACINGS[1]} ${p => p.$layer + 0.25}rem;
-        flex: 0 0 auto;
-    }
-    > div:last-child {
-        padding: ${SPACINGS[1]};
-        width: 100%;
-        cursor: pointer;
-        &:hover {
-            color: ${p => p.$selected ? LIGHT_MODE_COLORS["text-inverted"] : LIGHT_MODE_COLORS["primary"]};
-            @media (prefers-color-scheme: dark) {
-                color: ${p => p.$selected ? DARK_MODE_COLORS["text-inverted"] : DARK_MODE_COLORS["primary"]};
-            }
-        }
     }
 `
 

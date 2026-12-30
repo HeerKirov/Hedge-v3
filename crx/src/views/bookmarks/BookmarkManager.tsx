@@ -2,31 +2,34 @@ import { memo, RefObject, useCallback, useEffect, useMemo, useRef, useState } fr
 import styled, { css } from "styled-components"
 import { Button, FormattedText, Icon, IconImg, Label, SecondaryText } from "@/components/universal"
 import { DateInput, DynamicInputList, Input, KeywordList } from "@/components/form"
-import { openBookmarkUrl } from "@/functions/bookmark-page"
+import { openBookmarkUrl, readBookmarkManagerLocation, writeBookmarkManagerLocation } from "@/functions/bookmark-page"
 import { DANBOORU_CONSTANTS, EHENTAI_CONSTANTS, FANBOX_CONSTANTS, FANTIA_CONSTANTS, GELBOORU_CONSTANTS, KEMONO_CONSTANTS, PIXIV_CONSTANTS, SANKAKUCOMPLEX_CONSTANTS } from "@/functions/sites"
-import { AnalysedBookmark, analyseBookmarkTitle, BookmarkTreeNode, generateBookmarkTitle, useAnalyticalBookmark, useAutoUpdatePost, useRelatedBookmarks } from "@/hooks/bookmark"
+import { AnalysedBookmark, analyseBookmarkTitle, BookmarkParent, BookmarkTreeNode, useAnalyticalBookmark, useRelatedBookmarks } from "@/hooks/bookmark"
 import { BookmarkManagerNode, canModifyNode, collectDescendantIds, flattenNodes, folderPath, isFolderNode, matchesSearch, useBookmarkManagerTree } from "@/hooks/bookmark-manager"
 import { useBookmarkPopupState } from "@/hooks/data"
-import { TabState } from "@/hooks/tabs"
+import { BookmarkFolderSelector } from "@/components/app/BookmarkFolderSelector"
 import { dates } from "@/utils/primitives"
-import { useOutsideClick } from "@/utils/sensors"
-import { DARK_MODE_COLORS, ELEMENT_HEIGHTS, FONT_SIZES, LIGHT_MODE_COLORS, RADIUS_SIZES, SPACINGS } from "@/styles"
+import { DARK_MODE_COLORS, FONT_SIZES, LIGHT_MODE_COLORS, RADIUS_SIZES, SPACINGS } from "@/styles"
 import { PixivIcon, SankakuIcon, DanbooruIcon, EHentaiIcon, FanboxIcon, FantiaIcon, GelbooruIcon, KemonoIcon } from "@/styles/assets"
 
 type Selection = {kind: "folder" | "bookmark", id: string}
 
 type DialogState =
     | {type: "create-folder"}
-    | {type: "create-bookmark"}
-    | {type: "move", id: string}
     | null
 
 export function BookmarkManager() {
     const { roots, folderTree, indexedRef, ready } = useBookmarkManagerTree()
-    const [currentFolderId, setCurrentFolderId] = useState<string>()
+    const initialLocation = useMemo(() => readBookmarkManagerLocation(), [])
+    const [currentFolderId, setCurrentFolderId] = useState<string | undefined>(initialLocation.folderId)
     const [selection, setSelection] = useState<Selection | null>(null)
-    const [searchText, setSearchText] = useState("")
+    const [searchText, setSearchText] = useState(initialLocation.query)
     const [dialog, setDialog] = useState<DialogState>(null)
+    const searchInputRef = useRef<HTMLElement | null>(null)
+    const currentFolderIdRef = useRef(currentFolderId)
+    const searchTextRef = useRef(searchText)
+    currentFolderIdRef.current = currentFolderId
+    searchTextRef.current = searchText
 
     const activeFolderId = currentFolderId ?? roots[0]?.id
     const currentFolder = activeFolderId !== undefined ? indexedRef.current[activeFolderId] : undefined
@@ -41,8 +44,12 @@ export function BookmarkManager() {
             const fallback = roots[0]?.id
             setCurrentFolderId(fallback)
             setSelection(fallback !== undefined ? {kind: "folder", id: fallback} : null)
+            writeBookmarkManagerLocation({folderId: fallback, query: searchTextRef.current}, "replace")
+        }else if(selection === null) {
+            setSelection({kind: "folder", id: currentFolderId})
+            writeBookmarkManagerLocation({folderId: currentFolderId, query: searchTextRef.current}, "replace")
         }
-    }, [ready, roots, currentFolderId, indexedRef])
+    }, [ready, roots, currentFolderId, selection, indexedRef])
 
     useEffect(() => {
         if(!ready || selection === null || currentFolderId === undefined) {
@@ -71,12 +78,26 @@ export function BookmarkManager() {
         setCurrentFolderId(folderId)
         setSelection({kind: "folder", id: folderId})
         setSearchText("")
+        writeBookmarkManagerLocation({folderId, query: ""}, "push")
+    }, [])
+
+    const updateSearchText = useCallback((value: string) => {
+        const wasSearching = searchTextRef.current.trim().length > 0
+        const nowSearching = value.trim().length > 0
+        setSearchText(value)
+        // 从目录视图开始搜索时留下一条历史，继续输入只改当前地址。
+        writeBookmarkManagerLocation(
+            {folderId: currentFolderIdRef.current, query: value},
+            !wasSearching && nowSearching ? "push" : "replace"
+        )
     }, [])
 
     const selectNode = useCallback((node: BookmarkManagerNode) => {
         setSelection({kind: isFolderNode(node) ? "folder" : "bookmark", id: node.id})
         if(searching && node.parentId !== undefined) {
-            setCurrentFolderId(isFolderNode(node) ? node.id : node.parentId)
+            const folderId = isFolderNode(node) ? node.id : node.parentId
+            setCurrentFolderId(folderId)
+            writeBookmarkManagerLocation({folderId, query: searchTextRef.current}, "replace")
         }
     }, [searching])
 
@@ -96,33 +117,19 @@ export function BookmarkManager() {
         setDialog(null)
         setSearchText("")
         setSelection({kind: "folder", id: created.id})
+        writeBookmarkManagerLocation({folderId: activeFolderId, query: ""}, "replace")
     }, [activeFolderId])
 
-    const createBookmark = useCallback(async (title: string, url: string) => {
-        if(activeFolderId === undefined) {
+    const moveNode = useCallback(async (id: string, parent: BookmarkParent) => {
+        const node = indexedRef.current[id]
+        if(node === undefined || node.parentId === parent.id) {
             return
         }
-        const analysed = analyseBookmarkTitle(title)
-        const created = await chrome.bookmarks.create({
-            parentId: activeFolderId,
-            title: generateBookmarkTitle({...analysed, title: analysed.title || title || url}),
-            url
-        })
-        setDialog(null)
-        setSearchText("")
-        setSelection({kind: "bookmark", id: created.id})
-    }, [activeFolderId])
-
-    const moveNode = useCallback(async (id: string, parentId: string) => {
-        await chrome.bookmarks.move(id, {parentId})
-        setDialog(null)
-        const node = indexedRef.current[id]
-        if(node && isFolderNode(node)) {
-            setCurrentFolderId(id)
-        }else if(node?.parentId !== undefined) {
-            setCurrentFolderId(parentId)
-        }
-        setSelection(node ? {kind: isFolderNode(node) ? "folder" : "bookmark", id} : null)
+        await chrome.bookmarks.move(id, {parentId: parent.id})
+        const folderId = isFolderNode(node) ? id : parent.id
+        setCurrentFolderId(folderId)
+        setSelection({kind: isFolderNode(node) ? "folder" : "bookmark", id})
+        writeBookmarkManagerLocation({folderId, query: searchTextRef.current}, "replace")
     }, [indexedRef])
 
     const removeSelected = useCallback(async () => {
@@ -139,6 +146,7 @@ export function BookmarkManager() {
             if(parentId !== undefined && parentId !== "0") {
                 setCurrentFolderId(parentId)
                 setSelection({kind: "folder", id: parentId})
+                writeBookmarkManagerLocation({folderId: parentId, query: searchTextRef.current}, "replace")
             }
         }else{
             const ok = window.confirm(`确定删除书签“${analyseBookmarkTitle(selectedNode.title).title || selectedNode.title}”吗？`)
@@ -170,7 +178,35 @@ export function BookmarkManager() {
     }, [])
 
     useEffect(() => {
+        const applyLocation = () => {
+            const location = readBookmarkManagerLocation()
+            setSearchText(location.query)
+            if(location.folderId !== undefined) {
+                if(location.folderId !== currentFolderIdRef.current) {
+                    setSelection({kind: "folder", id: location.folderId})
+                }
+                setCurrentFolderId(location.folderId)
+            }
+        }
+        window.addEventListener("popstate", applyLocation)
+        window.addEventListener("hashchange", applyLocation)
+        return () => {
+            window.removeEventListener("popstate", applyLocation)
+            window.removeEventListener("hashchange", applyLocation)
+        }
+    }, [])
+
+    useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
+            if((e.ctrlKey || e.metaKey) && !e.altKey && e.code === "KeyF") {
+                e.preventDefault()
+                const input = searchInputRef.current
+                if(input instanceof HTMLInputElement) {
+                    input.focus()
+                    input.select()
+                }
+                return
+            }
             if(dialog !== null) {
                 return
             }
@@ -186,8 +222,8 @@ export function BookmarkManager() {
                 void openNode(selectedNode)
             }
         }
-        window.addEventListener("keydown", onKeyDown)
-        return () => window.removeEventListener("keydown", onKeyDown)
+        window.addEventListener("keydown", onKeyDown, true)
+        return () => window.removeEventListener("keydown", onKeyDown, true)
     }, [dialog, removeSelected, openNode, selectedNode])
 
     if(!ready) {
@@ -198,11 +234,9 @@ export function BookmarkManager() {
         <ToolbarDiv>
             <SearchBoxDiv>
                 <Icon icon="search"/>
-                <Input width="100%" placeholder="搜索全部书签" value={searchText} updateOnInput onUpdateValue={setSearchText}/>
+                <Input ref={searchInputRef} width="100%" placeholder="搜索全部书签" value={searchText} updateOnInput onUpdateValue={updateSearchText}/>
             </SearchBoxDiv>
             <Button size="small" mode="border" onClick={() => setDialog({type: "create-folder"})} disabled={activeFolderId === undefined}><Icon icon="folder" mr={1}/>新建目录</Button>
-            <Button size="small" mode="border" onClick={() => setDialog({type: "create-bookmark"})} disabled={activeFolderId === undefined}><Icon icon="plus" mr={1}/>新建书签</Button>
-            <Button size="small" mode="border" type="danger" onClick={() => { void removeSelected() }} disabled={!canModifyNode(selectedNode)}><Icon icon="trash" mr={1}/>删除</Button>
         </ToolbarDiv>
         <BodyDiv>
             <LeftDiv>
@@ -233,7 +267,7 @@ export function BookmarkManager() {
                     onRenameFolder={renameFolder}
                     onUpdateBookmarkTitle={updateBookmarkTitle}
                     onUpdateBookmarkUrl={updateBookmarkUrl}
-                    onMove={id => setDialog({type: "move", id})}
+                    onMove={moveNode}
                     onOpen={openNode}
                     onDelete={() => { void removeSelected() }}
                     onSelectRelated={id => {
@@ -241,6 +275,7 @@ export function BookmarkManager() {
                         if(node) {
                             if(node.parentId !== undefined) {
                                 setCurrentFolderId(node.parentId)
+                                writeBookmarkManagerLocation({folderId: node.parentId, query: ""}, "push")
                             }
                             setSearchText("")
                             setSelection({kind: "bookmark", id})
@@ -250,14 +285,6 @@ export function BookmarkManager() {
             </RightDiv>
         </BodyDiv>
         {dialog?.type === "create-folder" && <TextDialog title="新建目录" label="目录名称" confirmText="创建" onCancel={() => setDialog(null)} onConfirm={title => { void createFolder(title) }}/>}
-        {dialog?.type === "create-bookmark" && <BookmarkCreateDialog onCancel={() => setDialog(null)} onConfirm={(title, url) => { void createBookmark(title, url) }}/>}
-        {dialog?.type === "move" && <MoveDialog
-            node={indexedRef.current[dialog.id]}
-            folderTree={folderTree}
-            indexedRef={indexedRef}
-            onCancel={() => setDialog(null)}
-            onConfirm={parentId => { void moveNode(dialog.id, parentId) }}
-        />}
     </RootDiv>
 }
 
@@ -346,7 +373,7 @@ const ItemList = memo(function ItemList(props: {
         return <EmptyHint>{props.searching ? "没有匹配的书签。" : "这个目录是空的。"}</EmptyHint>
     }
 
-    return <ItemListDiv>
+    return <ItemListDiv $searching={props.searching}>
         {props.items.map(item => <ItemRow
             key={item.id}
             node={item}
@@ -371,20 +398,18 @@ const ItemRow = memo(function ItemRow(props: {
     const analysed = !isFolderNode(node) ? analyseBookmarkTitle(node.title) : null
 
     return <ItemRowDiv $selected={selected} onClick={() => onSelect(node)} onDoubleClick={() => onOpen(node)}>
-        {isFolderNode(node) ? <Icon icon="folder"/> : <BookmarkFavicon url={node.url ?? ""}/>}
-        <div className="content">
-            <div className="title">
-                {analysed ? analysed.title || node.title : node.title}
-                {analysed && analysed.otherTitles.length > 0 && <FormattedText color="secondary" size="small" ml={1}>({analysed.otherTitles.join("/")})</FormattedText>}
-            </div>
-            <div className="meta">
-                {analysed && analysed.labels.length > 0 && <span>{analysed.labels.map(label => `[${label}]`).join("")}</span>}
-                {analysed && analysed.comments.length > 0 && <span>{analysed.comments.join(" / ")}</span>}
-                {analysed?.lastUpdated?.date && <span>{dates.toFormatDate(analysed.lastUpdated.date)}</span>}
-                {searching && parentTitle && <span>{parentTitle}</span>}
-                {!isFolderNode(node) && node.url && <span className="url">{node.url}</span>}
-            </div>
+        <div className="icon">{isFolderNode(node) ? <Icon icon="folder"/> : <BookmarkFavicon url={node.url ?? ""}/>}</div>
+        <div className="name">
+            <span className="title">{analysed ? analysed.title || node.title : node.title}</span>
+            {analysed && analysed.otherTitles.length > 0 && <span className="aliases">{analysed.otherTitles.join(" / ")}</span>}
         </div>
+        <div className="meta">
+            {analysed && analysed.labels.map(label => <span key={label} className="label">[{label}]</span>)}
+            {analysed && analysed.comments.length > 0 && <span className="comment">{analysed.comments.join(" / ")}</span>}
+        </div>
+        {searching && <div className="folder">{parentTitle ?? ""}</div>}
+        <div className="url">{!isFolderNode(node) ? node.url : ""}</div>
+        <div className="date">{analysed?.lastUpdated?.date ? dates.toFormatDate(analysed.lastUpdated.date) : ""}</div>
     </ItemRowDiv>
 })
 
@@ -395,21 +420,34 @@ const DetailPanel = memo(function DetailPanel(props: {
     onRenameFolder: (id: string, title: string) => Promise<void>
     onUpdateBookmarkTitle: (id: string, title: string) => Promise<void>
     onUpdateBookmarkUrl: (id: string, url: string) => Promise<void>
-    onMove: (id: string) => void
+    onMove: (id: string, parent: BookmarkParent) => Promise<void>
     onOpen: (node: BookmarkManagerNode) => void
     onDelete: () => void
     onSelectRelated: (id: string) => void
 }) {
     const { node } = props
+    const folderIndexedRef = useMemo(() => {
+        const indexed: Record<string, BookmarkTreeNode | undefined> = {}
+        const walk = (nodes: BookmarkTreeNode[]) => {
+            for(const item of nodes) {
+                indexed[item.id] = item
+                walk(item.children)
+            }
+        }
+        walk(props.folderTree)
+        return {current: indexed}
+    }, [props.folderTree])
+
     if(node === undefined) {
         return <EmptyHint>选择一个目录或书签以查看详情。</EmptyHint>
     }
     if(isFolderNode(node)) {
-        return <FolderDetail node={node} onRenameFolder={props.onRenameFolder} onMove={props.onMove} onOpen={props.onOpen} onDelete={props.onDelete}/>
+        return <FolderDetail node={node} folderTree={props.folderTree} folderIndexedRef={folderIndexedRef} indexedRef={props.indexedRef} onRenameFolder={props.onRenameFolder} onMove={props.onMove} onOpen={props.onOpen} onDelete={props.onDelete}/>
     }
     return <BookmarkDetail
         node={node}
         folderTree={props.folderTree}
+        folderIndexedRef={folderIndexedRef}
         indexedRef={props.indexedRef}
         onUpdateBookmarkTitle={props.onUpdateBookmarkTitle}
         onUpdateBookmarkUrl={props.onUpdateBookmarkUrl}
@@ -422,24 +460,36 @@ const DetailPanel = memo(function DetailPanel(props: {
 
 const FolderDetail = memo(function FolderDetail(props: {
     node: BookmarkManagerNode
+    folderTree: BookmarkTreeNode[]
+    folderIndexedRef: RefObject<Record<string, BookmarkTreeNode | undefined>>
+    indexedRef: RefObject<Record<string, BookmarkManagerNode | undefined>>
     onRenameFolder: (id: string, title: string) => Promise<void>
-    onMove: (id: string) => void
+    onMove: (id: string, parent: BookmarkParent) => Promise<void>
     onOpen: (node: BookmarkManagerNode) => void
     onDelete: () => void
 }) {
     const { node } = props
     const editable = canModifyNode(node)
+    const parent = node.parentId !== undefined ? {id: node.parentId, title: props.indexedRef.current[node.parentId]?.title ?? ""} : undefined
+    const blockedIds = useMemo(() => collectDescendantIds(node), [node])
 
     return <DetailDiv>
         <Label>目录</Label>
-        {editable
-            ? <Input width="100%" value={node.title} onUpdateValue={title => { void props.onRenameFolder(node.id, title) }}/>
-            : <FormattedText bold>{node.title}</FormattedText>}
-        <SecondaryText>{node.permanent ? "系统目录不能改名、移动或删除。" : node.unmodifiable ? "此目录由策略管理，不能修改。" : `包含 ${node.children.length} 项`}</SecondaryText>
+        <TitleRowDiv>
+            {editable
+                ? <Input width="100%" value={node.title} onUpdateValue={title => { void props.onRenameFolder(node.id, title) }}/>
+                : <FormattedText bold>{node.title}</FormattedText>}
+            {editable && <BookmarkFolderSelector
+                parent={parent}
+                tree={props.folderTree}
+                indexedRef={props.folderIndexedRef}
+                blockedIds={blockedIds}
+                onUpdateParent={next => { void props.onMove(node.id, next) }}
+            />}
+        </TitleRowDiv>
         <ActionRowDiv>
             <Button size="small" mode="border" onClick={() => props.onOpen(node)}><Icon icon="folder-open" mr={1}/>打开</Button>
-            <Button size="small" mode="border" disabled={!editable} onClick={() => props.onMove(node.id)}><Icon icon="arrow-right" mr={1}/>移动</Button>
-            <Button size="small" mode="border" type="danger" disabled={!editable} onClick={props.onDelete}><Icon icon="trash" mr={1}/>删除</Button>
+            {editable && <Button square size="small" mode="border" type="danger" title="删除" onClick={props.onDelete}><Icon icon="trash"/></Button>}
         </ActionRowDiv>
     </DetailDiv>
 })
@@ -447,10 +497,11 @@ const FolderDetail = memo(function FolderDetail(props: {
 const BookmarkDetail = memo(function BookmarkDetail(props: {
     node: BookmarkManagerNode
     folderTree: BookmarkTreeNode[]
+    folderIndexedRef: RefObject<Record<string, BookmarkTreeNode | undefined>>
     indexedRef: RefObject<Record<string, BookmarkManagerNode | undefined>>
     onUpdateBookmarkTitle: (id: string, title: string) => Promise<void>
     onUpdateBookmarkUrl: (id: string, url: string) => Promise<void>
-    onMove: (id: string) => void
+    onMove: (id: string, parent: BookmarkParent) => Promise<void>
     onOpen: (node: BookmarkManagerNode) => void
     onDelete: () => void
     onSelectRelated: (id: string) => void
@@ -473,8 +524,6 @@ const BookmarkDetail = memo(function BookmarkDetail(props: {
     }, [node.id, props.onUpdateBookmarkTitle])
 
     const { bookmarkInfo, updateBookmarkInfo } = useAnalyticalBookmark(bookmarkState, updateBookmarkState)
-    const tabState = useTabStateOfUrl(node.url)
-    const parentTitle = node.parentId !== undefined ? props.indexedRef.current[node.parentId]?.title : undefined
 
     if(bookmarkInfo === null) {
         return <EmptyHint>正在解析书签...</EmptyHint>
@@ -482,18 +531,25 @@ const BookmarkDetail = memo(function BookmarkDetail(props: {
 
     return <DetailDiv>
         <Label>书签</Label>
-        <Input width="100%" placeholder="名称" value={bookmarkInfo.title} disabled={!editable} onUpdateValue={title => { void updateBookmarkInfo({title}) }}/>
+        <TitleRowDiv>
+            <Input width="100%" placeholder="名称" value={bookmarkInfo.title} disabled={!editable} onUpdateValue={title => { void updateBookmarkInfo({title}) }}/>
+            <BookmarkFolderSelector
+                parent={bookmarkState.parent}
+                tree={props.folderTree}
+                indexedRef={props.folderIndexedRef}
+                disabled={!editable}
+                onUpdateParent={parent => { void props.onMove(node.id, parent) }}
+            />
+        </TitleRowDiv>
         <Input width="100%" placeholder="URL" value={node.url ?? ""} disabled={!editable} onUpdateValue={url => { void props.onUpdateBookmarkUrl(node.id, url) }}/>
-        <SecondaryText>所在目录：{parentTitle ?? "(无目录)"}</SecondaryText>
         <DynamicInputList mode="stretch" size="small" theme="underline" placeholder="新增别名" disabled={!editable} values={bookmarkInfo.otherTitles} onUpdateValues={editable ? values => { void updateBookmarkInfo({otherTitles: values}) } : undefined}/>
         <KeywordList editable={editable} placeholder="新增关键词" inputTheme="underline" keywords={bookmarkInfo.labels} onUpdateKeywords={editable ? labels => { void updateBookmarkInfo({labels}) } : undefined}/>
         <Input type="textarea" width="100%" minHeight="4em" placeholder="备注" disabled={!editable} value={bookmarkInfo.comments.join("\n")} onUpdateValue={comments => { void updateBookmarkInfo({comments: comments.split("\n").filter(comment => comment.trim().length > 0)}) }}/>
-        <LastUpdatedEditor date={bookmarkInfo.lastUpdated?.date ?? null} post={bookmarkInfo.lastUpdated?.post ?? null} tabState={tabState} disabled={!editable} updateBookmarkInfo={updateBookmarkInfo}/>
+        <LastUpdatedEditor date={bookmarkInfo.lastUpdated?.date ?? null} post={bookmarkInfo.lastUpdated?.post ?? null} disabled={!editable} updateBookmarkInfo={updateBookmarkInfo}/>
         <RelatedBookmarks selfId={node.id} title={bookmarkInfo.title} onSelect={props.onSelectRelated}/>
         <ActionRowDiv>
             <Button size="small" mode="border" onClick={() => props.onOpen(node)}><Icon icon="up-right-from-square" mr={1}/>打开</Button>
-            <Button size="small" mode="border" disabled={!editable} onClick={() => props.onMove(node.id)}><Icon icon="arrow-right" mr={1}/>移动</Button>
-            <Button size="small" mode="border" type="danger" disabled={!editable} onClick={props.onDelete}><Icon icon="trash" mr={1}/>删除</Button>
+            {editable && <Button square size="small" mode="border" type="danger" title="删除" onClick={props.onDelete}><Icon icon="trash"/></Button>}
         </ActionRowDiv>
     </DetailDiv>
 })
@@ -501,43 +557,18 @@ const BookmarkDetail = memo(function BookmarkDetail(props: {
 const LastUpdatedEditor = memo(function LastUpdatedEditor(props: {
     date: Date | null
     post: string | null
-    tabState: TabState
     disabled: boolean
     updateBookmarkInfo: (info: Partial<AnalysedBookmark>) => Promise<void>
 }) {
-    const { date, post, tabState, disabled, updateBookmarkInfo } = props
-    const [autoUpdateForm, setAutoUpdateForm] = useState<{post: string, date: Date, notFirstPage: boolean} | null>(null)
-    const { isArtworksPage, getAutoUpdateValue } = useAutoUpdatePost(tabState)
+    const { date, post, disabled, updateBookmarkInfo } = props
 
     const updateLastUpdatedDate = useCallback((next: Date | undefined) => { void updateBookmarkInfo({lastUpdated: {date: next ?? null, post: post ?? null}}) }, [post, updateBookmarkInfo])
     const updateLastUpdatedPost = useCallback((next: string | null) => { void updateBookmarkInfo({lastUpdated: {date: date ?? null, post: next}}) }, [date, updateBookmarkInfo])
 
-    const clickUpdate = useCallback(async () => {
-        const autoUpdateValue = await getAutoUpdateValue()
-        if(autoUpdateValue) {
-            setAutoUpdateForm(autoUpdateValue)
-        }
-    }, [getAutoUpdateValue])
-
-    const clickConfirm = useCallback(() => {
-        if(autoUpdateForm) {
-            void updateBookmarkInfo({lastUpdated: {date: autoUpdateForm.date, post: autoUpdateForm.post}})
-            setAutoUpdateForm(null)
-        }
-    }, [autoUpdateForm, updateBookmarkInfo])
-
-    const autoUpdateFormDivRef = useRef<HTMLDivElement>(null)
-    useOutsideClick(autoUpdateFormDivRef, useCallback(() => setAutoUpdateForm(null), []), isArtworksPage && !!autoUpdateForm)
-
-    return (isArtworksPage && autoUpdateForm) ? <AutoUpdateFormDiv ref={autoUpdateFormDivRef} $notFirstPage={autoUpdateForm.notFirstPage}>
-        <div className="info">更新为: <span>{autoUpdateForm.post}</span> / <span>{dates.toFormatDate(autoUpdateForm.date)}</span></div>
-        <Button square size="small" mode="filled" type={autoUpdateForm.notFirstPage ? "warning" : "primary"} onClick={clickConfirm}><Icon icon="check"/></Button>
-        {autoUpdateForm.notFirstPage && <div className="warning"><Icon icon="warning"/>当前页面并非列表的第一页，因此请注意信息的有效性。</div>}
-    </AutoUpdateFormDiv> : <LastUpdatedDiv>
+    return <LastUpdatedDiv>
         <Input theme="underline" size="small" width="50%" placeholder="最后收集的post" textAlign="right" disabled={disabled} value={post} onUpdateValue={updateLastUpdatedPost}/>
         <span>/</span>
         <DateInput mode="date" theme="underline" size="small" width="50%" placeholder="最后收集的日期" disabled={disabled} value={date ?? undefined} onUpdateValue={updateLastUpdatedDate}/>
-        {isArtworksPage && !disabled && <Button square size="small" mode="filled" type="success" onClick={clickUpdate}><Icon icon="sync"/></Button>}
     </LastUpdatedDiv>
 })
 
@@ -604,103 +635,6 @@ const TextDialog = memo(function TextDialog(props: {title: string, label: string
         </DialogDiv>
     </DialogMask>
 })
-
-const BookmarkCreateDialog = memo(function BookmarkCreateDialog(props: {onCancel: () => void, onConfirm: (title: string, url: string) => void}) {
-    const [title, setTitle] = useState("")
-    const [url, setUrl] = useState("")
-    const canConfirm = url.trim() !== ""
-
-    return <DialogMask onClick={props.onCancel}>
-        <DialogDiv onClick={e => e.stopPropagation()}>
-            <Label>新建书签</Label>
-            <Input width="100%" autoFocus placeholder="名称" value={title} updateOnInput onUpdateValue={setTitle}/>
-            <Input width="100%" placeholder="URL" value={url} updateOnInput onUpdateValue={setUrl} onEnter={() => canConfirm && props.onConfirm(title.trim(), url.trim())}/>
-            <ActionRowDiv>
-                <Button size="small" onClick={props.onCancel}>取消</Button>
-                <Button size="small" mode="filled" type="primary" disabled={!canConfirm} onClick={() => props.onConfirm(title.trim(), url.trim())}>创建</Button>
-            </ActionRowDiv>
-        </DialogDiv>
-    </DialogMask>
-})
-
-const MoveDialog = memo(function MoveDialog(props: {
-    node: BookmarkManagerNode | undefined
-    folderTree: BookmarkTreeNode[]
-    indexedRef: RefObject<Record<string, BookmarkManagerNode | undefined>>
-    onCancel: () => void
-    onConfirm: (parentId: string) => void
-}) {
-    const [parentId, setParentId] = useState(props.node?.parentId)
-    const blockedIds = useMemo(() => {
-        if(props.node === undefined || !isFolderNode(props.node)) {
-            return new Set<string>()
-        }
-        return collectDescendantIds(props.node)
-    }, [props.node])
-
-    if(props.node === undefined) {
-        return null
-    }
-
-    return <DialogMask onClick={props.onCancel}>
-        <DialogDiv onClick={e => e.stopPropagation()}>
-            <Label>移动到目录</Label>
-            <MoveTreeDiv>
-                {props.folderTree.map(node => <MoveTreeNode key={node.id} node={node} layer={0} selectedId={parentId} blockedIds={blockedIds} onSelect={setParentId}/>)}
-            </MoveTreeDiv>
-            <ActionRowDiv>
-                <Button size="small" onClick={props.onCancel}>取消</Button>
-                <Button size="small" mode="filled" type="primary" disabled={parentId === undefined || parentId === props.node.parentId || blockedIds.has(parentId)} onClick={() => parentId && props.onConfirm(parentId)}>移动</Button>
-            </ActionRowDiv>
-        </DialogDiv>
-    </DialogMask>
-})
-
-const MoveTreeNode = memo(function MoveTreeNode(props: {node: BookmarkTreeNode, layer: number, selectedId: string | undefined, blockedIds: Set<string>, onSelect: (id: string) => void}) {
-    const disabled = props.blockedIds.has(props.node.id)
-    return <>
-        <MoveTreeNodeDiv $layer={props.layer} $selected={props.selectedId === props.node.id} $disabled={disabled} onClick={() => !disabled && props.onSelect(props.node.id)}>
-            <Icon icon="folder" mr={1}/>{props.node.title}
-        </MoveTreeNodeDiv>
-        {props.node.children.map(child => <MoveTreeNode key={child.id} node={child} layer={props.layer + 1} selectedId={props.selectedId} blockedIds={props.blockedIds} onSelect={props.onSelect}/>)}
-    </>
-})
-
-function useTabStateOfUrl(url: string | undefined): TabState {
-    const [tabState, setTabState] = useState<TabState>({status: "unloaded", tabId: undefined, url, urlWithoutHash: url, windowId: undefined})
-
-    useEffect(() => {
-        let cancelled = false
-        const refresh = async () => {
-            if(!url) {
-                setTabState({status: "unloaded", tabId: undefined, url, urlWithoutHash: url, windowId: undefined})
-                return
-            }
-            const tabs = await chrome.tabs.query({})
-            const tab = tabs.find(item => item.url === url)
-            if(!cancelled) {
-                setTabState({
-                    status: tab?.status ?? "complete",
-                    tabId: tab?.id,
-                    url,
-                    urlWithoutHash: url.split("#")[0],
-                    windowId: tab?.windowId
-                })
-            }
-        }
-        void refresh()
-        const listener = () => { void refresh() }
-        chrome.tabs.onUpdated.addListener(listener)
-        chrome.tabs.onRemoved.addListener(listener)
-        return () => {
-            cancelled = true
-            chrome.tabs.onUpdated.removeListener(listener)
-            chrome.tabs.onRemoved.removeListener(listener)
-        }
-    }, [url])
-
-    return tabState
-}
 
 const RootDiv = styled.div`
     position: fixed;
@@ -786,6 +720,7 @@ const MiddleDiv = styled.div`
 
 const RightDiv = styled.div`
     ${PaneCSS};
+    position: relative;
     border-left: solid 1px ${LIGHT_MODE_COLORS["border"]};
     @media (prefers-color-scheme: dark) {
         border-left-color: ${DARK_MODE_COLORS["border"]};
@@ -855,16 +790,27 @@ const BreadcrumbItem = styled.button<{ $current: boolean }>`
     }
 `
 
-const ItemListDiv = styled.div`
+const ItemListDiv = styled.div<{ $searching: boolean }>`
     flex: 1;
+    width: 100%;
+    min-width: 0;
     overflow: auto;
+    display: grid;
+    align-content: start;
+    column-gap: ${SPACINGS[2]};
+    grid-template-columns: ${p => p.$searching
+        ? "32px minmax(0, max-content) minmax(0, max-content) minmax(0, max-content) minmax(max-content, 1fr) max-content"
+        : "32px minmax(0, max-content) minmax(0, max-content) minmax(max-content, 1fr) max-content"};
 `
 
 const ItemRowDiv = styled.div<{ $selected: boolean }>`
-    display: flex;
-    align-items: flex-start;
-    gap: ${SPACINGS[2]};
-    padding: ${SPACINGS[2]} ${SPACINGS[3]};
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    align-items: center;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: ${SPACINGS[1]} 0;
     cursor: pointer;
     border-bottom: solid 1px ${LIGHT_MODE_COLORS["border"]};
     @media (prefers-color-scheme: dark) {
@@ -878,39 +824,99 @@ const ItemRowDiv = styled.div<{ $selected: boolean }>`
             color: ${DARK_MODE_COLORS["text-inverted"]};
         }
     `}
-    .content {
+    .icon {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        box-sizing: border-box;
+        width: 32px;
+        height: 20px;
+        padding-left: ${SPACINGS[3]};
+        overflow: hidden;
+        img, svg {
+            display: block;
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            transform: none;
+            flex: 0 0 auto;
+        }
+    }
+    .name,
+    .meta {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: nowrap;
+        gap: ${SPACINGS[1]};
         min-width: 0;
-        flex: 1;
+        overflow: hidden;
     }
     .title {
+        flex: 0 1 auto;
+        min-width: 0;
+        font-weight: 600;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
-    .meta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: ${SPACINGS[2]};
-        margin-top: ${SPACINGS[1]};
+    .aliases,
+    .comment,
+    .folder,
+    .url,
+    .date {
         font-size: ${FONT_SIZES["small"]};
         color: ${p => p.$selected ? LIGHT_MODE_COLORS["text-inverted"] : LIGHT_MODE_COLORS["secondary-text"]};
         @media (prefers-color-scheme: dark) {
             color: ${p => p.$selected ? DARK_MODE_COLORS["text-inverted"] : DARK_MODE_COLORS["secondary-text"]};
         }
     }
+    .aliases,
+    .comment,
+    .folder,
     .url {
+        min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        max-width: 100%;
+    }
+    .aliases,
+    .comment {
+        flex: 0 1 auto;
+    }
+    .label {
+        flex: 0 0 auto;
+        font-size: ${FONT_SIZES["small"]};
+        color: ${p => p.$selected ? LIGHT_MODE_COLORS["text-inverted"] : LIGHT_MODE_COLORS["text"]};
+        @media (prefers-color-scheme: dark) {
+            color: ${p => p.$selected ? DARK_MODE_COLORS["text-inverted"] : DARK_MODE_COLORS["text"]};
+        }
+    }
+    .date {
+        box-sizing: border-box;
+        padding-right: ${SPACINGS[3]};
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        text-align: right;
     }
 `
 
 const DetailDiv = styled.div`
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: ${SPACINGS[2]};
     padding: ${SPACINGS[3]};
+`
+
+const TitleRowDiv = styled.div`
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: ${SPACINGS[2]};
+    > *:first-child {
+        flex: 1;
+        min-width: 0;
+    }
 `
 
 const ActionRowDiv = styled.div`
@@ -926,30 +932,6 @@ const LastUpdatedDiv = styled.div`
     align-items: center;
     input {
         font-family: monospace;
-    }
-    > button {
-        margin-left: ${SPACINGS[1]};
-    }
-`
-
-const AutoUpdateFormDiv = styled.div<{ $notFirstPage: boolean }>`
-    display: flex;
-    flex-wrap: wrap;
-    gap: ${SPACINGS[1]};
-    > .info {
-        box-sizing: border-box;
-        width: calc(100% - ${ELEMENT_HEIGHTS["small"]} - ${SPACINGS[1]});
-        padding: ${SPACINGS[1]} ${SPACINGS[2]};
-        border-radius: ${RADIUS_SIZES["std"]};
-        background-color: ${p => p.$notFirstPage ? LIGHT_MODE_COLORS["warning"] : LIGHT_MODE_COLORS["primary"]};
-        color: ${LIGHT_MODE_COLORS["text-inverted"]};
-        > span {
-            font-family: monospace;
-        }
-    }
-    > .warning {
-        width: 100%;
-        font-size: ${FONT_SIZES["small"]};
     }
 `
 
@@ -1009,26 +991,3 @@ const DialogDiv = styled.div`
     }
 `
 
-const MoveTreeDiv = styled.div`
-    max-height: 320px;
-    overflow: auto;
-    border: solid 1px ${LIGHT_MODE_COLORS["border"]};
-    border-radius: ${RADIUS_SIZES["std"]};
-    @media (prefers-color-scheme: dark) {
-        border-color: ${DARK_MODE_COLORS["border"]};
-    }
-`
-
-const MoveTreeNodeDiv = styled.div<{ $layer: number, $selected: boolean, $disabled: boolean }>`
-    padding: ${SPACINGS[1]} ${SPACINGS[2]} ${SPACINGS[1]} ${p => `calc(${SPACINGS[2]} + ${p.$layer * 0.9}rem)`};
-    cursor: ${p => p.$disabled ? "not-allowed" : "pointer"};
-    opacity: ${p => p.$disabled ? 0.45 : 1};
-    ${p => p.$selected && css`
-        background-color: ${LIGHT_MODE_COLORS["primary"]};
-        color: ${LIGHT_MODE_COLORS["text-inverted"]};
-        @media (prefers-color-scheme: dark) {
-            background-color: ${DARK_MODE_COLORS["primary"]};
-            color: ${DARK_MODE_COLORS["text-inverted"]};
-        }
-    `}
-`
