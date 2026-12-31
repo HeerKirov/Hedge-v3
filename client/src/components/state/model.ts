@@ -6,6 +6,7 @@ export type AppState
     | "LOADING"             //(瞬间态)加载中，还不知道要做什么
     | "LOADING_RESOURCE"    //加载中，正在处理资源升级
     | "LOADING_SERVER"      //加载中，正在处理核心服务连接
+    | "SERVER_FAILED"       //(稳定态)核心服务启动或连接失败
     | "NOT_LOGIN"           //(稳定态)app已加载完成，但是未登录
     | "READY"               //(稳定态)app已加载完成，且已经可用
 

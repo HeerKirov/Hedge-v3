@@ -22,6 +22,10 @@ export interface FileWatcher {
      * 文件监听器状态改变的事件。
      */
     fileWatcherChangedEvent: Emitter<FileWatcherStatus>
+    /**
+     * 监听路径或开关相关设置变化后，按新配置重新启动监听。
+     */
+    restartIfOpen(): Promise<void>
 }
 
 export interface FileWatcherStatus {
@@ -59,6 +63,10 @@ export function createFileWatcher(appdata: AppDataDriver, state: StateManager, f
     state.stateChangedEvent.addEventListener(loadWhenStateReady)
 
     async function startWatcher() {
+        if(watcher !== null) {
+            watcher.close()
+            watcher = null
+        }
         statisticCount = 0
         errors = []
         moveMode = appdata.getAppData().storageOption.fileWatchMoveMode
@@ -104,7 +112,14 @@ export function createFileWatcher(appdata: AppDataDriver, state: StateManager, f
 
     function stopWatcher() {
         watcher?.close()
+        watcher = null
         fileWatcherChangedEvent.emit({isOpen, statisticCount, errors})
+    }
+
+    async function restartWatcherIfOpen() {
+        if(!isOpen) return
+        stopWatcher()
+        await startWatcher()
     }
 
     async function importFile(filepath: string) {
@@ -140,6 +155,7 @@ export function createFileWatcher(appdata: AppDataDriver, state: StateManager, f
         status(): FileWatcherStatus {
             return {isOpen, statisticCount, errors}
         },
+        restartIfOpen: restartWatcherIfOpen,
         fileWatcherChangedEvent
     }
 }

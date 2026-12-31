@@ -93,7 +93,10 @@ export function createFileManager(appdata: AppDataDriver, state: StateManager, l
         }
         if(toBeDeleted.length > 0) {
             for(const filepath of toBeDeleted) {
-                await fs.promises.rm(path.join(cacheDir, filepath), { force: true })
+                const cachePath = resolveCachePath(cacheDir, filepath)
+                if(cachePath !== null) {
+                    await fs.promises.rm(cachePath, { force: true })
+                }
             }
             await level.getLevel().batch(toBeDeleted.map(k => ({type: "del", sublevel: subLevel(), key: k})))
             console.log(`[FileManager] ${toBeDeleted.length} expired cache files are cleaned.`)
@@ -124,7 +127,10 @@ export function createFileManager(appdata: AppDataDriver, state: StateManager, l
         //1. 在内存中的下载池中，检查并添加此文件的信息。如果已有文件在下载池，就不应该重复下载
         //2. 调用archive或archive-local API，将文件下载到localCachePath.downloading的位置
         //3. 在文件下载完成后，将文件移到localCachePath位置，设置访问时间，从下载池中移除
-        const localCachePath = path.join(cacheDir, filepath)
+        const localCachePath = resolveCachePath(cacheDir, filepath)
+        if(localCachePath === null) {
+            return {ok: false, code: "FILE_NOT_FOUND"}
+        }
         if(downloading.has(filepath)) {
             const queue = downloading.get(filepath)!
             return new Promise((resolve, _) => {
@@ -177,7 +183,10 @@ export function createFileManager(appdata: AppDataDriver, state: StateManager, l
             //如果此文件正在下载池中，那么必然是没有准备完毕的，返回false
             return {ok: true, data: false}
         }
-        const localCachePath = path.join(cacheDir, filepath)
+        const localCachePath = resolveCachePath(cacheDir, filepath)
+        if(localCachePath === null) {
+            return {ok: false, code: "FILE_NOT_FOUND"}
+        }
         const stat = await statOrNull(localCachePath)
         if(stat !== null && stat.size > 0) {
             //如果此文件存在，则其已准备完成，返回true
@@ -188,7 +197,7 @@ export function createFileManager(appdata: AppDataDriver, state: StateManager, l
         if(["mp4", "webm", "ogv"].includes(extname)) {
             //如果此文件是视频，且其大小超过一个阈值，则此文件一时半会下载不下来，需要返回false，告知使用网络流
             const response = await server.service.axiosRequest({
-                url: path.join("archives", filepath),
+                url: ["archives", filepath].join("/"),
                 headers: {"Range": `bytes=0-10`},
                 method: "GET",
                 responseType: "stream"
@@ -253,10 +262,14 @@ function createRemoteMode(server: ServerManager, cacheDir: string) {
                 writer.on("finish", () => resolve({ok: true, data: undefined}))
                 writer.on("error", reject)
             })
-        }else if(response.status === 404) {
-            return {ok: false, code: "FILE_NOT_FOUND"}
         }else{
-            return {ok: false, code: undefined, message: response.statusText}
+            writer.destroy()
+            await fs.promises.rm(dest, {force: true})
+            if(response.status === 404) {
+                return {ok: false, code: "FILE_NOT_FOUND"}
+            }else{
+                return {ok: false, code: undefined, message: response.statusText}
+            }
         }
     }
 
@@ -294,9 +307,10 @@ function createRemoteMode(server: ServerManager, cacheDir: string) {
     }
 
     const loadFile: FileManager["loadFile"] = async (filepath) => {
-        const localCachePath = path.join(cacheDir, filepath)
+        const localCachePath = resolveCachePath(cacheDir, filepath)
+        if(localCachePath === null) return {ok: false, code: "FILE_NOT_FOUND"}
         await mkdir(path.dirname(localCachePath))
-        const r = await downloadFile(path.join("archives", filepath), `${localCachePath}.downloading`)
+        const r = await downloadFile(["archives", filepath].join("/"), `${localCachePath}.downloading`)
         if(!r.ok) return r
         else return {ok: true, data: filepath}
     }
@@ -353,7 +367,7 @@ function createLocalMode(server: ServerManager) {
     }
 
     const loadFile: FileManager["loadFile"] = async (filepath) => {
-        const r = await downloadFile<never>({url: path.join("archives-for-local", filepath), params: {suffix: "downloading"}})
+        const r = await downloadFile<never>({url: ["archives-for-local", filepath].join("/"), params: {suffix: "downloading"}})
         if(r.ok) return {ok: true, data: filepath}
         else return r
     }
@@ -371,4 +385,12 @@ function createLocalMode(server: ServerManager) {
     }
 
     return {importFile, loadFile, downloadExportFile}
+}
+
+function resolveCachePath(cacheDir: string, filepath: string): string | null {
+    if(!filepath || filepath.includes("\0")) return null
+    const resolved = path.resolve(cacheDir, filepath)
+    const root = path.resolve(cacheDir)
+    if(resolved !== root && !resolved.startsWith(root + path.sep)) return null
+    return resolved
 }

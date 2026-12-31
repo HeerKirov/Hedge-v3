@@ -2,8 +2,16 @@ import { Dirent, Mode, Stats } from "fs"
 import nodeFsPromises from "fs/promises"
 import compressing, { sourceType } from "compressing"
 
-export function writeFile<T>(file: string, data: T): Promise<void> {
-    return nodeFsPromises.writeFile(file, JSON.stringify(data), {encoding: "utf-8"})
+export async function writeFile<T>(file: string, data: T): Promise<void> {
+    const temp = `${file}.tmp`
+    await nodeFsPromises.writeFile(temp, JSON.stringify(data), {encoding: "utf-8"})
+    try {
+        await nodeFsPromises.rename(temp, file)
+    }catch (e) {
+        //Windows 不能直接覆盖已有文件，先删再替换。
+        await nodeFsPromises.rm(file, {force: true})
+        await nodeFsPromises.rename(temp, file)
+    }
 }
 
 export async function readFile<T>(file: string): Promise<T | null> {

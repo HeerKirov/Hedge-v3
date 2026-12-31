@@ -3,7 +3,7 @@ import { showError } from "@/utils/notification"
 export type ErrorCode = PanicError | CheckedError
 
 export type PanicError = ChannelPanicError | AppdataPanicError | ConfigurationPanicError | ResourcePanicError | ServerPanicError
-export type ChannelPanicError = "CHANNEL_READ_ERROR"
+export type ChannelPanicError = "CHANNEL_READ_ERROR" | "CHANNEL_NAME_INVALID"
 export type AppdataPanicError = "APPDATA_LOAD_ERROR"
 export type ConfigurationPanicError = "CONFIGURATION_LOAD_ERROR"
 export type ResourcePanicError = "RESOURCE_LOAD_ERROR" | "RESOURCE_UPDATE_ERROR"
@@ -17,6 +17,7 @@ export type ServerError = "SERVER_INIT_ERROR" | "SERVER_DISCONNECTED"
 
 const panicErrorMapping: {[key in PanicError]: string} = {
     "CHANNEL_READ_ERROR": "无法读取channel信息。",
+    "CHANNEL_NAME_INVALID": "频道名无效。",
     "APPDATA_LOAD_ERROR": "无法读取app基础数据。",
     "CONFIGURATION_LOAD_ERROR": "无法读取public configuration。",
     "RESOURCE_LOAD_ERROR": "无法加载资源状态信息。",

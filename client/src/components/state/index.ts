@@ -141,9 +141,14 @@ export function createStateManager(appdata: AppDataDriver, theme: ThemeManager, 
 
         setState("LOADING_SERVER")
 
-        //等待server状态完全切换至可用，然后设置state为READY
-        await awaiter.waitForServiceReady()
-        setState("READY")
+        try {
+            //等待server状态完全切换至可用，然后设置state为READY
+            await awaiter.waitForServiceReady()
+            setState("READY")
+        }catch (e) {
+            console.error("[AppState] Waiting for server failed. ", e)
+            setState("SERVER_FAILED")
+        }
     }
 
     function load() {
@@ -196,9 +201,25 @@ function createServerAwaiter(server: ServerManager) {
         }
     }
 
-    server.connection.statusChangedEvent.addEventListener(({ status }) => {
+    const connectionFailCache: ((e: Error) => void)[] = []
+    const serviceFailCache: ((e: Error) => void)[] = []
+
+    function rejectAll(elements: ((e: Error) => void)[], error: Error) {
+        if(elements.length) {
+            for (const element of elements) {
+                element(error)
+            }
+            elements.splice(0, elements.length)
+        }
+    }
+
+    server.connection.statusChangedEvent.addEventListener(({ status, error }) => {
         if(status === "OPEN") {
             execute(connectionCache)
+        }else if(status === "FAILED") {
+            const err = new Error(error?.message ?? error?.code ?? "SERVER_CONNECTION_FAILED")
+            rejectAll(connectionFailCache, err)
+            rejectAll(serviceFailCache, err)
         }
     })
     server.service.statusChangedEvent.addEventListener(({ status }) => {
@@ -211,12 +232,18 @@ function createServerAwaiter(server: ServerManager) {
         if(server.connection.status() === "OPEN") {
             return
         }
+        if(server.connection.status() === "FAILED") {
+            throw new Error("SERVER_CONNECTION_FAILED")
+        }
 
-        return new Promise(resolve => {
+        return new Promise((resolve, reject) => {
             if(server.connection.status() === "OPEN") {
                 resolve()
+            }else if(server.connection.status() === "FAILED") {
+                reject(new Error("SERVER_CONNECTION_FAILED"))
             }else{
                 connectionCache.push(resolve)
+                connectionFailCache.push(reject)
             }
         })
     }
@@ -225,12 +252,18 @@ function createServerAwaiter(server: ServerManager) {
         if(server.service.status() === "READY") {
             return
         }
+        if(server.connection.status() === "FAILED") {
+            throw new Error("SERVER_CONNECTION_FAILED")
+        }
 
-        return new Promise(resolve => {
+        return new Promise((resolve, reject) => {
             if(server.service.status() === "READY") {
                 resolve()
+            }else if(server.connection.status() === "FAILED") {
+                reject(new Error("SERVER_CONNECTION_FAILED"))
             }else{
                 serviceCache.push(resolve)
+                serviceFailCache.push(reject)
             }
         })
     }

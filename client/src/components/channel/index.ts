@@ -21,12 +21,26 @@ export interface ChannelOptions {
     manualChannel?: string
 }
 
+const CHANNEL_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/
+
+export function isValidChannelName(channel: string): boolean {
+    return CHANNEL_NAME.test(channel)
+}
+
+function requireChannelName(channel: string): string {
+    if(!isValidChannelName(channel)) {
+        throw new ClientException("CHANNEL_NAME_INVALID", `Invalid channel name: ${channel}`)
+    }
+    return channel
+}
+
 export async function createChannel(options: ChannelOptions): Promise<Channel> {
     const channelConfigPath = `${options.userDataPath}/${DATA_FILE.APPDATA.CHANNEL_CONFIG}`
     const channelFolderPath = `${options.userDataPath}/${DATA_FILE.APPDATA.CHANNEL_FOLDER}`
 
     //在client.json只有defaultChannel一项参数的情况下，围绕此参数完成逻辑
-    const channel = options.manualChannel ?? await getDefaultChannelFromConfiguration() ?? options.defaultChannel
+    const configured = options.manualChannel ?? await getDefaultChannelFromConfiguration() ?? options.defaultChannel
+    const channel = isValidChannelName(configured) ? configured : options.defaultChannel
 
     async function getDefaultChannelFromConfiguration() {
         try {
@@ -39,22 +53,25 @@ export async function createChannel(options: ChannelOptions): Promise<Channel> {
 
     async function getChannelList(): Promise<string[]> {
         try {
-            return (await readdir(channelFolderPath)).filter(file => file.isDirectory()).map(file => file.name)
+            return (await readdir(channelFolderPath)).filter(file => file.isDirectory()).map(file => file.name).filter(isValidChannelName)
         }catch (e) {
             throw new ClientException("CHANNEL_READ_ERROR", e)
         }
     }
 
     async function getDefaultChannel(): Promise<string> {
-        return await getDefaultChannelFromConfiguration() ?? options.defaultChannel
+        const configuredDefault = await getDefaultChannelFromConfiguration()
+        return configuredDefault && isValidChannelName(configuredDefault) ? configuredDefault : options.defaultChannel
     }
 
     async function setDefaultChannel(channel: string): Promise<void> {
+        requireChannelName(channel)
         const configuration = await readFile<ChannelConfiguration>(channelConfigPath) || {}
         await writeFile<ChannelConfiguration>(channelConfigPath, {...configuration, defaultChannel: channel})
     }
 
     async function restartWithChannel(channel: string) {
+        requireChannelName(channel)
         //懒得从旧参数里剔除--channel了。放在开头覆盖就行。
         await sleep(150)
         console.log(`restart with channel ${channel}`)

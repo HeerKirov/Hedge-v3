@@ -126,13 +126,20 @@ export function createIpcClientImpl(appdata: AppDataDriver, channel: Channel, se
             },
             auth: {
                 async get() {
-                    return appdata.getAppData().loginOption
+                    const login = appdata.getAppData().loginOption
+                    return {
+                        hasPassword: login.password != null,
+                        touchID: login.touchID,
+                        fastboot: login.fastboot,
+                        mode: login.mode,
+                        remote: login.remote
+                    }
                 },
                 async set(value) {
                     await appdata.saveAppData(d => {
-                        d.loginOption.password = value.password
-                        d.loginOption.touchID = value.touchID
-                        d.loginOption.fastboot = value.fastboot
+                        if(value.password !== undefined) d.loginOption.password = value.password
+                        if(value.touchID !== undefined) d.loginOption.touchID = value.touchID
+                        if(value.fastboot !== undefined) d.loginOption.fastboot = value.fastboot
                         if(d.loginOption.mode === "remote" && value.remote) d.loginOption.remote = value.remote
                     })
                 }
@@ -149,6 +156,7 @@ export function createIpcClientImpl(appdata: AppDataDriver, channel: Channel, se
                         d.storageOption.fileWatchMoveMode = value.fileWatchMoveMode
                         d.storageOption.fileWatchPaths = value.fileWatchPaths
                     })
+                    await local.fileWatcher.restartIfOpen()
                 }
             },
             channel: {

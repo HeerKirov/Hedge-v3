@@ -107,6 +107,13 @@ export function createWindowManager(state: StateManager, theme: ThemeManager, st
         win.on("focus", () => windowEvent.emit({type: "FOCUS", windowId: win.id}))
         win.on("closed", () => windowEvent.emit({type: "CLOSED", windowId: win.id}))
 
+        win.webContents.setWindowOpenHandler(() => ({action: "deny"}))
+        win.webContents.on("will-navigate", (event, url) => {
+            if(!isAllowedNavigation(url, options.debug?.frontendFromURL)) {
+                event.preventDefault()
+            }
+        })
+
         boundManager.register(win, pathname)
 
         registerWindowIpcRemoteEvent(win)
@@ -239,7 +246,6 @@ function createWindowBoundManager(storage: StorageManager) {
     function register(win: BrowserWindow, pathname: string) {
         const bound = bounds[pathname]
         if(bound !== undefined) {
-            win.setBounds({})
             if(bound.maximized) win.maximize()
         }
 
@@ -264,6 +270,12 @@ interface WindowBound {
     y: number
     width: number
     height: number
+}
+
+function isAllowedNavigation(url: string, frontendFromURL?: string): boolean {
+    if(url.startsWith("file://")) return true
+    if(frontendFromURL && url.startsWith(frontendFromURL)) return true
+    return false
 }
 
 function createNativeIcon(platform: Platform, debug: boolean) {

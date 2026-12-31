@@ -1,5 +1,5 @@
 import { createReadStream } from "fs"
-import { app, protocol } from "electron"
+import { app, BrowserWindow, protocol } from "electron"
 import { lookup } from "mime-types"
 import { WindowManager } from "@/application/window"
 import { StateManager, AppState } from "@/components/state"
@@ -11,7 +11,7 @@ import { statOrNull } from "@/utils/fs"
 /**
  * 在任何 await 之前调用。ready 发出后再注册 scheme 会失败，冷启动的 open-url / second-instance 也会错过。
  * 返回的函数在 stateManager、windowManager 创建后调用，用来处理此前缓存的链接。
- * 非 macOS 上未拿到单实例锁时退出进程并返回 undefined。
+ * 未拿到单实例锁时退出进程并返回 undefined。
  */
 export function registerProtocol(): ((stateManager: StateManager, windowManager: WindowManager) => void) | undefined {
     protocol.registerSchemesAsPrivileged([
@@ -31,19 +31,26 @@ export function registerProtocol(): ((stateManager: StateManager, windowManager:
         }
     }
 
+    const gotTheLock = app.requestSingleInstanceLock()
+    if(!gotTheLock) {
+        app.quit()
+        return
+    }
+
     if(getNodePlatform() === "darwin") {
         app.on("open-url", (_, originUrl) => receiveDeepLink(originUrl))
+        app.on("second-instance", () => {
+            const win = BrowserWindow.getAllWindows()[0]
+            if(win) {
+                if(win.isMinimized()) win.restore()
+                win.focus()
+            }
+        })
     }else{
-        const gotTheLock = app.requestSingleInstanceLock()
-        if(!gotTheLock) {
-            app.quit()
-            return
-        }else{
-            app.on("second-instance", (_, commandLine, __) => {
-                const originUrl = commandLine.pop()!
-                receiveDeepLink(originUrl)
-            })
-        }
+        app.on("second-instance", (_, commandLine, __) => {
+            const originUrl = commandLine.pop()!
+            receiveDeepLink(originUrl)
+        })
     }
 
     return (stateManager, windowManager) => {
@@ -95,7 +102,7 @@ function processUrl(originUrl: string, windowManager: WindowManager) {
 export function registerRendererProtocol(local: LocalManager) {
     const prefix = "archive://"
     protocol.handle("archive", async req => {
-        const url = req.url.substring(prefix.length)
+        const url = decodeURIComponent(req.url.substring(prefix.length).split("?")[0])
         const res = await local.file.loadFile(url)
         if(res.ok) {
             return seekableResponse(res.data, req)

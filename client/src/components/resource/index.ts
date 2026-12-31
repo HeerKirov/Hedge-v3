@@ -3,7 +3,7 @@ import { AppDataDriver, AppDataStatus } from "@/components/appdata"
 import { APP_FILE, DATA_FILE } from "@/constants/file"
 import { ClientException } from "@/exceptions"
 import { arrays } from "@/utils/types"
-import { readFile, rename, rmdir, unzip, writeFile } from "@/utils/fs"
+import { existsFile, mkdir, readFile, rename, rmdir, unzip, writeFile } from "@/utils/fs"
 import { Version, VersionLock, VersionStatus, VersionStatusSet } from "./model"
 
 /**
@@ -142,10 +142,27 @@ function createProductionResourceManager(appdata: AppDataDriver, options: Resour
     async function updatePartServer() {
         const originDest = path.join(options.userDataPath, DATA_FILE.RESOURCE.SERVER_ORIGINAL_DIR)
         const dest = path.join(options.userDataPath, DATA_FILE.RESOURCE.SERVER_FOLDER)
-        await rmdir(dest)
-        //image.zip解压后的文件是/image目录，因此采取将其解压到根目录然后重命名的方法。
-        await unzip(options.debug?.serverFromResource || path.join(options.appPath, APP_FILE.SERVER_ZIP), options.userDataPath)
-        await rename(originDest, dest)
+        const staging = path.join(options.userDataPath, `${DATA_FILE.RESOURCE.SERVER_FOLDER}.updating`)
+        const previous = path.join(options.userDataPath, `${DATA_FILE.RESOURCE.SERVER_FOLDER}.previous`)
+        await rmdir(staging)
+        await rmdir(previous)
+        //先解压到临时目录，成功后再替换，避免中途失败后没有可用运行时。
+        await mkdir(staging)
+        await unzip(options.debug?.serverFromResource || path.join(options.appPath, APP_FILE.SERVER_ZIP), staging)
+        await rename(path.join(staging, DATA_FILE.RESOURCE.SERVER_ORIGINAL_DIR), path.join(staging, DATA_FILE.RESOURCE.SERVER_FOLDER))
+        if(await existsFile(dest)) {
+            await rename(dest, previous)
+        }
+        try {
+            await rename(path.join(staging, DATA_FILE.RESOURCE.SERVER_FOLDER), dest)
+        }catch (e) {
+            if(await existsFile(previous) && !await existsFile(dest)) {
+                await rename(previous, dest)
+            }
+            throw e
+        }
+        await rmdir(previous)
+        await rmdir(staging)
         version.server = {lastUpdateTime: new Date(), currentVersion: version.server?.latestVersion ?? RESOURCE_VERSION.server}
     }
 

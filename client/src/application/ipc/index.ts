@@ -16,7 +16,12 @@ import { createIpcClientImpl, createMenuImpl, IpcRemoteOptions } from "./impl"
  * 异步的、有返回的请求。
  */
 function ipcHandle<T, R>(channel: string, invoke: (f: T, e: IpcMainInvokeEvent) => Promise<R>) {
-    ipcMain.handle(channel, (event, args) => invoke(args, event))
+    ipcMain.handle(channel, (event, args) => {
+        if(!isTrustedSender(event.sender)) {
+            throw new Error("Untrusted IPC sender.")
+        }
+        return invoke(args, event)
+    })
 }
 
 /**
@@ -24,8 +29,16 @@ function ipcHandle<T, R>(channel: string, invoke: (f: T, e: IpcMainInvokeEvent) 
  */
 function ipcHandleSync<T, R>(channel: string, invoke: (f: T, e: IpcMainEvent) => R) {
     ipcMain.on(channel, (event, args) => {
+        if(!isTrustedSender(event.sender)) {
+            event.returnValue = undefined
+            return
+        }
         event.returnValue = invoke(args, event)
     })
+}
+
+function isTrustedSender(sender: Electron.WebContents): boolean {
+    return BrowserWindow.fromWebContents(sender) !== null
 }
 
 /**
