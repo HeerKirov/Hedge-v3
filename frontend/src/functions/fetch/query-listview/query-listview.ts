@@ -6,6 +6,7 @@ import { createEmitter, useRefEmitter, RefEmitter, SendRefEmitter } from "@/util
 import { objects } from "@/utils/primitives"
 import { hoard } from "@/utils/process"
 import { useFetchManager } from "../install"
+import { useRefreshOnReconnect } from "../reconnect"
 import { createQueryInstance, ModifiedEvent, QueryArguments, QueryInstance } from "./query-instance"
 
 // == Query ListView 组装完成的查询视图 ==
@@ -144,6 +145,8 @@ export function useQueryListview<T, KEY, K = undefined, E extends BasicException
     const modifiedEvent = useModifiedEvent(proxy)
 
     if(options.eventFilter !== undefined) useWsEventProcessor(options.eventFilter, proxy, generation, refresh)
+
+    useRefreshOnReconnect(refresh)
 
     return {proxy, instance, modifiedEvent, refresh}
 }

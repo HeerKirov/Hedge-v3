@@ -19,9 +19,9 @@ export function useApplicationMenuTabs(options: ApplicationMenuTabsOptions) {
         if(e.type === "NEW_TAB") {
             const newRoute = e.routeName !== undefined ? {
                 routeName: e.routeName,
-                path: e.path !== undefined ? JSON.parse(window.atob(e.path)) : undefined,
-                params: e.params ? JSON.parse(window.atob(e.params)) : undefined,
-                initializer: e.initializer ? JSON.parse(window.atob(e.initializer)) : undefined
+                path: decodeBase64Json(e.path),
+                params: decodeBase64Json(e.params),
+                initializer: decodeBase64Json(e.initializer)
             } : undefined
             options.newTab?.(newRoute)
         }
@@ -43,4 +43,13 @@ export function useApplicationMenuTabs(options: ApplicationMenuTabsOptions) {
         remoteIpcClient.remote.tabs.updateState({enabled: false})
         remoteIpcClient.remote.tabs.controlEvent.removeEventListener(receiveEvent)
     })
+}
+
+function decodeBase64Json(value: string | undefined): any {
+    if(value === undefined || value.length <= 0) return undefined
+    try {
+        return JSON.parse(window.atob(value))
+    }catch{
+        return undefined
+    }
 }

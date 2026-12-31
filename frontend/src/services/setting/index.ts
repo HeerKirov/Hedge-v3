@@ -1,6 +1,6 @@
 import { computed, onMounted, ref, toRaw, watch } from "vue"
 import { remoteIpcClient } from "@/functions/ipc-client"
-import { AuthSetting, BehaviourSetting, StorageSetting } from "@/functions/ipc-client/constants"
+import { AuthSetting, AuthSettingUpdate, BehaviourSetting, StorageSetting } from "@/functions/ipc-client/constants"
 import { ServerOption, MetaOption, QueryOption, ImportOption, FindSimilarOption, StorageOption } from "@/functions/http-client/api/setting"
 import { useFetchReactive, usePathFetchHelper } from "@/functions/fetch"
 import { useAppEnv, useServerStatus } from "@/functions/app"
@@ -36,11 +36,17 @@ export function useSettingAuth() {
 
     watch(value, async (_, o) => {
         if(o !== undefined && value.value !== undefined) {
-            await remoteIpcClient.setting.auth.set(toRaw(value.value))
+            const { hasPassword: _, ...rest } = toRaw(value.value)
+            await remoteIpcClient.setting.auth.set(rest)
         }
     }, {deep: true})
 
-    return {data: value}
+    const updatePassword = async (password: string | null) => {
+        await remoteIpcClient.setting.auth.set({ password } satisfies AuthSettingUpdate)
+        if(value.value) value.value.hasPassword = password != null
+    }
+
+    return {data: value, updatePassword}
 }
 
 export function useSettingBehaviour() {

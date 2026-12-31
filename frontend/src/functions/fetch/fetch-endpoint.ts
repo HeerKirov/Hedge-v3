@@ -3,6 +3,7 @@ import { BasicException, NotFound } from "@/functions/http-client/exceptions"
 import { HttpClient, Response } from "@/functions/http-client"
 import { WsEventConditions } from "@/functions/ws-client"
 import { ErrorHandler, useFetchManager } from "./install"
+import { useRefreshOnReconnect } from "./reconnect"
 import { throttle } from "@/utils/process"
 
 // == Fetch Endpoint 端点调用器 ==
@@ -300,6 +301,8 @@ export function useFetchEndpoint<PATH, MODEL, FORM, GE extends BasicException, U
             loading.value = false
         }
     }
+
+    useRefreshOnReconnect(() => { refreshData().finally() })
 
     return {path: shallowReadonly(path), data, loading, updating, deleting, setData, deleteData, refreshData}
 }

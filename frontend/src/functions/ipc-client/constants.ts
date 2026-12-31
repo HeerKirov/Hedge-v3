@@ -45,7 +45,7 @@ export interface IpcClient {
         }
         auth: {
             get(): Promise<AuthSetting>
-            set(value: AuthSetting): Promise<void>
+            set(value: AuthSettingUpdate): Promise<void>
         }
         storage: {
             get(): Promise<StorageSetting>
@@ -143,10 +143,17 @@ export interface AppInitializeUpdatedEvent {
 }
 
 export interface AuthSetting {
-    password: string | null
+    hasPassword: boolean
     touchID: boolean
     fastboot: boolean
     mode: "local" | "remote"
+    remote?: { host: string; token: string }
+}
+
+export interface AuthSettingUpdate {
+    password?: string | null
+    touchID?: boolean
+    fastboot?: boolean
     remote?: { host: string; token: string }
 }
 

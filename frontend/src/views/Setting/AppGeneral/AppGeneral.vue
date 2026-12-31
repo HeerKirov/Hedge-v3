@@ -14,7 +14,7 @@ const { platform } = useAppEnv()
 
 const appearance = useAppearance()
 
-const { data: auth } = useSettingAuth()
+const { data: auth, updatePassword } = useSettingAuth()
 
 const { data: server } = useSettingServer()
 
@@ -28,7 +28,7 @@ const [timeOffsetHour, timeOffsetHourSot, saveTimeOffsetHour] = usePropertySot(t
             <ThemeSelector v-model:theme="appearance.theme"/>
         </SettingSection>
         <SettingSection v-if="!!auth" title="安全选项">
-            <AppGeneralPasswordBox v-model:password="auth.password"/>
+            <AppGeneralPasswordBox :has-password="!!auth.hasPassword" @update:password="updatePassword"/>
             <SettingRow v-if="platform === 'darwin'" check>
                 <template #title>
                     <CheckBox v-model:value="auth.touchID">使用Touch ID进行登录认证</CheckBox>
@@ -36,7 +36,7 @@ const [timeOffsetHour, timeOffsetHourSot, saveTimeOffsetHour] = usePropertySot(t
             </SettingRow>
             <SettingRow v-if="auth?.mode !== 'remote'" check description="在登录通过之前就启动核心服务，以加快启动速度。">
                 <template #title>
-                    <CheckBox v-if="!!auth.password" v-model:value="auth.fastboot">快速启动</CheckBox>
+                    <CheckBox v-if="auth.hasPassword" v-model:value="auth.fastboot">快速启动</CheckBox>
                     <CheckBox v-else disabled>快速启动</CheckBox>
                 </template>
             </SettingRow>

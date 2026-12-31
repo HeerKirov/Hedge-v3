@@ -34,6 +34,10 @@ export interface HttpInstance {
      * 取得baseUrl。
      */
     baseUrl(): string | undefined
+    /**
+     * 取得当前token。静态文件地址需要把它附在 query 上。
+     */
+    token(): string | undefined
 }
 
 interface RequestConfig<R> {
@@ -67,7 +71,7 @@ export interface HttpInstanceConfig {
 }
 
 export function createHttpInstance(config: Readonly<HttpInstanceConfig>): HttpInstance {
-    const instance = axios.create()
+    const instance = axios.create({timeout: 30000})
 
     let _baseUrl: string | undefined = undefined
     let _headers: {Authorization: string} | undefined = undefined
@@ -144,6 +148,9 @@ export function createHttpInstance(config: Readonly<HttpInstanceConfig>): HttpIn
                         reject(ret.message)
                     }else if(ret) {
                         resolve(ret as ResponseError<E>)
+                    }else{
+                        //全局拦截已经提示过错误。这里仍要把结果交回调用方，避免 Promise 一直挂起。
+                        resolve(error as ResponseError<E>)
                     }
                 })
         })
@@ -163,7 +170,8 @@ export function createHttpInstance(config: Readonly<HttpInstanceConfig>): HttpIn
             request<R, E>({url, method, data: parser?.parseData ? parser.parseData(data) : data, parseResponse: parser?.parseResponse}),
         createRequest: <R, E extends BasicException>(url: string, method?: Method, parser?: ResponseParser<R>) => () =>
             request<R, E>({url, method, parseResponse: parser?.parseResponse}),
-        baseUrl: getBaseUrl
+        baseUrl: getBaseUrl,
+        token: () => config.token
     }
 }
 

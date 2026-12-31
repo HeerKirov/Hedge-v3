@@ -12,7 +12,9 @@ export function createStaticFiles(http: HttpInstance): StaticFiles {
         assetsUrl(filepath: string | null | undefined): string {
             if(filepath) {
                 const baseUrl = http.baseUrl()
-                return baseUrl ? strings.pathJoin(baseUrl, "archives", filepath) : strings.pathJoin("archives", filepath)
+                const url = baseUrl ? strings.pathJoin(baseUrl, "archives", filepath) : strings.pathJoin("archives", filepath)
+                const token = http.token()
+                return token ? `${url}?access_token=${encodeURIComponent(token)}` : url
             }else{
                 return emptyFile
             }

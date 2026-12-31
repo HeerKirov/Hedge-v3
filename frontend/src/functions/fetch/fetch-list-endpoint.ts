@@ -5,6 +5,7 @@ import { AllEvents, WsEventConditions, WsEventResult } from "@/functions/ws-clie
 import { hoard } from "@/utils/process"
 import { objects } from "@/utils/primitives"
 import { useFetchManager } from "./install"
+import { useRefreshOnReconnect } from "./reconnect"
 
 // == Fetch List Endpoint 列表调用器 ==
 // 用于处理构成列表的REST API的detail端点，通过path列表确定指定的对象。
@@ -278,6 +279,8 @@ export function useFetchListEndpoint<PATH, MODEL, GE extends BasicException>(opt
         }
     }
 
+    useRefreshOnReconnect(() => { refreshData().finally() })
+
     return {data, loading, refreshData}
 }
 
@@ -390,6 +393,8 @@ export function useFetchSinglePathEndpoint<PATH, MODEL, GE extends BasicExceptio
             loading.value = false
         }
     }
+
+    useRefreshOnReconnect(() => { refreshData().finally() })
 
     return {data, loading, refreshData}
 }

@@ -3,8 +3,9 @@ import { BasicException } from "@/functions/http-client/exceptions"
 import { HttpClient, Response } from "@/functions/http-client"
 import { WsEventConditions, WsEventResult } from "@/functions/ws-client"
 import { hoard } from "@/utils/process"
+import { objects } from "@/utils/primitives"
 import { useFetchManager } from "./install"
-import { objects } from "@/utils/primitives";
+import { useRefreshOnReconnect } from "./reconnect"
 
 // == Fetch Reactive 响应式端点调用器 ==
 // 专注于处理符合GET/UPDATE模型的简单端点，其MODEL与FORM内容相同。
@@ -87,6 +88,8 @@ export function useFetchReactive<T>(options: FetchReactiveOptions<T>): FetchReac
         }
         loading.value = false
     }
+
+    useRefreshOnReconnect(() => { refresh().finally() })
 
     return {loading, updating, data, refresh}
 }

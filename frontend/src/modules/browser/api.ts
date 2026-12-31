@@ -94,9 +94,9 @@ export const [installBrowserView, useBrowserView] = installationNullable(functio
     onBeforeMount(() => {
         const routeName = (vueRoute.query["routeName"] || undefined) as string | undefined
         if(routeName) {
-            const path = vueRoute.query["path"] ? JSON.parse(window.atob(vueRoute.query["path"] as string)) : undefined
-            const params = vueRoute.query["params"] ? JSON.parse(window.atob(vueRoute.query["params"] as string)) : undefined
-            const initializer = vueRoute.query["initializer"] ? JSON.parse(window.atob(vueRoute.query["initializer"] as string)) : undefined
+            const path = decodeQueryJson(vueRoute.query["path"])
+            const params = decodeQueryJson(vueRoute.query["params"])
+            const initializer = decodeQueryJson(vueRoute.query["initializer"])
 
             const routeDef = getRouteDefinition(routeName)
             const route: Route = {routeName: routeDef.routeName, path, params, initializer}
@@ -513,19 +513,21 @@ function useBrowserRoute(view: Ref<InternalTab>, page?: Ref<InternalPage>): Brow
         }
     }
 
-    function routeReplace(route: NewRoute, disableGuard?: "DISABLE_LEAVE") {
+    function routeReplace(route: NewRoute, disableGuard?: "DISABLE_LEAVE" | "DISABLE") {
         const nextRoute = {routeName: route.routeName, path: route.path, params: route.params ?? {}, initializer: route.initializer ?? {}}
-        if(disableGuard !== "DISABLE_LEAVE") {
+        if(disableGuard !== "DISABLE_LEAVE" && disableGuard !== "DISABLE") {
             const guardLeaveResult = getGuardDefinition(view.value.current.route.routeName, "leave")?.(view.value.current.route, nextRoute)
             if(guardLeaveResult !== undefined) {
-                routePush(guardLeaveResult, guardLeaveResult.routeName === nextRoute.routeName && objects.deepEquals(guardLeaveResult.path, nextRoute.path) ? "DISABLE_LEAVE" : undefined)
+                routeReplace(guardLeaveResult, guardLeaveResult.routeName === nextRoute.routeName && objects.deepEquals(guardLeaveResult.path, nextRoute.path) ? "DISABLE_LEAVE" : undefined)
                 return
             }
         }
-        const guardEnterResult = getGuardDefinition(route.routeName, "enter")?.(nextRoute, view.value.current.route)
-        if(guardEnterResult !== undefined) {
-            routePush(guardEnterResult, guardEnterResult.routeName === nextRoute.routeName && objects.deepEquals(guardEnterResult.path, nextRoute.path) ? "DISABLE" : "DISABLE_LEAVE")
-            return
+        if(disableGuard !== "DISABLE") {
+            const guardEnterResult = getGuardDefinition(route.routeName, "enter")?.(nextRoute, view.value.current.route)
+            if(guardEnterResult !== undefined) {
+                routeReplace(guardEnterResult, guardEnterResult.routeName === nextRoute.routeName && objects.deepEquals(guardEnterResult.path, nextRoute.path) ? "DISABLE" : "DISABLE_LEAVE")
+                return
+            }
         }
 
         if(view.value.current.route.routeName === route.routeName && objects.deepEquals(view.value.current.route.path, route.path) && (!route.initializer || Object.keys(route.initializer).length <= 0)) {
@@ -616,7 +618,7 @@ function useBrowserRoute(view: Ref<InternalTab>, page?: Ref<InternalPage>): Brow
                 //如果有hashIndex，在此处处理
                 if(hashIndex !== null) routeHistoryTo("forward", null, hashIndex)
 
-                event.emit({type: "Routed", operation: "Back", id: view.value.id, historyId: view.value.current.historyId})
+                event.emit({type: "Routed", operation: "Forward", id: view.value.id, historyId: view.value.current.historyId})
             }
         }
     }
@@ -713,4 +715,13 @@ export function useDocumentTitle(titleChanged: DocumentTitleChanged, { asPrefix 
 export function useBrowserEvent(arg: (e: BrowserTabEvent) => void) {
     const { event } = useBrowserView()!
     useListeningEvent(event, arg)
+}
+
+function decodeQueryJson(value: unknown): any {
+    if(typeof value !== "string" || value.length <= 0) return undefined
+    try {
+        return JSON.parse(window.atob(value))
+    }catch{
+        return undefined
+    }
 }

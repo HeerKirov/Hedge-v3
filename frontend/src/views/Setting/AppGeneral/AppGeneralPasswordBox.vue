@@ -5,7 +5,7 @@ import { Input } from "@/components/form"
 import { SettingRow } from "../layout"
 
 defineProps<{
-    password: string | null
+    hasPassword: boolean
 }>()
 
 const emit = defineEmits<{
@@ -22,6 +22,7 @@ const setPassword = () => {
     }else{
         emit("update:password", passwordText.value.trim())
         status.value = "normal"
+        passwordText.value = ""
     }
 }
 
@@ -35,7 +36,7 @@ const removePassword = () => {
 <template>
     <SettingRow v-if="status === 'normal'">
         <template #title>
-            <span v-if="!!password" class="setting-inline has-text-success">
+            <span v-if="hasPassword" class="setting-inline has-text-success">
                 <Icon icon="lock"/>已设置登录口令
             </span>
             <span v-else class="setting-inline">
@@ -44,7 +45,7 @@ const removePassword = () => {
         </template>
         <template #control>
             <div class="setting-control">
-                <template v-if="!!password">
+                <template v-if="hasPassword">
                     <Button @click="status = 'set'">修改口令</Button>
                     <Button type="danger" @click="status = 'remove'">移除口令</Button>
                 </template>
