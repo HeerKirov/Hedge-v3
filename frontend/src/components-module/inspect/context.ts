@@ -370,8 +370,10 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
         }
     })
 
-    watch([active, () => paneState.visible.value], ([isActive]) => {
-        if(isActive) revealCurrent().finally()
+    watch(() => paneState.visible.value, visible => {
+        // 当前页开关详情面板时，网格会在侧栏和列表区之间搬动，需要重新定位当前项。
+        // 切到其他标签导致的面板显隐不走这里，侧栏网格会保持原来的滚动位置。
+        if(active.value && (tab?.active.value ?? true) && !visible) revealCurrent().finally()
     })
 
     watch([active, () => tab?.active.value ?? true, () => panel.open.value, () => panel.active.value], ([isActive, tabActive, panelOpen, panelActive]) => {

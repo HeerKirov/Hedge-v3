@@ -52,7 +52,7 @@ const resizeStyle = computed<CSSProperties>(() => ({
         <div :class="$style.content" :style="contentStyle">
             <slot/>
         </div>
-        <div v-show="panel.open.value" id="panel-pane" :class="$style.pane" :style="paneStyle">
+        <div id="panel-pane" :class="{[$style.pane]: true, [$style.closed]: !panel.open.value}" :style="paneStyle" :aria-hidden="panel.open.value ? undefined : true">
             <slot name="pane"/>
         </div>
         <div v-show="panel.open.value" :class="$style['resize-area']" :style="resizeStyle" @mousedown="resizeAreaMouseDown"/>
@@ -84,6 +84,9 @@ const resizeStyle = computed<CSSProperties>(() => ({
         background-color: var(--color-sidebar)
         transition: width 200ms ease
         --color-grouped: var(--color-block)
+        &.closed
+            visibility: hidden
+            pointer-events: none
         &::before
             content: ""
             position: absolute

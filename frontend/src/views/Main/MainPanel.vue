@@ -10,8 +10,8 @@ const panel = usePanelState()
 
 <template>
     <div :class="$style.pane">
-        <div v-show="panel.active.value === 'detail'" id="panel" :class="$style.host"/>
-        <div v-show="panel.active.value === 'entity'" id="entity-panel" :class="$style.host"/>
+        <div id="panel" :class="{[$style.host]: true, [$style.inactive]: panel.active.value !== 'detail'}"/>
+        <div id="entity-panel" :class="{[$style.host]: true, [$style.inactive]: panel.active.value !== 'entity'}"/>
         <ImportPanel v-if="panel.active.value === 'import'"/>
         <SimilarPanel v-else-if="panel.active.value === 'similar'"/>
         <StagingPanel v-else-if="panel.active.value === 'staging'"/>
@@ -28,4 +28,8 @@ const panel = usePanelState()
 .host
     position: absolute
     inset: 0
+
+    &.inactive
+        visibility: hidden
+        pointer-events: none
 </style>

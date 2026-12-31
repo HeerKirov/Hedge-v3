@@ -5,27 +5,32 @@ defineProps<{
     to: "top-bar" | "panel" | "entity-panel"
 }>()
 
-const { activePage, activeTab } = useCurrentTab()!
-
-</script>
-
-<script lang="ts">
-import { defineComponent } from "vue"
-
-const WrappedSlot = defineComponent({
-    setup(_, { slots }) {
-        return () => slots?.default?.()
-    },
-})
+const { active } = useCurrentTab()!
 
 </script>
 
 <template>
-    <Teleport v-if="activePage" :to="`#${to}`">
-        <KeepAlive>
-            <WrappedSlot v-if="activeTab">
-                <slot/>
-            </WrappedSlot>
-        </KeepAlive>
+    <!-- 页面还在标签栈里时保持挂载，非当前页只隐藏，避免侧栏/顶栏里的滚动和 DOM 状态被卸掉。 -->
+    <Teleport :to="`#${to}`">
+        <div :class="[$style.host, to === 'top-bar' ? $style['top-bar'] : $style.panel, {[$style.inactive]: !active}]"
+             :aria-hidden="active ? undefined : true">
+            <slot/>
+        </div>
     </Teleport>
 </template>
+
+<style module lang="sass">
+.host
+    &.panel
+        position: absolute
+        inset: 0
+
+        &.inactive
+            visibility: hidden
+
+    &.top-bar
+        display: contents
+
+        &.inactive
+            display: none
+</style>

@@ -65,7 +65,10 @@ const showDataset = computed(() => {
     return inspect.gridNavActive.value
 })
 const teleportTo = computed(() => {
-    if(inspect?.gridDocked.value && inspect.gridNavActive.value && inspect.gridHost.value) return inspect.gridHost.value
+    if(inspect?.gridDocked.value && inspect.gridHost.value && inspect.active.value) {
+        // 切到其他标签时侧栏只是隐藏。这时继续把网格停在侧栏宿主里，避免来回搬动导致滚动位置丢失。
+        if(inspect.gridNavActive.value || !(tab?.active.value ?? true)) return inspect.gridHost.value
+    }
     return browseHost.value
 })
 
@@ -77,6 +80,8 @@ watch(() => inspect?.gridHost.value ?? null, host => {
 
 watch(() => tab?.activePage.value ?? true, activePage => {
     if(!activePage || !inspect?.active.value) return
+    // 历史页的侧栏现在会保持挂载。已经停靠的网格不必重新定位。
+    if(inspect.gridDocked.value && inspect.gridHost.value) return
     if(prefersReducedMotion()) {
         dockGrid()
     }else if(!inspect.gridDocked.value) {
