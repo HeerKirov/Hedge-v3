@@ -116,6 +116,28 @@ export function onObserving<E extends Element>(options: {
     })
 }
 
+/**
+ * 站点用 History API 做站内跳转时，内容脚本不会重新注入。
+ * 这里同时听 popstate 和包装后的 pushState/replaceState。
+ */
+export function onUrlChanged(callback: (url: string) => void) {
+    let last = location.href
+    const fire = () => {
+        if(location.href !== last) {
+            last = location.href
+            callback(location.href)
+        }
+    }
+    window.addEventListener("popstate", fire)
+    const wrap = (original: History["pushState"]) => function(this: History, ...args: Parameters<History["pushState"]>) {
+        const result = original.apply(this, args)
+        fire()
+        return result
+    }
+    history.pushState = wrap(history.pushState.bind(history))
+    history.replaceState = wrap(history.replaceState.bind(history))
+}
+
 export function getEnvironmentType(): EnvironmentType {
     if(environmentType === undefined) {
         if(typeof window !== "undefined") {

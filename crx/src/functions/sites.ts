@@ -29,7 +29,7 @@ export const PIXIV_CONSTANTS = {
     },
     REGEXES: {
         ARTWORK_PATHNAME: /^\/artworks\/(?<PID>\d+)\/?$/,
-        ANY_USER_PATHNAME: /^\/users\/(?<UID>\d+)(\/\[A-Za-z]+)?\/?/,
+        ANY_USER_PATHNAME: /^\/users\/(?<UID>\d+)(\/[A-Za-z]+)?\/?/,
         USER_PATHNAME: /^\/users\/(?<UID>\d+)\/?/,
         USER_ARTKWORKS_PATHNAME: /^\/users\/(?<UID>\d+)\/artworks\/?/,
         USER_ILLUSTRATIONS_PATHNAME: /^\/users\/(?<UID>\d+)\/illustrations\/?/,
@@ -98,7 +98,7 @@ export const FANTIA_CONSTANTS = {
 export const KEMONO_CONSTANTS = {
     SITE_NAME: "kemono",
     SITE_TITLE: "Kemono",
-    HOSTS: ["kemono.su", "kemono.cr", "pawchive.st", "pawchive.pw"],
+    HOSTS: ["kemono.cr", "pawchive.st", "pawchive.pw"],
     PATTERNS: {
         POST_PATHNAME: (site: string, sourceId: string) => [
             `https://kemono.cr/${site}/user/*/post/${sourceId}`,

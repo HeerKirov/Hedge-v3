@@ -4,7 +4,7 @@ import { receiveMessageForTab, sendMessage } from "@/functions/messages"
 import { FANBOX_CONSTANTS } from "@/functions/sites"
 import { settings } from "@/functions/setting"
 import { imageToolbar, similarFinder } from "@/scripts/utils"
-import { onDOMContentLoaded } from "@/utils/document"
+import { onDOMContentLoaded, onUrlChanged } from "@/utils/document"
 import { Result, sleep } from "@/utils/primitives"
 
 onDOMContentLoaded(async () => {
@@ -18,6 +18,14 @@ onDOMContentLoaded(async () => {
 
         if(setting.toolkit.downloadToolbar.enabled) initializeUI(sourceDataPath)
     }
+
+    onUrlChanged(async () => {
+        if(!FANBOX_CONSTANTS.REGEXES.POST_PATHNAME.test(document.location.pathname)) return
+        const nextPath = getSourceDataPath()
+        const nextData = await collectSourceData()
+        sendMessage("SUBMIT_PAGE_INFO", {path: nextPath})
+        sendMessage("SUBMIT_SOURCE_DATA", {path: nextPath, data: nextData})
+    })
 })
 
 receiveMessageForTab(({ type, msg: _, callback }) => {

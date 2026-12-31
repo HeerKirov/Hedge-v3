@@ -5,7 +5,7 @@ import { PIXIV_CONSTANTS } from "@/functions/sites"
 import { settings } from "@/functions/setting"
 import { imageToolbar, similarFinder } from "@/scripts/utils"
 import { Result } from "@/utils/primitives"
-import { onDOMContentObserved, onObserving } from "@/utils/document"
+import { onDOMContentObserved, onObserving, onUrlChanged } from "@/utils/document"
 
 onDOMContentObserved({
     observe: { subtree: true, childList: true },
@@ -25,6 +25,14 @@ onDOMContentObserved({
     sendMessage("SUBMIT_SOURCE_DATA", {path: sourceDataPath, data: sourceData})
 
     if(setting.toolkit.downloadToolbar.enabled) initializeUI(sourceDataPath)
+
+    onUrlChanged(async () => {
+        if(!PIXIV_CONSTANTS.REGEXES.ARTWORK_PATHNAME.test(document.location.pathname)) return
+        const nextPath = getSourceDataPath()
+        const nextData = collectSourceData()
+        sendMessage("SUBMIT_PAGE_INFO", {path: nextPath})
+        sendMessage("SUBMIT_SOURCE_DATA", {path: nextPath, data: nextData})
+    })
 })
 
 receiveMessageForTab(({ type, msg: _, callback }) => {

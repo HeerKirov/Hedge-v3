@@ -100,7 +100,7 @@ function initializeUI(sourceDataPath: SourceDataPath | null) {
         mutation: mutation => {
             const returns = []
             for(const addedNode of mutation.addedNodes) {
-                if(addedNode instanceof HTMLDivElement && addedNode.classList.contains(".post__body")) {
+                if(addedNode instanceof HTMLDivElement && addedNode.classList.contains("post__body")) {
                     returns.push(addedNode)
                 }else if(addedNode instanceof HTMLElement && addedNode.querySelector(".post__body")) {
                     returns.push(addedNode.querySelector(".post__body"))

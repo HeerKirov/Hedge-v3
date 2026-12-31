@@ -140,16 +140,19 @@ function request<R, E extends BasicException>(requestConfig: RequestConfig<R>): 
                 "Content-Type": "application/json"
             },
             body: (requestConfig.data instanceof FormData) ? requestConfig.data : JSON.stringify(requestConfig.data),
+            signal: AbortSignal.timeout(30000),
         }).then(async res => {
             if(res.ok && !requestConfig.url.includes("/api/setting/extension-sync")) {
                 serverConnectedListener?.()
             }
-            if(res.headers.get("content-type") === "application/json") {
+            const contentType = res.headers.get("content-type") ?? ""
+            if(contentType.includes("application/json")) {
                 if(res.ok) {
+                    const payload = await res.json()
                     resolve({
                         ok: true,
                         status: res.status,
-                        data: requestConfig.parseResponse?.(await res.json()) ?? await res.json()
+                        data: requestConfig.parseResponse?.(payload) ?? payload
                     })
                 }else{
                     let error: ResponseError<AllException>
