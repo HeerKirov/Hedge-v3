@@ -6,6 +6,7 @@ import com.heerkirov.hedge.server.enums.ArchiveType
 import com.heerkirov.hedge.server.exceptions.OnlyForLocal
 import com.heerkirov.hedge.server.exceptions.be
 import com.heerkirov.hedge.server.functions.manager.FileManager
+import com.heerkirov.hedge.server.utils.business.ArchivePath
 import io.javalin.Javalin
 import io.javalin.http.Context
 import io.javalin.http.HttpStatus
@@ -19,7 +20,7 @@ import java.nio.file.StandardCopyOption
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 
-class StaticFileHandler(private val archive: FileManager, private val options: ApplicationOptions) : Modules {
+class StaticFileHandler(private val archive: FileManager, private val options: ApplicationOptions, private val token: String) : Modules {
     private val prefix = "/archives"
     private val prefixLocal = "/archives-for-local"
 
@@ -40,21 +41,12 @@ class StaticFileHandler(private val archive: FileManager, private val options: A
     }
 
     private fun handle(ctx: Context) {
-        val target = ctx.path().removePrefix(prefix).trimStart('/')
-        val splits = target.split("/", limit = 3)
-        if(splits.size < 3) {
+        val parsed = parseArchiveTarget(ctx.path().removePrefix(prefix).trimStart('/')) ?: run {
             ctx.status(HttpStatus.NOT_FOUND)
             return
         }
 
-        val archiveType = try {
-            ArchiveType.valueOf(splits[0].uppercase())
-        }catch (e: IllegalArgumentException) {
-            ctx.status(HttpStatus.NOT_FOUND)
-            return
-        }
-
-        val resource = archive.readFile(archiveType, splits[1], splits[2])
+        val resource = archive.readFile(parsed.archiveType, parsed.block, parsed.filename)
         if(resource == null) {
             ctx.status(HttpStatus.NOT_FOUND)
             return
@@ -76,28 +68,21 @@ class StaticFileHandler(private val archive: FileManager, private val options: A
         if(options.remoteMode) throw be(OnlyForLocal)
 
         val target = ctx.path().removePrefix(prefixLocal).trimStart('/')
-        val splits = target.split("/", limit = 3)
-        if(splits.size < 3) {
+        val parsed = parseArchiveTarget(target) ?: run {
             ctx.status(HttpStatus.NOT_FOUND)
             return
         }
 
-        val archiveType = try {
-            ArchiveType.valueOf(splits[0].uppercase())
-        }catch (e: IllegalArgumentException) {
-            ctx.status(HttpStatus.NOT_FOUND)
-            return
-        }
-
-        val resource = archive.readFile(archiveType, splits[1], splits[2])
+        val resource = archive.readFile(parsed.archiveType, parsed.block, parsed.filename)
         if(resource == null) {
             ctx.status(HttpStatus.NOT_FOUND)
             return
         }
 
-        val suffix = ctx.queryParam("suffix")
-
-        val dest = Path(options.serverDir, "../caches", if(suffix.isNullOrBlank()) target else "$target.$suffix")
+        val dest = resolveCacheDest(target, ctx.queryParam("suffix")) ?: run {
+            ctx.status(HttpStatus.NOT_FOUND)
+            return
+        }
         dest.parent.createDirectories()
 
         resource.inputStream.use { fis -> Files.copy(fis, dest, StandardCopyOption.REPLACE_EXISTING) }
@@ -106,28 +91,35 @@ class StaticFileHandler(private val archive: FileManager, private val options: A
     }
 
     private fun proxyHandle(ctx: Context) {
-        ctx.redirect("${options.storageProxy}${ctx.path()}", HttpStatus.TEMPORARY_REDIRECT)
+        val target = ctx.path().removePrefix(prefix).trimStart('/')
+        if(parseArchiveTarget(target) == null) {
+            ctx.status(HttpStatus.NOT_FOUND)
+            return
+        }
+        ctx.redirect("${options.storageProxy}${ctx.path()}?access_token=$token", HttpStatus.TEMPORARY_REDIRECT)
     }
 
     private fun proxyHandleLocal(ctx: Context) {
         if(options.remoteMode) throw be(OnlyForLocal)
 
         val target = ctx.path().removePrefix(prefixLocal).trimStart('/')
-        val splits = target.split("/", limit = 3)
-        if(splits.size < 3) {
+        if(parseArchiveTarget(target) == null) {
             ctx.status(HttpStatus.NOT_FOUND)
             return
         }
 
         val request = HttpRequest.newBuilder()
             .uri(URI.create("${options.storageProxy}/archives/$target"))
+            .header("Authorization", "Bearer $token")
             .build()
 
-        val suffix = ctx.queryParam("suffix")
+        val dest = resolveCacheDest(target, ctx.queryParam("suffix")) ?: run {
+            ctx.status(HttpStatus.NOT_FOUND)
+            return
+        }
         val response = httpClient!!.send(request, HttpResponse.BodyHandlers.ofInputStream())
         if(response.statusCode() == 200) {
             response.body().use { input ->
-                val dest = Path(options.serverDir, "../caches", if(suffix.isNullOrBlank()) target else "$target.$suffix")
                 dest.parent.createDirectories()
                 Files.copy(input, dest, StandardCopyOption.REPLACE_EXISTING)
             }
@@ -136,4 +128,26 @@ class StaticFileHandler(private val archive: FileManager, private val options: A
             ctx.status(response.statusCode())
         }
     }
+
+    private fun parseArchiveTarget(target: String): ArchiveTarget? {
+        val splits = target.split("/", limit = 3)
+        if(splits.size < 3) return null
+        val archiveType = try {
+            ArchiveType.valueOf(splits[0].uppercase())
+        }catch (e: IllegalArgumentException) {
+            return null
+        }
+        if(!ArchivePath.isValidBlock(splits[1]) || !ArchivePath.isValidFilename(splits[2])) return null
+        return ArchiveTarget(archiveType, splits[1], splits[2])
+    }
+
+    private fun resolveCacheDest(target: String, suffix: String?): java.nio.file.Path? {
+        if(!suffix.isNullOrBlank() && !ArchivePath.isValidSuffix(suffix)) return null
+        val cachesDir = Path(options.serverDir, "../caches").toAbsolutePath().normalize()
+        val relative = if(suffix.isNullOrBlank()) target else "$target.$suffix"
+        val dest = cachesDir.resolve(relative).normalize()
+        return if(dest.startsWith(cachesDir)) dest else null
+    }
+
+    private data class ArchiveTarget(val archiveType: ArchiveType, val block: String, val filename: String)
 }

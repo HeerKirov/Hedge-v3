@@ -22,6 +22,8 @@ import com.heerkirov.hedge.server.functions.manager.HistoryRecordManager
 import com.heerkirov.hedge.server.functions.manager.IllustManager
 import com.heerkirov.hedge.server.model.HistoryRecord
 import com.heerkirov.hedge.server.utils.business.filePathFrom
+import com.heerkirov.hedge.server.utils.ktorm.escapeLike
+import com.heerkirov.hedge.server.utils.ktorm.escapeLikeLiteral
 import com.heerkirov.hedge.server.utils.DateTime.toInstant
 import com.heerkirov.hedge.server.utils.applyIf
 import com.heerkirov.hedge.server.utils.business.sourcePathOf
@@ -65,7 +67,7 @@ class FolderService(private val data: DataRepository,
             .whereWithConditions {
                 it += Folders.type notEq FolderType.NODE
                 if(filter.search != null) {
-                    it += Folders.title like "%${filter.search}%"
+                    it += Folders.title escapeLike "%${escapeLikeLiteral(filter.search!!)}%"
                 }
             }
             .limit(filter.offset, filter.limit)

@@ -108,6 +108,12 @@ class BackendExporterImpl(private val appStatus: AppStatusDriver,
                           private val bookKit: BookKit) : BackendExporter {
     private val workerThreads: MutableMap<KClass<out ExporterTask>, ExporterWorkerThread<*>> = mutableMapOf()
 
+    override fun close() {
+        synchronized(workerThreads) {
+            workerThreads.values.forEach { it.stop(true) }
+        }
+    }
+
     override fun load() {
         if(appStatus.status == AppLoadStatus.READY) {
             //组件加载时，从db加载剩余数量，若存在剩余数量就直接开始daemon task。

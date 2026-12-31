@@ -20,24 +20,27 @@ class Authentication(private val baseToken: String, private val appdata: AppData
     override fun handle(javalin: Javalin) {
         javalin.before("/api/*", ::authenticate)
             .before("/app/*", ::authenticate)
+            .before("/archives/*", ::authenticateArchive)
+            .before("/archives-for-local/*", ::authenticateArchive)
             .wsBefore("/websocket", ::wsAuthenticate)
     }
 
     private fun authenticate(ctx: Context) {
         //对于OPTIONS method放行
         if(ctx.method() == HandlerType.OPTIONS) return
-        val bearer = ctx.header("Authorization") ?: throw be(NoToken)
-        val userToken = if(bearer.substring(0, prefixBearer.length).lowercase() == prefixBearer) bearer.substring(prefixBearer.length) else throw be(NoToken)
+        val userToken = readBearerToken(ctx.header("Authorization")) ?: throw be(NoToken)
+        if(!tokenMatches(userToken)) throw be(TokenWrong)
+    }
 
-        if(baseToken == userToken) {
-            //通过baseToken的验证
-            return
-        }else if(appdata.setting.server.token != null && appdata.setting.server.token == userToken) {
-            //通过自定义token的验证
-            return
-        }else{
-            throw be(TokenWrong)
-        }
+    /**
+     * 静态文件既可能由客户端带 Authorization 访问，也可能由 video 标签带 query token 访问。
+     */
+    private fun authenticateArchive(ctx: Context) {
+        if(ctx.method() == HandlerType.OPTIONS) return
+        val headerToken = readBearerToken(ctx.header("Authorization"))
+        val queryToken = ctx.queryParam("access_token")
+        val userToken = headerToken ?: queryToken ?: throw be(NoToken)
+        if(!tokenMatches(userToken)) throw be(TokenWrong)
     }
 
     private fun wsAuthenticate(ws: WsConfig) {
@@ -46,10 +49,27 @@ class Authentication(private val baseToken: String, private val appdata: AppData
             if(token == null) {
                 it.send(WsResult("ERROR", ErrorResult(NoToken)))
                 it.closeSession()
-            }else if (token != baseToken) {
+            }else if(!tokenMatches(token)) {
                 it.send(WsResult("ERROR", ErrorResult(TokenWrong)))
                 it.closeSession()
             }
         }
+    }
+
+    private fun readBearerToken(header: String?): String? {
+        if(header == null || header.length <= prefixBearer.length) return null
+        if(header.substring(0, prefixBearer.length).lowercase() != prefixBearer) return null
+        return header.substring(prefixBearer.length)
+    }
+
+    private fun tokenMatches(userToken: String): Boolean {
+        if(baseToken == userToken) return true
+        val customToken = try {
+            appdata.setting.server.token
+        }catch (_: RuntimeException) {
+            //未初始化时自定义 token 尚不可读，只接受启动 token。
+            null
+        }
+        return customToken != null && customToken == userToken
     }
 }

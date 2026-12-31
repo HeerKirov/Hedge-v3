@@ -64,6 +64,11 @@ class SimilarFinderImpl(private val appStatus: AppStatusDriver,
         }
     }
 
+    override fun close() {
+        workerThread.stop(true)
+        quickFinder.stop(true)
+    }
+
     override fun add(selector: FindSimilarTask.TaskSelector, config: FindSimilarTask.TaskConfig?): Int {
         //必须在事务外调用。若包在外层事务里，插入要等外层提交才可见，工作线程会先看到空队列并退出。
         if(data.db.transactionManager.currentTransaction != null) {

@@ -63,4 +63,12 @@ class EventHoarder<T>(private val emit: (Array<ItemBusEvent<*>>) -> Unit) {
             }
         }
     }
+
+    fun close() {
+        synchronized(this) {
+            future?.cancel(false)
+            future = null
+        }
+        pool.shutdownNow()
+    }
 }

@@ -49,6 +49,7 @@ object DatabaseMigrationStrategy : SimpleStrategy<Database>() {
         register.useSQL("0.20.0")
         register.useSQL("0.21.0.1")
         register.useSQL("1.2.0")
+        register.useFunc("1.2.1", ::dropUnusedSourceDataLinks)
     }
 
     /**
@@ -320,6 +321,24 @@ object DatabaseMigrationStrategy : SimpleStrategy<Database>() {
             log.info("processCollectionTagme: $offset processed.")
         }
         log.info("processCollectionTagme: process completed.")
+    }
+
+    /**
+     * 0.10.0 本应移除 source_data.links，但当时没有注册进迁移表。
+     * 该列已改为运行时生成，这里按当前表结构补跑：列还在就删掉，已经没有则跳过。
+     */
+    private fun dropUnusedSourceDataLinks(db: Database, t: Transaction) {
+        val hasLinks = t.connection.createStatement().use { stat ->
+            stat.executeQuery("PRAGMA source_db.table_info(source_data)").use { rs ->
+                generateSequence { if(rs.next()) rs.getString("name") else null }.any { it == "links" }
+            }
+        }
+        if(hasLinks) {
+            t.connection.createStatement().use { stat ->
+                stat.execute("ALTER TABLE source_db.source_data DROP COLUMN links")
+            }
+            log.info("Dropped unused source_data.links column.")
+        }
     }
 
     /**

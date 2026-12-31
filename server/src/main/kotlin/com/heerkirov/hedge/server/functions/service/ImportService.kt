@@ -24,6 +24,7 @@ import com.heerkirov.hedge.server.utils.business.sourcePathOfNullable
 import com.heerkirov.hedge.server.utils.business.toListResult
 import com.heerkirov.hedge.server.utils.ktorm.OrderTranslator
 import com.heerkirov.hedge.server.utils.ktorm.escapeLike
+import com.heerkirov.hedge.server.utils.ktorm.escapeLikeLiteral
 import com.heerkirov.hedge.server.utils.ktorm.firstOrNull
 import com.heerkirov.hedge.server.utils.ktorm.orderBy
 import com.heerkirov.hedge.server.utils.types.optOf
@@ -61,7 +62,7 @@ class ImportService(private val appdata: AppDataManager,
                     it += ImportRecords.status eq filter.status
                 }
                 if(!filter.search.isNullOrBlank()) {
-                    it += ImportRecords.fileName escapeLike filter.search.split(" ").map(String::trim).filter(String::isNotEmpty).joinToString("%", "%", "%")
+                    it += ImportRecords.fileName escapeLike filter.search.split(" ").map(String::trim).filter(String::isNotEmpty).joinToString("%", "%", "%") { escapeLikeLiteral(it) }
                 }
             }
             .orderBy(orderTranslator, filter.order)

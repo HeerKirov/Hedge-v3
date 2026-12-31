@@ -17,7 +17,9 @@ class Aspect(private val appStatus: AppStatusDriver) : Modules {
     private var loaded: Boolean = false
 
     override fun handle(javalin: Javalin) {
-        javalin.before("/api", ::aspectByInit)
+        javalin.before("/api/*", ::aspectByInit)
+            .before("/archives/*", ::aspectByInit)
+            .before("/archives-for-local/*", ::aspectByInit)
     }
 
     private fun aspectByInit(ctx: Context) {

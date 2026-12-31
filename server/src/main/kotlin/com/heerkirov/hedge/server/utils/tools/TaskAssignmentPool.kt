@@ -8,6 +8,7 @@ interface TaskAssignmentThread<T> {
     val isAlive: Boolean
     fun add(task: T)
     fun addAll(tasks: Iterable<T>)
+    fun shutdown()
 }
 
 abstract class TaskAssignmentThreadImpl<T>(poolSize: Int?) : TaskAssignmentThread<T> {
@@ -39,6 +40,10 @@ abstract class TaskAssignmentThreadImpl<T>(poolSize: Int?) : TaskAssignmentThrea
                 }
             }
         }
+    }
+
+    override fun shutdown() {
+        pool.shutdownNow()
     }
 
     abstract fun thread(task: T)

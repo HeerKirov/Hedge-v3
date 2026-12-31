@@ -76,7 +76,7 @@ class HttpServerImpl(private val health: Health,
                     IllustRoutes(allServices.illust),
                     BookRoutes(allServices.book),
                     FolderRoutes(allServices.folder),
-                    ImportRoutes(allServices.import),
+                    ImportRoutes(allServices.import, options),
                     StagingPostRoutes(allServices.stagingPost),
                     TrashRoutes(allServices.trash),
                     MetaTagRoutes(allServices.tag),
@@ -88,7 +88,7 @@ class HttpServerImpl(private val health: Health,
             .handle(
                 Aspect(appStatus),
                 Authentication(token, appdata),
-                StaticFileHandler(archive, options),
+                StaticFileHandler(archive, options, token),
                 HttpLog(),
                 ErrorHandler(),
                 WsRoutes(lifetime, eventBus)
@@ -108,7 +108,12 @@ class HttpServerImpl(private val health: Health,
     private fun Javalin.bind(): Javalin {
         val port = getPorts().firstOrNull { Net.isPortAvailable(it) } ?: throw BindException("Server starting failed because no port is available.")
         try {
-            this.start(port)
+            //本地模式只对本机开放。远程模式需要被其他机器访问，继续监听所有网卡。
+            if(options.remoteMode) {
+                this.start(port)
+            }else{
+                this.start("127.0.0.1", port)
+            }
             this@HttpServerImpl.port = port
             health.save(port = port, token = token)
             return this

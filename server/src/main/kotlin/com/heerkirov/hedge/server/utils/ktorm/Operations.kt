@@ -67,6 +67,13 @@ infix fun ColumnDeclaring<*>.escapeLike(argument: String): ScalarExpression<Bool
     return EscapeExpression(asExpression(), ArgumentExpression(argument, VarcharSqlType), ArgumentExpression("\\", VarcharSqlType))
 }
 
+/**
+ * 将用户输入转成 LIKE 字面量，避免 `%`、`_` 被当成通配符。
+ */
+fun escapeLikeLiteral(value: String): String {
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+}
+
 data class RowNumberExpression(
     val orders: List<OrderByExpression>,
     override val sqlType: SqlType<Int> = IntSqlType,

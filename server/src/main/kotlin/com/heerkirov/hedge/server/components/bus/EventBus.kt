@@ -54,13 +54,18 @@ class EventBusImpl : EventBus {
 
     private val eventHoarder = EventHoarder<String>(::sendToConsumer)
 
+    override fun close() {
+        eventHoarder.close()
+    }
+
     override fun emit(e: BaseBusEvent) {
         val timestamp = Instant.now().toEpochMilli()
 
         val packagedEvent = ItemBusEvent(e, timestamp)
         eventHoarder.collect(e.eventType, packagedEvent)
 
-        for (consumer in immediateSet) {
+        val consumers = synchronized(immediateSet) { immediateSet.toList() }
+        for (consumer in consumers) {
             try {
                 consumer(packagedEvent)
             }catch (e: Exception) {
@@ -73,11 +78,12 @@ class EventBusImpl : EventBus {
         if(e.isNotEmpty()) {
             val timestamp = Instant.now().toEpochMilli()
 
+            val consumers = synchronized(immediateSet) { immediateSet.toList() }
             for (baseBusEvent in e) {
                 val packagedEvent = ItemBusEvent(baseBusEvent, timestamp)
                 eventHoarder.collect(baseBusEvent.eventType, packagedEvent)
 
-                for (consumer in immediateSet) {
+                for (consumer in consumers) {
                     try {
                         consumer(packagedEvent)
                     }catch (e: Exception) {
@@ -91,10 +97,14 @@ class EventBusImpl : EventBus {
     private fun sendToConsumer(events: Array<ItemBusEvent<*>>) {
         val eventClazz = events.first().event::class
         val consumers = mutableSetOf<(PackagedBusEvent) -> Unit>()
-        consumers.addAll(allSet)
+        synchronized(allSet) {
+            consumers.addAll(allSet)
+        }
         for ((clazz, set) in classMap) {
             if(clazz.isSuperclassOf(eventClazz)) {
-                consumers.addAll(set)
+                synchronized(set) {
+                    consumers.addAll(set)
+                }
             }
         }
 

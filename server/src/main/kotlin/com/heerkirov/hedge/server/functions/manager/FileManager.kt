@@ -17,6 +17,7 @@ import com.heerkirov.hedge.server.exceptions.StorageNotAccessibleError
 import com.heerkirov.hedge.server.exceptions.be
 import com.heerkirov.hedge.server.library.framework.Component
 import com.heerkirov.hedge.server.utils.*
+import com.heerkirov.hedge.server.utils.business.ArchivePath
 import com.heerkirov.hedge.server.utils.ktorm.first
 import org.ktorm.dsl.*
 import org.ktorm.entity.firstOrNull
@@ -41,6 +42,11 @@ class FileManager(private val appdata: AppDataManager, private val data: DataRep
     private val nextBlock = NextBlock()
 
     private val convertFormatExecutor = Executors.newFixedThreadPool((Runtime.getRuntime().availableProcessors() + 1) / 2)
+
+    override fun close() {
+        convertFormatExecutor.shutdownNow()
+        nextBlock.close()
+    }
 
     private val blockLocks = ConcurrentHashMap<String, Any>()
 
@@ -220,6 +226,9 @@ class FileManager(private val appdata: AppDataManager, private val data: DataRep
      * 从存档读取一个文件的内容，并输出至inputStream。
      */
     fun readFile(archiveType: ArchiveType, block: String, filename: String): Resource? {
+        if(!ArchivePath.isValidBlock(block) || !ArchivePath.isValidFilename(filename)) {
+            return null
+        }
         //目录优先于 zip。替换文件会先落到同名目录，归档完成前必须读到新文件，不能被包里的旧条目挡住。
         val directPath = Path(appdata.storage.storageDir, archiveType.toString(), block, filename)
         val directFile = directPath.toFile()
@@ -375,6 +384,10 @@ class FileManager(private val appdata: AppDataManager, private val data: DataRep
                     }
                 }
             }
+        }
+
+        fun close() {
+            pool.shutdownNow()
         }
     }
 

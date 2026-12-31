@@ -22,6 +22,8 @@ import com.heerkirov.hedge.server.utils.business.collectBulkResult
 import com.heerkirov.hedge.server.utils.business.filePathFrom
 import com.heerkirov.hedge.server.utils.business.toListResult
 import com.heerkirov.hedge.server.utils.ktorm.OrderTranslator
+import com.heerkirov.hedge.server.utils.ktorm.escapeLike
+import com.heerkirov.hedge.server.utils.ktorm.escapeLikeLiteral
 import com.heerkirov.hedge.server.utils.ktorm.first
 import com.heerkirov.hedge.server.utils.ktorm.orderBy
 import com.heerkirov.hedge.server.utils.types.*
@@ -47,7 +49,10 @@ class TagService(private val data: DataRepository,
                 if(filter.parent != null) { it += Tags.parentId eq filter.parent }
                 if(filter.type != null) { it += Tags.type eq filter.type }
                 if(filter.group != null) { it += if(filter.group) Tags.isSequenceGroup else Tags.isSequenceGroup.not() }
-                if(filter.search != null) { it += (Tags.name like "%${filter.search}%") or (Tags.otherNames like "%${filter.search}%") or (Tags.implicitNames like "%${filter.search}%") }
+                if(filter.search != null) {
+                    val keyword = "%${escapeLikeLiteral(filter.search!!)}%"
+                    it += (Tags.name escapeLike keyword) or (Tags.otherNames escapeLike keyword) or (Tags.implicitNames escapeLike keyword)
+                }
             }
             .orderBy(orderTranslator, filter.order, default = ascendingOrderItem("ordinal"))
             .limit(filter.offset, filter.limit)

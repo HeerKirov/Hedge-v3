@@ -63,7 +63,7 @@ open class ResourceNotExist<V>(prop: String, value: V) : BadRequestException<Tup
  * 表单参数选取的某种目标资源在当前业务中不适用，因此业务无法进行。
  * info: (string, V[]): 字段名, 资源对象列表
  */
-open class ResourceNotSuitable<V>(prop: String, value: V) : BadRequestException<Tuple2<String, V>>("NOT_SUITABLE", "Resource of $prop 'value' is not suitable.", t2(prop, value))
+open class ResourceNotSuitable<V>(prop: String, value: V) : BadRequestException<Tuple2<String, V>>("NOT_SUITABLE", "Resource of $prop '$value' is not suitable.", t2(prop, value))
 
 /**
  * 表单参数选取的某种目标资源无法唯一确定，存在混淆的可能，因此业务无法进行。

@@ -119,6 +119,13 @@ class FileGeneratorImpl(private val appStatus: AppStatusDriver,
         }
     }
 
+    override fun close() {
+        archiveTask.stop(true)
+        thumbnailTask.shutdown()
+        fingerprintTask.shutdown()
+        maintenanceExecutor.shutdownNow()
+    }
+
     private fun dayStart() {
         //清理已过期的trashedImage
         cleanTrashedImages()
