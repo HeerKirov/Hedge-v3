@@ -32,8 +32,11 @@ watch(() => inspect.collectionIndex.value, async () => {
 .strip
     display: flex
     flex-wrap: nowrap
+    flex-shrink: 0
+    align-items: center
     gap: 5px
     overflow-x: auto
+    overflow-y: hidden
     padding: 5px size.$spacing-2
     border-top: solid var(--hairline) var(--color-separator)
     background-color: var(--color-sidebar)
