@@ -48,7 +48,11 @@ export function useSelectedState<T extends string | number, ITEM = undefined>(op
             }else if(e.type === "REFRESH") {
                 //与queryListview的联动机制。当列表刷新时，重新检测selected项的存在性，并移除无法查找到的选择项。
                 if(options?.queryListview) {
-                    Promise.all(selected.value.map(id => options.queryListview!.proxy.findByKey(id))).then(foundIndex => {
+                    Promise.all(selected.value.map(async id => {
+                        const index = await options.queryListview!.proxy.findByKey(id)
+                        // 列表刚刷新时查询可能暂时失败，再试一次，避免把仍存在的项当成已删除。
+                        return index ?? await options.queryListview!.proxy.findByKey(id)
+                    })).then(foundIndex => {
                         if(foundIndex.includes(undefined)) {
                             const newSelected: T[] = [], newSelectedIndex: number[] = []
                             for(let i = 0; i < foundIndex.length; i++) {

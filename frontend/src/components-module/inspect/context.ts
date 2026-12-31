@@ -155,6 +155,10 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
             const fallbackIndex = currentIndex.value
             await refreshCurrent()
             if(!active.value || currentItem.value !== null) return
+            // 集合详情删除后会整表刷新，短暂查不到当前项时再试一次，避免误判为已删除。
+            await nextTick()
+            await refreshCurrent()
+            if(!active.value || currentItem.value !== null) return
             const count = listview.proxy.sync.count() ?? await listview.proxy.count()
             if(count <= 0) {
                 exit()
@@ -368,6 +372,13 @@ function createInspectContext<T extends CommonIllust>(options: InspectContextOpt
 
     watch([active, () => paneState.visible.value], ([isActive]) => {
         if(isActive) revealCurrent().finally()
+    })
+
+    watch([active, () => tab?.active.value ?? true, () => panel.open.value, () => panel.active.value], ([isActive, tabActive, panelOpen, panelActive]) => {
+        // 检视依赖详情面板承载侧栏网格。集合详情在选择短暂清空时会切到实体面板，需要拉回来。
+        if(isActive && tabActive && panelOpen && panelActive === "entity" && panel.isAvailable("detail")) {
+            panel.openPanel("detail")
+        }
     })
 
     watch(() => paginationData.state.value?.total, total => {
