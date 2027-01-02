@@ -29,7 +29,11 @@ const { active } = useCurrentTab()!
             visibility: hidden
 
     &.top-bar
-        display: contents
+        // 不能用 display:contents：宿主没有盒子时，顶栏的 drag 豁免落不到控件上。
+        display: flex
+        flex-wrap: nowrap
+        align-items: center
+        -webkit-app-region: none
 
         &.inactive
             display: none

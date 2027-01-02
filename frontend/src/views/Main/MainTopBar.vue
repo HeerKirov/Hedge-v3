@@ -53,8 +53,9 @@ const forwardContextMenu = () => getForwards().map(i => (<MenuItem<undefined>>{t
         display: flex
         flex-wrap: nowrap
         justify-content: flex-end
+        // 顶栏控件由 BrowserTeleport 宿主包一层，豁免打在宿主盒子上。
         > *
             -webkit-app-region: none
-        &.darwin-border-area > button:last-child
+        &.darwin-border-area > * > button:last-child
             border-top-right-radius: size.$radius-size-darwin
 </style>
